@@ -1,0 +1,689 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.LocalOffer
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.data.UiState
+import com.example.model.ASSIUT_DAIRUT_LOCATIONS
+import com.example.model.ASSIUT_DAIRUT_ZONES
+import com.example.model.BAG_SIZES
+import com.example.model.ClothingCategory
+import com.example.model.ItemCondition
+import com.example.model.Listing
+import com.example.model.SHOE_SIZES
+import com.example.model.SortOption
+import com.example.ui.BrowseFilters
+import com.example.ui.DepartmentFilter
+import com.example.ui.components.ActiveMerchantsStrip
+import com.example.ui.components.CategoryShowcaseCard
+import com.example.ui.components.EmptyMarketplaceState
+import com.example.ui.components.ErrorBannerCard
+import com.example.ui.components.ListingGridCard
+import com.example.ui.components.MerchantInviteBanner
+import com.example.ui.components.PlatformBrandsStrip
+import com.example.ui.components.PlatformDepartmentSpotlight
+import com.example.ui.components.PlatformFooter
+import com.example.ui.components.PlatformHeroShowcase
+import com.example.ui.components.PlatformTrustStrip
+
+@Composable
+fun BrowseScreen(
+    listingsState: UiState<List<Listing>>,
+    allAvailableListings: List<Listing>,
+    filters: BrowseFilters,
+    favoriteIds: Set<String>,
+    onSearchChange: (String) -> Unit,
+    onDepartmentSelect: (DepartmentFilter) -> Unit,
+    onCategorySelect: (ClothingCategory?) -> Unit,
+    onSizeSelect: (String?) -> Unit,
+    onGovernorateSelect: (String?) -> Unit,
+    onConditionSelect: (ItemCondition?) -> Unit,
+    onSellerSelect: (String?, String?) -> Unit,
+    onToggleFeatured: () -> Unit,
+    onToggleUnder1000: () -> Unit,
+    onSortSelect: (SortOption) -> Unit,
+    onClearFilters: () -> Unit,
+    onListingClick: (Listing) -> Unit,
+    onToggleFavorite: (Listing) -> Unit,
+    onSellClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var showGovMenu by remember { mutableStateOf(false) }
+    var showSortMenu by remember { mutableStateOf(false) }
+    var showCondMenu by remember { mutableStateOf(false) }
+
+    val hasActiveFilters = filters.searchQuery.isNotBlank() ||
+        filters.selectedDepartment != DepartmentFilter.ALL ||
+        filters.selectedCategory != null ||
+        filters.selectedSize != null ||
+        filters.selectedGovernorate != null ||
+        filters.selectedCondition != null ||
+        filters.selectedSellerId != null ||
+        filters.onlyFeatured ||
+        filters.maxPriceEgp != null
+
+    val quickSizes = remember(filters.selectedDepartment, filters.selectedCategory) {
+        when {
+            filters.selectedCategory?.isShoeCategory == true || filters.selectedDepartment == DepartmentFilter.SHOES ->
+                SHOE_SIZES
+            filters.selectedCategory?.isShoeCategory == false || filters.selectedDepartment == DepartmentFilter.BAGS ->
+                BAG_SIZES
+            else -> listOf("38", "39", "40", "41", "42", "43", "متوسط", "كبير")
+        }
+    }
+
+    val categoryCounts = remember(allAvailableListings) {
+        allAvailableListings.groupingBy { it.categoryEnum() }.eachCount()
+    }
+
+    val visibleCategories = remember(filters.selectedDepartment) {
+        when (filters.selectedDepartment) {
+            DepartmentFilter.ALL -> ClothingCategory.entries
+            DepartmentFilter.SHOES -> ClothingCategory.entries.filter { it.isShoeCategory }
+            DepartmentFilter.BAGS -> ClothingCategory.entries.filter { !it.isShoeCategory }
+        }
+    }
+
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 148.dp),
+            modifier = Modifier
+                .widthIn(max = 1120.dp)
+                .fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Website Search + Quick Department Filter Bar
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = filters.searchQuery,
+                        onValueChange = onSearchChange,
+                        placeholder = { Text("ابحث في أسيوط وديروط: كوتشي، شنطة، Nike، الوليدية، ديروط...") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = "بحث"
+                            )
+                        },
+                        trailingIcon = {
+                            if (filters.searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { onSearchChange("") }) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Clear,
+                                        contentDescription = "مسح البحث"
+                                    )
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(8.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("browse_search_input")
+                    )
+
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(DepartmentFilter.entries) { dept ->
+                            FilterChip(
+                                selected = filters.selectedDepartment == dept,
+                                onClick = { onDepartmentSelect(dept) },
+                                shape = RoundedCornerShape(6.dp),
+                                label = { Text(dept.labelAr, fontWeight = FontWeight.SemiBold) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = Color(0xFF111111),
+                                    selectedLabelColor = Color.White
+                                )
+                            )
+                        }
+                        item {
+                            FilterChip(
+                                selected = filters.onlyFeatured,
+                                onClick = onToggleFeatured,
+                                shape = RoundedCornerShape(6.dp),
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Filled.AutoAwesome,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                },
+                                label = { Text("إعلانات مميزة") },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
+                            )
+                        }
+                        item {
+                            FilterChip(
+                                selected = filters.maxPriceEgp == 1000L,
+                                onClick = onToggleUnder1000,
+                                shape = RoundedCornerShape(6.dp),
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Filled.LocalOffer,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                },
+                                label = { Text("تحت ١٠٠٠ ج.م") },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            )
+                        }
+                        items(ASSIUT_DAIRUT_ZONES) { zone ->
+                            val isZoneSelected = filters.selectedGovernorate == zone
+                            FilterChip(
+                                selected = isZoneSelected,
+                                onClick = {
+                                    onGovernorateSelect(if (isZoneSelected) null else zone)
+                                },
+                                shape = RoundedCornerShape(6.dp),
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Filled.LocationOn,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                },
+                                label = { Text(zone, fontWeight = FontWeight.SemiBold) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (filters.selectedSellerId != null) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Storefront,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.secondary
+                                )
+                                Column {
+                                    Text(
+                                        text = "متجر البائع: ${filters.selectedSellerName ?: "بائع أسيوط وديروط"}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                    Text(
+                                        text = "تصفح كل الشوزات والشنط المعروضة في هذا المتجر",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                }
+                            }
+                            TextButton(onClick = { onSellerSelect(null, null) }) {
+                                Text("عرض كل المتاجر")
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Editorial Hero + Merchant Invite + Dual Photo Department Showcase + Brand Directory
+            if (!hasActiveFilters) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    PlatformHeroShowcase(
+                        availableCount = allAvailableListings.size,
+                        onShopShoesClick = { onDepartmentSelect(DepartmentFilter.SHOES) },
+                        onShopBagsClick = { onDepartmentSelect(DepartmentFilter.BAGS) },
+                        onSellClick = onSellClick
+                    )
+                }
+
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    MerchantInviteBanner(onStartSellingClick = onSellClick)
+                }
+
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    PlatformDepartmentSpotlight(
+                        onShopShoesClick = { onDepartmentSelect(DepartmentFilter.SHOES) },
+                        onShopBagsClick = { onDepartmentSelect(DepartmentFilter.BAGS) }
+                    )
+                }
+
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    ActiveMerchantsStrip(
+                        listings = allAvailableListings,
+                        selectedSellerId = filters.selectedSellerId,
+                        onSellerClick = { sellerId, sellerName ->
+                            if (filters.selectedSellerId == sellerId) {
+                                onSellerSelect(null, null)
+                            } else {
+                                onSellerSelect(sellerId, sellerName)
+                            }
+                        }
+                    )
+                }
+
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    PlatformBrandsStrip(
+                        selectedQuery = filters.searchQuery,
+                        onBrandClick = onSearchChange
+                    )
+                }
+
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    PlatformTrustStrip()
+                }
+            }
+
+            // Category Directory Grid ("التصنيفات المتخصصة")
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "التصنيفات المتخصصة",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (filters.selectedCategory != null) {
+                            TextButton(onClick = { onCategorySelect(null) }) {
+                                Text("عرض كل تصنيفات القسم")
+                            }
+                        }
+                    }
+                    if (!hasActiveFilters) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            visibleCategories.chunked(2).forEach { pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    pair.forEach { category ->
+                                        CategoryShowcaseCard(
+                                            category = category,
+                                            itemCount = categoryCounts[category] ?: 0,
+                                            selected = filters.selectedCategory == category,
+                                            onClick = {
+                                                onCategorySelect(
+                                                    if (filters.selectedCategory == category) null else category
+                                                )
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    if (pair.size == 1) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            items(visibleCategories, key = { it.name }) { category ->
+                                CategoryShowcaseCard(
+                                    category = category,
+                                    itemCount = categoryCounts[category] ?: 0,
+                                    selected = filters.selectedCategory == category,
+                                    onClick = {
+                                        onCategorySelect(
+                                            if (filters.selectedCategory == category) null else category
+                                        )
+                                    },
+                                    modifier = Modifier.width(172.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Catalog Section Header + Filter Bar
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val sectionTitle = when {
+                            filters.selectedCategory != null -> filters.selectedCategory.labelAr
+                            filters.onlyFeatured -> "إعلانات مميزة ومختارة"
+                            filters.maxPriceEgp == 1000L -> "عروض اقتصادية تحت ١٠٠٠ ج.م"
+                            filters.selectedDepartment == DepartmentFilter.SHOES -> "كتالوج الشوزات المستعملة"
+                            filters.selectedDepartment == DepartmentFilter.BAGS -> "كتالوج الشنط المستعملة"
+                            else -> "كتالوج المنصة"
+                        }
+                        Text(
+                            text = sectionTitle,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        val count = (listingsState as? UiState.Success)?.data?.size
+                        if (count != null) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow
+                            ) {
+                                Text(
+                                    text = "$count قطعة",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box {
+                            FilterChip(
+                                selected = filters.selectedGovernorate != null,
+                                onClick = { showGovMenu = true },
+                                shape = RoundedCornerShape(6.dp),
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Filled.LocationOn,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                },
+                                label = { Text(filters.selectedGovernorate ?: "أسيوط وديروط") }
+                            )
+                            DropdownMenu(
+                                expanded = showGovMenu,
+                                onDismissRequest = { showGovMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("كل أسيوط وديروط") },
+                                    onClick = {
+                                        onGovernorateSelect(null)
+                                        showGovMenu = false
+                                    }
+                                )
+                                ASSIUT_DAIRUT_ZONES.forEach { zone ->
+                                    DropdownMenuItem(
+                                        text = { Text("كل مناطق $zone", fontWeight = FontWeight.Bold) },
+                                        onClick = {
+                                            onGovernorateSelect(zone)
+                                            showGovMenu = false
+                                        }
+                                    )
+                                }
+                                ASSIUT_DAIRUT_LOCATIONS.forEach { gov ->
+                                    DropdownMenuItem(
+                                        text = { Text(gov) },
+                                        onClick = {
+                                            onGovernorateSelect(gov)
+                                            showGovMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        Box {
+                            FilterChip(
+                                selected = filters.selectedCondition != null,
+                                onClick = { showCondMenu = true },
+                                shape = RoundedCornerShape(6.dp),
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Filled.FilterList,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                },
+                                label = { Text(filters.selectedCondition?.badgeShortAr ?: "الحالة") }
+                            )
+                            DropdownMenu(
+                                expanded = showCondMenu,
+                                onDismissRequest = { showCondMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("كل الحالات") },
+                                    onClick = {
+                                        onConditionSelect(null)
+                                        showCondMenu = false
+                                    }
+                                )
+                                ItemCondition.entries.forEach { cond ->
+                                    DropdownMenuItem(
+                                        text = { Text(cond.labelAr) },
+                                        onClick = {
+                                            onConditionSelect(cond)
+                                            showCondMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        Box {
+                            FilterChip(
+                                selected = filters.sortOption != SortOption.NEWEST,
+                                onClick = { showSortMenu = true },
+                                shape = RoundedCornerShape(6.dp),
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Sort,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                },
+                                label = { Text(filters.sortOption.labelAr) }
+                            )
+                            DropdownMenu(
+                                expanded = showSortMenu,
+                                onDismissRequest = { showSortMenu = false }
+                            ) {
+                                SortOption.entries.forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(option.labelAr) },
+                                        onClick = {
+                                            onSortSelect(option)
+                                            showSortMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        if (hasActiveFilters) {
+                            Spacer(Modifier.weight(1f))
+                            TextButton(onClick = onClearFilters) {
+                                Icon(
+                                    imageVector = Icons.Filled.Clear,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text("مسح")
+                            }
+                        }
+                    }
+
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        item {
+                            Text(
+                                text = "المقاس:",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(end = 4.dp)
+                            )
+                        }
+                        items(quickSizes) { sizeOption ->
+                            val isSelected = filters.selectedSize == sizeOption
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { onSizeSelect(if (isSelected) null else sizeOption) },
+                                shape = RoundedCornerShape(6.dp),
+                                label = { Text(sizeOption) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ),
+                                modifier = Modifier.testTag("size_chip_$sizeOption")
+                            )
+                        }
+                    }
+                }
+            }
+
+            when (listingsState) {
+                is UiState.Loading -> {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(220.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                }
+
+                is UiState.Error -> {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        ErrorBannerCard(message = listingsState.message)
+                    }
+                }
+
+                is UiState.Success -> {
+                    val items = listingsState.data
+                    if (items.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            if (hasActiveFilters) {
+                                EmptyMarketplaceState(
+                                    title = "لا توجد قطع مطابقة لبحثك",
+                                    subtitle = "جرب تغيير التصنيف أو المحافظة أو مسح الفلاتر",
+                                    actionLabel = "عرض كل التصنيفات",
+                                    onActionClick = onClearFilters
+                                )
+                            } else {
+                                EmptyMarketplaceState(
+                                    title = "سوق أسيوط وديروط بانتظار أول قطعة!",
+                                    subtitle = "كن أول من ينزل شوزات أو شنط مستعملة للبيع لأهالي أسيوط وديروط",
+                                    actionLabel = "نزّل حاجتك المستعملة الآن",
+                                    onActionClick = onSellClick
+                                )
+                            }
+                        }
+                    } else {
+                        items(items, key = { it.id }) { listing ->
+                            ListingGridCard(
+                                listing = listing,
+                                isFavorite = favoriteIds.contains(listing.id),
+                                onCardClick = { onListingClick(listing) },
+                                onToggleFavorite = { onToggleFavorite(listing) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                PlatformFooter(
+                    onShopShoes = { onDepartmentSelect(DepartmentFilter.SHOES) },
+                    onShopBags = { onDepartmentSelect(DepartmentFilter.BAGS) },
+                    onSellClick = onSellClick
+                )
+            }
+        }
+    }
+}

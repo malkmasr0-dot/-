@@ -1,0 +1,249 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile with governorate and optional contact phone.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase user UID." },
+        "displayName": { "type": "string", "description": "Public display name for the user." },
+        "governorate": { "type": "string", "description": "Egyptian governorate name." },
+        "phone": { "type": "string", "description": "Optional Egyptian mobile number." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when profile was created (submitted via FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when profile was updated (submitted via FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "displayName", "governorate", "createdAt", "updatedAt"]
+    },
+    "FavoriteItem": {
+      "title": "FavoriteItem",
+      "description": "Saved secondhand shoes or bag listing in a user's favorites subcollection.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID." },
+        "listingId": { "type": "string", "description": "Referenced listing document ID." },
+        "title": { "type": "string", "description": "Listing title snapshot." },
+        "priceEgp": { "type": "integer", "description": "Listing price in EGP." },
+        "size": { "type": "string", "description": "Shoe or bag size." },
+        "governorate": { "type": "string", "description": "Seller governorate." },
+        "category": { "type": "string", "enum": ["WOMEN_SHOES", "MEN_SHOES", "SNEAKERS", "HANDBAGS", "BACKPACKS", "CROSSBODY"] },
+        "imageBase64": { "type": "string", "description": "Optional compressed JPEG base64 thumbnail." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when saved (submitted via FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "listingId", "title", "priceEgp", "size", "governorate", "category", "createdAt"]
+    },
+    "Listing": {
+      "title": "Listing",
+      "description": "Secondhand shoes or bag item listed for sale in Egypt.",
+      "type": "object",
+      "properties": {
+        "sellerId": { "type": "string", "description": "Seller Firebase UID." },
+        "sellerName": { "type": "string", "description": "Seller display name." },
+        "title": { "type": "string", "description": "Item title." },
+        "description": { "type": "string", "description": "Item details, material, and condition notes." },
+        "category": { "type": "string", "enum": ["WOMEN_SHOES", "MEN_SHOES", "SNEAKERS", "HANDBAGS", "BACKPACKS", "CROSSBODY"] },
+        "size": { "type": "string", "description": "Shoe or bag size." },
+        "condition": { "type": "string", "enum": ["NEW_WITH_TAGS", "LIKE_NEW", "GOOD", "FAIR"] },
+        "brand": { "type": "string", "description": "Optional brand name." },
+        "governorate": { "type": "string", "description": "Egyptian governorate." },
+        "area": { "type": "string", "description": "Optional neighborhood or city." },
+        "priceEgp": { "type": "integer", "description": "Asking price in Egyptian Pounds." },
+        "originalPriceEgp": { "type": "integer", "description": "Optional original retail price in Egyptian Pounds." },
+        "imageBase64": { "type": "string", "description": "Optional compressed JPEG base64 photo." },
+        "featuredTier": { "type": "string", "enum": ["STANDARD", "FEATURED"] },
+        "boostFeePaidEgp": { "type": "integer", "description": "Optional featured listing promotion fee in EGP." },
+        "status": { "type": "string", "enum": ["AVAILABLE", "RESERVED", "SOLD"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when listed (submitted via FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when updated (submitted via FieldValue.serverTimestamp())." }
+      },
+      "required": ["sellerId", "sellerName", "title", "description", "category", "size", "condition", "governorate", "priceEgp", "featuredTier", "boostFeePaidEgp", "status", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Purchase order between buyer and seller with commission and delivery PIN verification.",
+      "type": "object",
+      "properties": {
+        "listingId": { "type": "string", "description": "Purchased listing document ID." },
+        "listingTitle": { "type": "string", "description": "Snapshot of listing title." },
+        "listingSize": { "type": "string", "description": "Snapshot of listing size." },
+        "listingPriceEgp": { "type": "integer", "description": "Agreed price in Egyptian Pounds." },
+        "platformFeeEgp": { "type": "integer", "description": "Platform commission fee in EGP." },
+        "sellerNetEgp": { "type": "integer", "description": "Net payout to seller after platform fee." },
+        "listingImageBase64": { "type": "string", "description": "Optional snapshot of item photo." },
+        "buyerId": { "type": "string", "description": "Buyer Firebase UID." },
+        "buyerName": { "type": "string", "description": "Buyer display name." },
+        "buyerPhone": { "type": "string", "description": "Buyer delivery contact phone." },
+        "deliveryGovernorate": { "type": "string", "description": "Delivery governorate." },
+        "deliveryAddress": { "type": "string", "description": "Delivery address or pickup landmark." },
+        "buyerNote": { "type": "string", "description": "Optional buyer message to seller." },
+        "sellerId": { "type": "string", "description": "Seller Firebase UID." },
+        "sellerName": { "type": "string", "description": "Seller display name." },
+        "paymentMethod": { "type": "string", "enum": ["CASH_ON_DELIVERY"] },
+        "promoCode": { "type": "string", "description": "Optional applied promo code." },
+        "discountEgp": { "type": "integer", "description": "Optional promo discount in EGP." },
+        "brokerId": { "type": "string", "description": "Optional commission broker Firebase UID." },
+        "brokerCode": { "type": "string", "description": "Optional commission broker code." },
+        "brokerName": { "type": "string", "description": "Optional commission broker name." },
+        "brokerCommissionEgp": { "type": "integer", "description": "Optional commission earned by broker in EGP." },
+        "submittedPin": { "type": "string", "description": "6-digit handover protection PIN submitted by seller on delivery." },
+        "status": { "type": "string", "enum": ["PENDING", "CONFIRMED", "DELIVERED", "CANCELLED", "DECLINED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when ordered (submitted via FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when status updated (submitted via FieldValue.serverTimestamp())." }
+      },
+      "required": ["listingId", "listingTitle", "listingSize", "listingPriceEgp", "platformFeeEgp", "sellerNetEgp", "buyerId", "buyerName", "buyerPhone", "deliveryGovernorate", "deliveryAddress", "sellerId", "sellerName", "paymentMethod", "status", "createdAt", "updatedAt"]
+    },
+    "OrderProtectionPin": {
+      "title": "OrderProtectionPin",
+      "description": "Buyer-only 6-digit handover verification PIN protecting Cash-on-Delivery orders.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "description": "Parent order ID." },
+        "buyerId": { "type": "string", "description": "Buyer UID who owns this PIN." },
+        "sellerId": { "type": "string", "description": "Seller UID for reference." },
+        "pin": { "type": "string", "description": "6-digit numeric protection code." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when created." }
+      },
+      "required": ["orderId", "buyerId", "sellerId", "pin", "createdAt"]
+    },
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "Admin-managed monetization settings for commission percentage and featured listing fee.",
+      "type": "object",
+      "properties": {
+        "commissionPercent": { "type": "integer", "description": "Marketplace commission percentage (1-25)." },
+        "boostFeeEgp": { "type": "integer", "description": "Featured listing boost fee in EGP." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when config updated." }
+      },
+      "required": ["commissionPercent", "boostFeeEgp", "updatedAt"]
+    },
+    "ListingReport": {
+      "title": "ListingReport",
+      "description": "Buyer safety report against suspicious or counterfeit listings.",
+      "type": "object",
+      "properties": {
+        "listingId": { "type": "string", "description": "Reported listing ID." },
+        "listingTitle": { "type": "string", "description": "Reported listing title." },
+        "sellerId": { "type": "string", "description": "Seller UID of reported listing." },
+        "reporterId": { "type": "string", "description": "Reporter Firebase UID." },
+        "reason": { "type": "string", "description": "Selected safety reason." },
+        "details": { "type": "string", "description": "Optional additional report notes." },
+        "status": { "type": "string", "enum": ["OPEN", "RESOLVED", "DISMISSED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when reported." }
+      },
+      "required": ["listingId", "listingTitle", "sellerId", "reporterId", "reason", "status", "createdAt"]
+    },
+    "PromoCode": {
+      "title": "PromoCode",
+      "description": "Admin-managed promotional discount codes.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "description": "Uppercase alphanumeric promo code." },
+        "discountPercent": { "type": "integer", "description": "Discount percentage (5-50)." },
+        "isActive": { "type": "boolean", "description": "Whether the code is currently active." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "discountPercent", "isActive", "createdAt", "updatedAt"]
+    },
+    "PriceOffer": {
+      "title": "PriceOffer",
+      "description": "Buyer price negotiation offer sent to seller.",
+      "type": "object",
+      "properties": {
+        "listingId": { "type": "string" },
+        "listingTitle": { "type": "string" },
+        "listingPriceEgp": { "type": "integer" },
+        "offeredPriceEgp": { "type": "integer" },
+        "listingImageBase64": { "type": "string" },
+        "buyerId": { "type": "string" },
+        "buyerName": { "type": "string" },
+        "sellerId": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "note": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "DECLINED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["listingId", "listingTitle", "listingPriceEgp", "offeredPriceEgp", "buyerId", "buyerName", "sellerId", "sellerName", "status", "createdAt", "updatedAt"]
+    },
+    "SellerReview": {
+      "title": "SellerReview",
+      "description": "Verified buyer review unlocked after PIN-confirmed delivery.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string" },
+        "listingId": { "type": "string" },
+        "listingTitle": { "type": "string" },
+        "sellerId": { "type": "string" },
+        "buyerId": { "type": "string" },
+        "buyerName": { "type": "string" },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "listingId", "listingTitle", "sellerId", "buyerId", "buyerName", "rating", "createdAt"]
+    },
+    "BrokerProfile": {
+      "title": "BrokerProfile",
+      "description": "Registered commission broker in Assiut and Dairut.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "description": "Unique uppercase alphanumeric broker code." },
+        "brokerId": { "type": "string", "description": "Broker Firebase UID." },
+        "brokerName": { "type": "string", "description": "Broker display name." },
+        "phone": { "type": "string", "description": "Broker contact phone." },
+        "zone": { "type": "string", "description": "Assiut / Dairut coverage zone." },
+        "commissionPercent": { "type": "integer", "description": "Commission percentage (2-15)." },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "brokerId", "brokerName", "phone", "zone", "commissionPercent", "isActive", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile document storing governorate and optional contact phone."
+    },
+    "/users/{userId}/favorites/{listingId}": {
+      "schema": { "$ref": "#/entities/FavoriteItem" },
+      "description": "User-scoped saved favorite shoes and bag listings."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/Listing" },
+      "description": "Marketplace secondhand shoes and bags listings."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Buyer-seller purchase orders with platform fee tracking."
+    },
+    "/orders/{orderId}/protection/{docId}": {
+      "schema": { "$ref": "#/entities/OrderProtectionPin" },
+      "description": "Buyer-only protection PIN document verified by rules upon delivery."
+    },
+    "/platform_config/{docId}": {
+      "schema": { "$ref": "#/entities/PlatformConfig" },
+      "description": "Admin-controlled monetization config document."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ListingReport" },
+      "description": "User safety reports moderated by platform admin."
+    },
+    "/promo_codes/{code}": {
+      "schema": { "$ref": "#/entities/PromoCode" },
+      "description": "Admin-managed promo discount codes."
+    },
+    "/price_offers/{offerId}": {
+      "schema": { "$ref": "#/entities/PriceOffer" },
+      "description": "Negotiation price offers between buyers and sellers."
+    },
+    "/reviews/{orderId}": {
+      "schema": { "$ref": "#/entities/SellerReview" },
+      "description": "Verified seller reviews tied to PIN-delivered orders."
+    },
+    "/broker_codes/{code}": {
+      "schema": { "$ref": "#/entities/BrokerProfile" },
+      "description": "Commission broker profiles keyed by unique broker code."
+    }
+  }
+}

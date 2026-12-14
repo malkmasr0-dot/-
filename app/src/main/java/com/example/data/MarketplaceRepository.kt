@@ -1,0 +1,1533 @@
+package com.example.data
+
+import android.content.Context
+import com.example.R
+import com.example.model.BrokerProfile
+import com.example.model.ClothingCategory
+import com.example.model.FavoriteItem
+import com.example.model.FeaturedTier
+import com.example.model.ItemCondition
+import com.example.model.Listing
+import com.example.model.ListingReport
+import com.example.model.ListingStatus
+import com.example.model.OfferStatus
+import com.example.model.Order
+import com.example.model.OrderStatus
+import com.example.model.PlatformConfig
+import com.example.model.PriceOffer
+import com.example.model.PromoCode
+import com.example.model.ReportStatus
+import com.example.model.SellerReview
+import com.example.model.UserProfile
+import com.example.model.isAssiutDairutLocation
+import com.google.firebase.Firebase
+import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.snapshots
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
+import java.security.SecureRandom
+
+class MarketplaceRepository(
+    private val db: FirebaseFirestore,
+    private val auth: FirebaseAuth = Firebase.auth
+) {
+    constructor(context: Context) : this(
+        FirebaseFirestore.getInstance(
+            context.applicationContext.getString(R.string.firestore_database_id)
+        )
+    )
+
+    private val secureRandom = SecureRandom()
+
+    private fun requireUserId(): String =
+        auth.currentUser?.uid
+            ?: throw IllegalStateException("يجب تسجيل الدخول بحساب Google أولاً.")
+
+    // --- REALTIME STREAMS ---
+
+    fun observeAvailableListings(): Flow<List<Listing>> = flow {
+        val uid = requireUserId()
+        val path = "listings"
+        emitAll(
+            db.collection(path)
+                .whereEqualTo("status", ListingStatus.AVAILABLE.name)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        Listing::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedWith(
+                        compareByDescending<Listing> { it.isFeatured() }
+                            .thenByDescending { it.createdAt ?: Timestamp(0, 0) }
+                    )
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    fun observeMyListings(sellerId: String): Flow<List<Listing>> = flow {
+        val uid = requireUserId()
+        check(uid == sellerId) { "جلسة المستخدم تغيرت." }
+        val path = "listings"
+        emitAll(
+            db.collection(path)
+                .whereEqualTo("sellerId", sellerId)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        Listing::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    fun observeFavorites(userId: String): Flow<List<FavoriteItem>> = flow {
+        val uid = requireUserId()
+        check(uid == userId) { "جلسة المستخدم تغيرت." }
+        val path = "users/$userId/favorites"
+        emitAll(
+            db.collection("users").document(userId).collection("favorites")
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        FavoriteItem::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    fun observeUserProfile(userId: String): Flow<UserProfile?> = flow {
+        val uid = requireUserId()
+        check(uid == userId) { "جلسة المستخدم تغيرت." }
+        val path = "users/$userId"
+        emitAll(
+            db.collection("users").document(userId)
+                .snapshots()
+                .map { snapshot ->
+                    if (snapshot.exists()) {
+                        snapshot.toObject(
+                            UserProfile::class.java,
+                            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                        )
+                    } else null
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.GET, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    fun observeMyPurchases(buyerId: String): Flow<List<Order>> = flow {
+        val uid = requireUserId()
+        check(uid == buyerId) { "جلسة المستخدم تغيرت." }
+        val path = "orders"
+        emitAll(
+            db.collection(path)
+                .whereEqualTo("buyerId", buyerId)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        Order::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    fun observeMySales(sellerId: String): Flow<List<Order>> = flow {
+        val uid = requireUserId()
+        check(uid == sellerId) { "جلسة المستخدم تغيرت." }
+        val path = "orders"
+        emitAll(
+            db.collection(path)
+                .whereEqualTo("sellerId", sellerId)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        Order::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    fun observePlatformConfig(): Flow<PlatformConfig> = flow {
+        requireUserId()
+        emitAll(
+            db.collection("platform_config").document("settings")
+                .snapshots()
+                .map { snapshot ->
+                    if (snapshot.exists()) {
+                        snapshot.toObject(
+                            PlatformConfig::class.java,
+                            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                        ) ?: PlatformConfig()
+                    } else {
+                        PlatformConfig()
+                    }
+                }
+                .catch { error ->
+                    if (error is CancellationException) throw error
+                    emit(PlatformConfig())
+                }
+        )
+    }
+
+    fun observeOrderProtectionPin(orderId: String): Flow<String?> = flow {
+        requireUserId()
+        emitAll(
+            db.collection("orders").document(orderId)
+                .collection("protection").document("pin")
+                .snapshots()
+                .map { snapshot ->
+                    if (snapshot.exists()) snapshot.getString("pin") else null
+                }
+                .catch { error ->
+                    if (error is CancellationException) throw error
+                    emit(null)
+                }
+        )
+    }
+
+    fun observeIncomingOffers(sellerId: String): Flow<List<PriceOffer>> = flow {
+        val uid = requireUserId()
+        check(uid == sellerId) { "جلسة المستخدم تغيرت." }
+        val path = "price_offers"
+        emitAll(
+            db.collection(path)
+                .whereEqualTo("sellerId", sellerId)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        PriceOffer::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    fun observeMySentOffers(buyerId: String): Flow<List<PriceOffer>> = flow {
+        val uid = requireUserId()
+        check(uid == buyerId) { "جلسة المستخدم تغيرت." }
+        val path = "price_offers"
+        emitAll(
+            db.collection(path)
+                .whereEqualTo("buyerId", buyerId)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        PriceOffer::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    fun observeAllReviews(): Flow<List<SellerReview>> = flow {
+        requireUserId()
+        emitAll(
+            db.collection("reviews")
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        SellerReview::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+                .catch { error ->
+                    if (error is CancellationException) throw error
+                    emit(emptyList())
+                }
+        )
+    }
+
+    fun observePromoCodesForAdmin(): Flow<List<PromoCode>> = flow {
+        val uid = requireUserId()
+        val path = "promo_codes"
+        emitAll(
+            db.collection(path)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        PromoCode::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    fun observeMyBrokerProfile(brokerId: String): Flow<BrokerProfile?> = flow {
+        val uid = requireUserId()
+        check(uid == brokerId) { "جلسة المستخدم تغيرت." }
+        val path = "broker_codes"
+        emitAll(
+            db.collection(path)
+                .whereEqualTo("brokerId", brokerId)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        BrokerProfile::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).firstOrNull()
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    fun observeMyBrokerOrders(brokerId: String): Flow<List<Order>> = flow {
+        val uid = requireUserId()
+        check(uid == brokerId) { "جلسة المستخدم تغيرت." }
+        val path = "orders"
+        emitAll(
+            db.collection(path)
+                .whereEqualTo("brokerId", brokerId)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        Order::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    fun observeAllBrokersForAdmin(): Flow<List<BrokerProfile>> = flow {
+        val uid = requireUserId()
+        val path = "broker_codes"
+        emitAll(
+            db.collection(path)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        BrokerProfile::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    // --- ADMIN STREAMS ---
+
+    fun observeAllOrdersForAdmin(): Flow<List<Order>> = flow {
+        val uid = requireUserId()
+        val path = "orders"
+        emitAll(
+            db.collection(path)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        Order::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    fun observeAllListingsForAdmin(): Flow<List<Listing>> = flow {
+        val uid = requireUserId()
+        val path = "listings"
+        emitAll(
+            db.collection(path)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        Listing::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    fun observeAllReportsForAdmin(): Flow<List<ListingReport>> = flow {
+        val uid = requireUserId()
+        val path = "reports"
+        emitAll(
+            db.collection(path)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        ListingReport::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    // --- MUTATIONS ---
+
+    suspend fun saveUserProfile(
+        displayName: String,
+        governorate: String,
+        phone: String?
+    ): Result<Unit> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
+        return try {
+            val uid = requireUserId()
+            val cleanName = displayName.trim()
+            val cleanGov = governorate.trim()
+            val cleanPhone = phone?.trim()?.takeIf { it.isNotEmpty() }
+            require(cleanName.length in 1..60) { "الاسم يجب أن يكون بين ١ و٦٠ حرفاً" }
+            require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
+                "الاستخدام مقتصر على أهالي أسيوط وديروط فقط"
+            }
+            if (cleanPhone != null) {
+                require(cleanPhone.length in 8..20) { "رقم الهاتف يجب أن يكون ٨ إلى ٢٠ رقماً" }
+            }
+
+            val docRef = db.collection("users").document(uid)
+            docPath = docRef.path
+            val existing = docRef.get().await()
+            if (existing.exists()) {
+                val updates = mutableMapOf<String, Any>(
+                    "displayName" to cleanName,
+                    "governorate" to cleanGov,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                if (cleanPhone != null) {
+                    updates["phone"] = cleanPhone
+                } else {
+                    updates["phone"] = FieldValue.delete()
+                }
+                docRef.update(updates).await()
+            } else {
+                val payload = buildMap<String, Any> {
+                    put("userId", uid)
+                    put("displayName", cleanName)
+                    put("governorate", cleanGov)
+                    if (cleanPhone != null) put("phone", cleanPhone)
+                    put("createdAt", FieldValue.serverTimestamp())
+                    put("updatedAt", FieldValue.serverTimestamp())
+                }
+                docRef.set(payload).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun createListing(
+        sellerName: String,
+        title: String,
+        description: String,
+        category: ClothingCategory,
+        size: String,
+        condition: ItemCondition,
+        brand: String?,
+        governorate: String,
+        area: String?,
+        priceEgp: Long,
+        originalPriceEgp: Long?,
+        imageBase64: String?,
+        isFeatured: Boolean = false,
+        boostFeeEgp: Long = 0L
+    ): Result<String> {
+        var docPath = "listings"
+        return try {
+            val uid = requireUserId()
+            val cleanSellerName = sellerName.trim().ifEmpty { "بائع أسيوط وديروط" }.take(60)
+            val cleanTitle = title.trim()
+            val cleanDesc = description.trim()
+            val cleanSize = size.trim()
+            val cleanGov = governorate.trim()
+            val cleanBrand = brand?.trim()?.takeIf { it.isNotEmpty() }
+            val cleanArea = area?.trim()?.takeIf { it.isNotEmpty() }
+            val cleanImage = imageBase64?.takeIf { it.isNotBlank() }
+
+            require(cleanTitle.length in 3..100) { "عنوان القطعة يجب أن يكون بين ٣ و١٠٠ حرف" }
+            require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
+            require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
+            require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
+                "النشر متاح لأهالي أسيوط وديروط فقط"
+            }
+            require(priceEgp in 10..500000) { "السعر يجب أن يكون بين ١٠ و٥٠٠,٠٠٠ ج.م" }
+            if (cleanBrand != null) require(cleanBrand.length <= 50) { "اسم الماركة طويل جداً" }
+            if (cleanArea != null) require(cleanArea.length <= 50) { "اسم المنطقة طويل جداً" }
+            if (originalPriceEgp != null) {
+                require(originalPriceEgp in 10..1000000) { "السعر الأصلي غير صالح" }
+            }
+            if (cleanImage != null) {
+                require(cleanImage.length <= 200000) { "حجم الصورة كبير جداً" }
+            }
+            val effectiveTier = if (isFeatured) FeaturedTier.FEATURED else FeaturedTier.STANDARD
+            val effectiveBoostFee = if (isFeatured) boostFeeEgp.coerceIn(10L, 10000L) else 0L
+
+            val docRef = db.collection("listings").document()
+            docPath = docRef.path
+            val payload = buildMap<String, Any> {
+                put("sellerId", uid)
+                put("sellerName", cleanSellerName)
+                put("title", cleanTitle)
+                put("description", cleanDesc)
+                put("category", category.name)
+                put("size", cleanSize)
+                put("condition", condition.name)
+                if (cleanBrand != null) put("brand", cleanBrand)
+                put("governorate", cleanGov)
+                if (cleanArea != null) put("area", cleanArea)
+                put("priceEgp", priceEgp)
+                if (originalPriceEgp != null) put("originalPriceEgp", originalPriceEgp)
+                if (cleanImage != null) put("imageBase64", cleanImage)
+                put("featuredTier", effectiveTier.name)
+                put("boostFeePaidEgp", effectiveBoostFee)
+                put("status", ListingStatus.AVAILABLE.name)
+                put("createdAt", FieldValue.serverTimestamp())
+                put("updatedAt", FieldValue.serverTimestamp())
+            }
+
+            docRef.set(payload).await()
+            Result.success(docRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateListing(
+        listingId: String,
+        title: String,
+        description: String,
+        category: ClothingCategory,
+        size: String,
+        condition: ItemCondition,
+        brand: String?,
+        governorate: String,
+        area: String?,
+        priceEgp: Long,
+        originalPriceEgp: Long?,
+        imageBase64: String?
+    ): Result<Unit> {
+        var docPath = "listings/$listingId"
+        return try {
+            requireUserId()
+            require(listingId.isNotBlank()) { "معرف الإعلان غير صالح" }
+            val cleanTitle = title.trim()
+            val cleanDesc = description.trim()
+            val cleanSize = size.trim()
+            val cleanGov = governorate.trim()
+            val cleanBrand = brand?.trim()?.takeIf { it.isNotEmpty() }
+            val cleanArea = area?.trim()?.takeIf { it.isNotEmpty() }
+            val cleanImage = imageBase64?.takeIf { it.isNotBlank() }
+
+            require(cleanTitle.length in 3..100) { "عنوان القطعة يجب أن يكون بين ٣ و١٠٠ حرف" }
+            require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
+            require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
+            require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
+                "التعديل متاح لمناطق أسيوط وديروط فقط"
+            }
+            require(priceEgp in 10..500000) { "السعر يجب أن يكون بين ١٠ و٥٠٠,٠٠٠ ج.م" }
+            if (cleanBrand != null) require(cleanBrand.length <= 50) { "اسم الماركة طويل جداً" }
+            if (cleanArea != null) require(cleanArea.length <= 50) { "اسم المنطقة طويل جداً" }
+            if (originalPriceEgp != null) {
+                require(originalPriceEgp in 10..1000000) { "السعر الأصلي غير صالح" }
+            }
+            if (cleanImage != null) {
+                require(cleanImage.length <= 200000) { "حجم الصورة كبير جداً" }
+            }
+
+            val docRef = db.collection("listings").document(listingId)
+            docPath = docRef.path
+            val updates = mutableMapOf<String, Any>(
+                "title" to cleanTitle,
+                "description" to cleanDesc,
+                "category" to category.name,
+                "size" to cleanSize,
+                "condition" to condition.name,
+                "governorate" to cleanGov,
+                "priceEgp" to priceEgp,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            updates["brand"] = cleanBrand ?: FieldValue.delete()
+            updates["area"] = cleanArea ?: FieldValue.delete()
+            updates["originalPriceEgp"] = originalPriceEgp ?: FieldValue.delete()
+            updates["imageBase64"] = cleanImage ?: FieldValue.delete()
+
+            docRef.update(updates).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun boostListing(listingId: String, boostFeeEgp: Long): Result<Unit> {
+        val docPath = "listings/$listingId"
+        return try {
+            requireUserId()
+            require(listingId.isNotBlank()) { "معرف الإعلان غير صالح" }
+            val cleanFee = boostFeeEgp.coerceIn(10L, 10000L)
+            db.collection("listings").document(listingId).update(
+                mapOf(
+                    "featuredTier" to FeaturedTier.FEATURED.name,
+                    "boostFeePaidEgp" to cleanFee,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateListingStatus(listingId: String, newStatus: ListingStatus): Result<Unit> {
+        val docPath = "listings/$listingId"
+        return try {
+            requireUserId()
+            require(listingId.isNotBlank()) { "معرف الإعلان غير صالح" }
+            db.collection("listings").document(listingId).update(
+                mapOf(
+                    "status" to newStatus.name,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteListing(listingId: String): Result<Unit> {
+        val docPath = "listings/$listingId"
+        return try {
+            requireUserId()
+            require(listingId.isNotBlank()) { "معرف الإعلان غير صالح" }
+            db.collection("listings").document(listingId).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun toggleFavorite(listing: Listing, currentlyFavorite: Boolean): Result<Unit> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/favorites/${listing.id}"
+        return try {
+            val uid = requireUserId()
+            require(listing.id.isNotBlank()) { "معرف القطعة غير صالح" }
+            val docRef = db.collection("users").document(uid)
+                .collection("favorites").document(listing.id)
+            docPath = docRef.path
+            if (currentlyFavorite) {
+                docRef.delete().await()
+            } else {
+                val payload = buildMap<String, Any> {
+                    put("userId", uid)
+                    put("listingId", listing.id)
+                    put("title", listing.title.take(100))
+                    put("priceEgp", listing.priceEgp)
+                    put("size", listing.size.take(20))
+                    put("governorate", listing.governorate.take(40))
+                    put("category", listing.categoryEnum().name)
+                    listing.imageBase64?.takeIf { it.isNotBlank() }?.let { put("imageBase64", it) }
+                    put("createdAt", FieldValue.serverTimestamp())
+                }
+                docRef.set(payload).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun removeFavoriteById(listingId: String): Result<Unit> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/favorites/$listingId"
+        return try {
+            val uid = requireUserId()
+            require(listingId.isNotBlank()) { "معرف القطعة غير صالح" }
+            val docRef = db.collection("users").document(uid)
+                .collection("favorites").document(listingId)
+            docPath = docRef.path
+            docRef.delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun placeOrder(
+        listing: Listing,
+        buyerName: String,
+        buyerPhone: String,
+        deliveryGovernorate: String,
+        deliveryAddress: String,
+        buyerNote: String?,
+        commissionPercent: Long,
+        promoCode: PromoCode? = null,
+        brokerProfile: BrokerProfile? = null
+    ): Result<String> {
+        var docPath = "orders"
+        return try {
+            val uid = requireUserId()
+            require(listing.id.isNotBlank()) { "معرف القطعة غير صالح" }
+            require(listing.sellerId != uid) { "لا يمكنك شراء قطعة قمت بعرضها بنفسك" }
+            val cleanBuyerName = buyerName.trim().ifEmpty { "مشتري" }.take(60)
+            val cleanPhone = buyerPhone.trim()
+            val cleanGov = deliveryGovernorate.trim()
+            val cleanAddress = deliveryAddress.trim()
+            val cleanNote = buyerNote?.trim()?.takeIf { it.isNotEmpty() }
+
+            require(cleanPhone.length in 8..20) { "يرجى إدخال رقم هاتف صحيح للتواصل (٨ أرقام على الأقل)" }
+            require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
+                "التوصيل والاستلام متاحان داخل أسيوط وديروط فقط"
+            }
+            require(cleanAddress.length in 5..250) { "يرجى كتابة عنوان التوصيل أو نقطة التلاقي بالتفصيل" }
+            if (cleanNote != null) require(cleanNote.length <= 200) { "الملاحظة طويلة جداً" }
+
+            val pct = commissionPercent.coerceIn(1L, 25L)
+            val platformFeeEgp = ((listing.priceEgp * pct) / 100L)
+                .coerceAtLeast(1L)
+                .coerceAtMost(listing.priceEgp)
+            val activeBroker = brokerProfile?.takeIf {
+                it.isActive && it.brokerId != uid && it.code.matches(Regex("^[A-Z0-9]{3,16}$"))
+            }
+            val maxBrokerAllowed = (listing.priceEgp - platformFeeEgp).coerceAtLeast(0L)
+            val brokerCommissionEgp = if (activeBroker != null && maxBrokerAllowed > 0L) {
+                ((listing.priceEgp * activeBroker.commissionPercent.coerceIn(2L, 15L)) / 100L)
+                    .coerceAtLeast(1L)
+                    .coerceAtMost(maxBrokerAllowed)
+            } else {
+                0L
+            }
+            val sellerNetEgp = listing.priceEgp - platformFeeEgp - brokerCommissionEgp
+            val appliedPromo = promoCode?.takeIf { it.isActive && it.code.matches(Regex("^[A-Z0-9]{3,16}$")) }
+            val discountEgp = if (appliedPromo != null) {
+                ((listing.priceEgp * appliedPromo.discountPercent.coerceIn(5L, 50L)) / 100L)
+                    .coerceAtMost((listing.priceEgp - 10L).coerceAtLeast(0L))
+                    .coerceAtLeast(0L)
+            } else {
+                0L
+            }
+
+            val pinCode = (100000 + secureRandom.nextInt(900000)).toString()
+
+            val orderRef = db.collection("orders").document()
+            docPath = orderRef.path
+            val pinRef = orderRef.collection("protection").document("pin")
+
+            val orderPayload = buildMap<String, Any> {
+                put("listingId", listing.id)
+                put("listingTitle", listing.title.take(100))
+                put("listingSize", listing.size.take(20))
+                put("listingPriceEgp", listing.priceEgp)
+                put("platformFeeEgp", platformFeeEgp)
+                put("sellerNetEgp", sellerNetEgp)
+                listing.imageBase64?.takeIf { it.isNotBlank() }?.let { put("listingImageBase64", it) }
+                put("buyerId", uid)
+                put("buyerName", cleanBuyerName)
+                put("buyerPhone", cleanPhone)
+                put("deliveryGovernorate", cleanGov)
+                put("deliveryAddress", cleanAddress)
+                if (cleanNote != null) put("buyerNote", cleanNote)
+                put("sellerId", listing.sellerId)
+                put("sellerName", listing.sellerName.take(60))
+                put("paymentMethod", "CASH_ON_DELIVERY")
+                if (appliedPromo != null && discountEgp > 0L) {
+                    put("promoCode", appliedPromo.code)
+                    put("discountEgp", discountEgp)
+                }
+                if (activeBroker != null && brokerCommissionEgp > 0L) {
+                    put("brokerId", activeBroker.brokerId)
+                    put("brokerCode", activeBroker.code)
+                    put("brokerName", activeBroker.brokerName.take(60))
+                    put("brokerCommissionEgp", brokerCommissionEgp)
+                }
+                put("status", OrderStatus.PENDING.name)
+                put("createdAt", FieldValue.serverTimestamp())
+                put("updatedAt", FieldValue.serverTimestamp())
+            }
+
+            val pinPayload = mapOf(
+                "orderId" to orderRef.id,
+                "buyerId" to uid,
+                "sellerId" to listing.sellerId,
+                "pin" to pinCode,
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+
+            val batch = db.batch()
+            batch.set(orderRef, orderPayload)
+            batch.set(pinRef, pinPayload)
+            batch.commit().await()
+            Result.success(orderRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun cancelOrderByBuyer(orderId: String): Result<Unit> {
+        val docPath = "orders/$orderId"
+        return try {
+            requireUserId()
+            require(orderId.isNotBlank()) { "معرف الطلب غير صالح" }
+            db.collection("orders").document(orderId).update(
+                mapOf(
+                    "status" to OrderStatus.CANCELLED.name,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun confirmOrderBySeller(order: Order): Result<Unit> {
+        val docPath = "orders/${order.id}"
+        return try {
+            val uid = requireUserId()
+            require(order.id.isNotBlank() && order.listingId.isNotBlank())
+            check(order.sellerId == uid) { "غير مصرح بتأكيد هذا الطلب" }
+            val batch = db.batch()
+            batch.update(
+                db.collection("orders").document(order.id),
+                mapOf(
+                    "status" to OrderStatus.CONFIRMED.name,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            batch.update(
+                db.collection("listings").document(order.listingId),
+                mapOf(
+                    "status" to ListingStatus.RESERVED.name,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deliverOrderBySeller(order: Order, submittedPin: String): Result<Unit> {
+        val docPath = "orders/${order.id}"
+        return try {
+            val uid = requireUserId()
+            require(order.id.isNotBlank() && order.listingId.isNotBlank())
+            check(order.sellerId == uid) { "غير مصرح بتحديث هذا الطلب" }
+            val cleanPin = submittedPin.trim()
+            require(cleanPin.matches(Regex("^[0-9]{6}$"))) {
+                "كود الحماية يجب أن يتكون من ٦ أرقام يقدمه المشتري عند الاستلام"
+            }
+
+            val batch = db.batch()
+            batch.update(
+                db.collection("orders").document(order.id),
+                mapOf(
+                    "status" to OrderStatus.DELIVERED.name,
+                    "submittedPin" to cleanPin,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            batch.update(
+                db.collection("listings").document(order.listingId),
+                mapOf(
+                    "status" to ListingStatus.SOLD.name,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun declineOrderBySeller(order: Order): Result<Unit> {
+        val docPath = "orders/${order.id}"
+        return try {
+            val uid = requireUserId()
+            require(order.id.isNotBlank() && order.listingId.isNotBlank())
+            check(order.sellerId == uid) { "غير مصرح برفض هذا الطلب" }
+            val listingSnap = db.collection("listings").document(order.listingId).get().await()
+            val batch = db.batch()
+            batch.update(
+                db.collection("orders").document(order.id),
+                mapOf(
+                    "status" to OrderStatus.DECLINED.name,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            if (listingSnap.exists() && listingSnap.getString("status") == ListingStatus.RESERVED.name) {
+                batch.update(
+                    db.collection("listings").document(order.listingId),
+                    mapOf(
+                        "status" to ListingStatus.AVAILABLE.name,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+            }
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun submitReport(
+        listing: Listing,
+        reason: String,
+        details: String?
+    ): Result<String> {
+        var docPath = "reports"
+        return try {
+            val uid = requireUserId()
+            require(listing.id.isNotBlank() && listing.sellerId.isNotBlank()) { "بيانات الإعلان غير صالحة" }
+            val cleanReason = reason.trim()
+            val cleanDetails = details?.trim()?.takeIf { it.isNotEmpty() }?.take(300)
+            require(cleanReason.length in 3..80) { "يرجى اختيار سبب البلاغ" }
+
+            val docRef = db.collection("reports").document()
+            docPath = docRef.path
+            val payload = buildMap<String, Any> {
+                put("listingId", listing.id)
+                put("listingTitle", listing.title.take(100))
+                put("sellerId", listing.sellerId)
+                put("reporterId", uid)
+                put("reason", cleanReason)
+                if (cleanDetails != null) put("details", cleanDetails)
+                put("status", ReportStatus.OPEN.name)
+                put("createdAt", FieldValue.serverTimestamp())
+            }
+            docRef.set(payload).await()
+            Result.success(docRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    // --- ADMIN MUTATIONS ---
+
+    suspend fun updatePlatformConfig(commissionPercent: Long, boostFeeEgp: Long): Result<Unit> {
+        val docPath = "platform_config/settings"
+        return try {
+            requireUserId()
+            require(commissionPercent in 1..25) { "نسبة العمولة يجب أن تكون بين ١٪ و٢٥٪" }
+            require(boostFeeEgp in 10..5000) { "رسوم تمييز الإعلان يجب أن تكون بين ١٠ و٥٠٠٠ ج.م" }
+            db.collection("platform_config").document("settings").set(
+                mapOf(
+                    "commissionPercent" to commissionPercent,
+                    "boostFeeEgp" to boostFeeEgp,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun resolveReport(reportId: String, status: ReportStatus): Result<Unit> {
+        val docPath = "reports/$reportId"
+        return try {
+            requireUserId()
+            require(reportId.isNotBlank()) { "معرف البلاغ غير صالح" }
+            db.collection("reports").document(reportId).update("status", status.name).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun adminRemoveListing(listingId: String, reportId: String? = null): Result<Unit> {
+        val docPath = "listings/$listingId"
+        return try {
+            requireUserId()
+            require(listingId.isNotBlank()) { "معرف الإعلان غير صالح" }
+            val batch = db.batch()
+            batch.delete(db.collection("listings").document(listingId))
+            if (!reportId.isNullOrBlank()) {
+                batch.update(
+                    db.collection("reports").document(reportId),
+                    "status",
+                    ReportStatus.RESOLVED.name
+                )
+            }
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    // --- PROMO CODES, PRICE OFFERS & VERIFIED REVIEWS ---
+
+    suspend fun verifyPromoCode(rawCode: String): Result<PromoCode> {
+        val normalized = rawCode.trim().uppercase()
+        val docPath = "promo_codes/$normalized"
+        return try {
+            requireUserId()
+            require(normalized.matches(Regex("^[A-Z0-9]{3,16}$"))) {
+                "كود الخصم يجب أن يتكون من ٣ إلى ١٦ حرفاً أو رقماً بالإنجليزية"
+            }
+            val snapshot = db.collection("promo_codes").document(normalized).get().await()
+            if (!snapshot.exists()) {
+                return Result.failure(IllegalArgumentException("كود الخصم غير موجود"))
+            }
+            val promo = snapshot.toObject(PromoCode::class.java)
+                ?: return Result.failure(IllegalArgumentException("بيانات الكود غير صالحة"))
+            if (!promo.isActive) {
+                return Result.failure(IllegalStateException("كود الخصم متوقف حالياً"))
+            }
+            Result.success(promo)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun createPromoCode(rawCode: String, discountPercent: Long): Result<Unit> {
+        val code = rawCode.trim().uppercase()
+        val docPath = "promo_codes/$code"
+        return try {
+            requireUserId()
+            require(code.matches(Regex("^[A-Z0-9]{3,16}$"))) {
+                "الكود يجب أن يكون حروفاً وأرقاماً إنجليزية فقط (٣-١٦)"
+            }
+            require(discountPercent in 5L..50L) { "نسبة الخصم يجب أن تكون بين ٥٪ و٥٠٪" }
+            db.collection("promo_codes").document(code).set(
+                mapOf(
+                    "code" to code,
+                    "discountPercent" to discountPercent,
+                    "isActive" to true,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun togglePromoCode(code: String, isActive: Boolean): Result<Unit> {
+        val docPath = "promo_codes/$code"
+        return try {
+            requireUserId()
+            require(code.matches(Regex("^[A-Z0-9]{3,16}$")))
+            db.collection("promo_codes").document(code).update(
+                mapOf(
+                    "isActive" to isActive,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deletePromoCode(code: String): Result<Unit> {
+        val docPath = "promo_codes/$code"
+        return try {
+            requireUserId()
+            require(code.matches(Regex("^[A-Z0-9]{3,16}$")))
+            db.collection("promo_codes").document(code).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun submitPriceOffer(
+        listing: Listing,
+        buyerName: String,
+        offeredPriceEgp: Long,
+        note: String?
+    ): Result<String> {
+        var docPath = "price_offers"
+        return try {
+            val uid = requireUserId()
+            require(listing.id.isNotBlank()) { "معرف القطعة غير صالح" }
+            require(listing.sellerId != uid) { "لا يمكنك تقديم عرض سعر على إعلانك" }
+            require(offeredPriceEgp in 10L until listing.priceEgp) {
+                "يجب أن يكون السعر المقترح أقل من السعر الحالي (${listing.priceEgp} ج.م) ولا يقل عن ١٠ ج.م"
+            }
+            val cleanBuyerName = buyerName.trim().ifEmpty { "عضو أسيوط وديروط" }.take(60)
+            val cleanNote = note?.trim()?.takeIf { it.isNotEmpty() }?.take(200)
+            val docRef = db.collection("price_offers").document()
+            docPath = docRef.path
+            val payload = buildMap<String, Any> {
+                put("listingId", listing.id)
+                put("listingTitle", listing.title.take(100))
+                put("listingPriceEgp", listing.priceEgp)
+                put("offeredPriceEgp", offeredPriceEgp)
+                listing.imageBase64?.takeIf { it.isNotBlank() }?.let { put("listingImageBase64", it) }
+                put("buyerId", uid)
+                put("buyerName", cleanBuyerName)
+                put("sellerId", listing.sellerId)
+                put("sellerName", listing.sellerName.ifBlank { "بائع أسيوط وديروط" }.take(60))
+                if (cleanNote != null) put("note", cleanNote)
+                put("status", OfferStatus.PENDING.name)
+                put("createdAt", FieldValue.serverTimestamp())
+                put("updatedAt", FieldValue.serverTimestamp())
+            }
+            docRef.set(payload).await()
+            Result.success(docRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun acceptPriceOffer(offer: PriceOffer): Result<Unit> {
+        val docPath = "price_offers/${offer.id}"
+        return try {
+            val uid = requireUserId()
+            require(offer.id.isNotBlank() && offer.listingId.isNotBlank())
+            check(offer.sellerId == uid) { "غير مصرح بقبول هذا العرض" }
+            val batch = db.batch()
+            batch.update(
+                db.collection("price_offers").document(offer.id),
+                mapOf(
+                    "status" to OfferStatus.ACCEPTED.name,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            batch.update(
+                db.collection("listings").document(offer.listingId),
+                mapOf(
+                    "priceEgp" to offer.offeredPriceEgp,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun declinePriceOffer(offer: PriceOffer): Result<Unit> {
+        val docPath = "price_offers/${offer.id}"
+        return try {
+            val uid = requireUserId()
+            require(offer.id.isNotBlank())
+            check(offer.sellerId == uid) { "غير مصرح برفض هذا العرض" }
+            db.collection("price_offers").document(offer.id).update(
+                mapOf(
+                    "status" to OfferStatus.DECLINED.name,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun cancelPriceOffer(offerId: String): Result<Unit> {
+        val docPath = "price_offers/$offerId"
+        return try {
+            requireUserId()
+            require(offerId.isNotBlank())
+            db.collection("price_offers").document(offerId).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun submitSellerReview(
+        order: Order,
+        rating: Long,
+        comment: String?
+    ): Result<Unit> {
+        val docPath = "reviews/${order.id}"
+        return try {
+            val uid = requireUserId()
+            require(order.id.isNotBlank() && order.listingId.isNotBlank()) { "بيانات الطلب غير صالحة" }
+            check(order.buyerId == uid) { "غير مصرح بتقييم هذا الطلب" }
+            require(order.statusEnum() == OrderStatus.DELIVERED) {
+                "التقييم متاح فقط بعد تأكيد الاستلام بكود الحماية"
+            }
+            require(rating in 1L..5L) { "اختر تقييماً من ١ إلى ٥ نجوم" }
+            val cleanComment = comment?.trim()?.takeIf { it.isNotEmpty() }?.take(250)
+            val payload = buildMap<String, Any> {
+                put("orderId", order.id)
+                put("listingId", order.listingId)
+                put("listingTitle", order.listingTitle.take(100))
+                put("sellerId", order.sellerId)
+                put("buyerId", uid)
+                put("buyerName", order.buyerName.ifBlank { "مشتري موثق" }.take(60))
+                put("rating", rating)
+                if (cleanComment != null) put("comment", cleanComment)
+                put("createdAt", FieldValue.serverTimestamp())
+            }
+            db.collection("reviews").document(order.id).set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    // --- COMMISSION BROKER SYSTEM ---
+
+    suspend fun verifyBrokerCode(rawCode: String): Result<BrokerProfile> {
+        val normalized = rawCode.trim().uppercase()
+        val docPath = "broker_codes/$normalized"
+        return try {
+            val uid = requireUserId()
+            require(normalized.matches(Regex("^[A-Z0-9]{3,16}$"))) {
+                "كود الوسيط يجب أن يكون ٣ إلى ١٦ حرفاً أو رقماً بالإنجليزية"
+            }
+            val snapshot = db.collection("broker_codes").document(normalized).get().await()
+            if (!snapshot.exists()) {
+                return Result.failure(IllegalArgumentException("كود الوسيط غير موجود"))
+            }
+            val broker = snapshot.toObject(BrokerProfile::class.java)
+                ?: return Result.failure(IllegalArgumentException("بيانات الوسيط غير صالحة"))
+            if (!broker.isActive) {
+                return Result.failure(IllegalStateException("كود الوسيط متوقف حالياً"))
+            }
+            if (broker.brokerId == uid) {
+                return Result.failure(IllegalArgumentException("لا يمكنك استخدام كود الوساطة الخاص بك على طلب شرائك"))
+            }
+            Result.success(broker)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun registerOrUpdateBroker(
+        existingCode: String?,
+        rawDesiredCode: String,
+        brokerName: String,
+        phone: String,
+        zone: String,
+        commissionPercent: Long
+    ): Result<String> {
+        var docPath = "broker_codes"
+        return try {
+            val uid = requireUserId()
+            val cleanName = brokerName.trim().take(60)
+            val cleanPhone = phone.trim()
+            val cleanZone = zone.trim()
+            require(cleanName.length in 2..60) { "يرجى إدخال اسم الوسيط (حرفين على الأقل)" }
+            require(cleanPhone.length in 8..20) { "يرجى إدخال رقم موبايل صحيح للتواصل" }
+            require(cleanZone.length in 2..40 && isAssiutDairutLocation(cleanZone)) {
+                "الوساطة متاحة داخل أسيوط وديروط فقط"
+            }
+            require(commissionPercent in 2L..15L) { "نسبة عمولة الوسيط يجب أن تكون بين ٢٪ و١٥٪" }
+
+            if (!existingCode.isNullOrBlank()) {
+                val docRef = db.collection("broker_codes").document(existingCode)
+                docPath = docRef.path
+                docRef.update(
+                    mapOf(
+                        "brokerName" to cleanName,
+                        "phone" to cleanPhone,
+                        "zone" to cleanZone,
+                        "commissionPercent" to commissionPercent,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+                Result.success(existingCode)
+            } else {
+                val normalizedDesired = rawDesiredCode.trim().uppercase()
+                val finalCode = if (normalizedDesired.isNotEmpty()) {
+                    require(normalizedDesired.matches(Regex("^[A-Z0-9]{3,16}$"))) {
+                        "كود الوسيط يجب أن يكون حروفاً وأرقاماً إنجليزية فقط (٣-١٦)"
+                    }
+                    normalizedDesired
+                } else {
+                    val suffix = uid.uppercase().filter { it.isLetterOrDigit() }.takeLast(4).padEnd(4, '7')
+                    "BRK$suffix"
+                }
+                val docRef = db.collection("broker_codes").document(finalCode)
+                docPath = docRef.path
+                val existingSnap = docRef.get().await()
+                if (existingSnap.exists()) {
+                    return Result.failure(IllegalArgumentException("كود الوسيط ($finalCode) محجوز بالفعل، اختر كوداً آخر"))
+                }
+                val payload = mapOf(
+                    "code" to finalCode,
+                    "brokerId" to uid,
+                    "brokerName" to cleanName,
+                    "phone" to cleanPhone,
+                    "zone" to cleanZone,
+                    "commissionPercent" to commissionPercent,
+                    "isActive" to true,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                docRef.set(payload).await()
+                Result.success(finalCode)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun toggleBrokerActive(code: String, isActive: Boolean): Result<Unit> {
+        val docPath = "broker_codes/$code"
+        return try {
+            requireUserId()
+            require(code.matches(Regex("^[A-Z0-9]{3,16}$")))
+            db.collection("broker_codes").document(code).update(
+                mapOf(
+                    "isActive" to isActive,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+}

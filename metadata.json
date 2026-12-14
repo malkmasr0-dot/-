@@ -1,0 +1,6 @@
+{
+  "name": "دولاب أسيوط وديروط",
+  "description": "منصة لأهالي أسيوط وديروط فقط لبيع وشراء الشوزات والشنط المستعملة بسهولة وأمان",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
