@@ -248,7 +248,6 @@ fun ServicesCenterScreen(
         )
     }
 }
-}
 
 @Composable
 private fun ServiceSectionCard(
