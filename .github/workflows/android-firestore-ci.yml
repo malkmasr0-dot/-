@@ -32,7 +32,7 @@ jobs:
         run: |
           yes | sdkmanager --licenses >/dev/null
           sdkmanager "platforms;android-36.1" "build-tools;36.0.0"
-      - name: Restore and validate Firebase Android configuration
+      - name: Restore Firebase Android config or create CI-only placeholder
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
           FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
@@ -46,12 +46,47 @@ jobs:
           elif [ -n "${GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
           else
-            echo "::error::Add the Firebase Android google-services.json as a GitHub Actions secret named GOOGLE_SERVICES_JSON (or FIREBASE_GOOGLE_SERVICES_JSON / GOOGLE_SERVICES_JSON_BASE64)."
-            exit 1
+            echo "::warning::No Firebase Android secret configured. Generating a CI-only placeholder to compile and run offline unit tests; this APK is NOT suitable for installation or live Firebase/Google Sign-In."
+            cat > app/google-services.json <<'JSON'
+          {
+            "project_info": {
+              "project_number": "123456789012",
+              "project_id": "dolabmasr-ci-only",
+              "storage_bucket": "dolabmasr-ci-only.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:123456789012:android:0000000000000000000000",
+                  "android_client_info": {
+                    "package_name": "com.aistudio.dolabmasr.k7m2xp"
+                  }
+                },
+                "oauth_client": [
+                  {
+                    "client_id": "123456789012-ci-placeholder.apps.googleusercontent.com",
+                    "client_type": 3
+                  }
+                ],
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyCI_ONLY_NOT_A_REAL_FIREBASE_KEY"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          JSON
           fi
           jq -e --arg package "com.aistudio.dolabmasr.k7m2xp" '.client | any(.client_info.android_client_info.package_name == $package)' app/google-services.json >/dev/null
           jq -e '[.client[]?.oauth_client[]? | select(.client_type == 3)] | length > 0' app/google-services.json >/dev/null
-          echo "Firebase Android config validated for the app package."
+          echo "Firebase config structure validated for Android compilation."
       - name: Run Android unit tests and debug build
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
 
