@@ -11,7 +11,8 @@ enum class ClothingCategory(
     val isShoeCategory: Boolean,
     val isClothingCategory: Boolean = false,
     val isAccessoryCategory: Boolean = false,
-    val isImportedCategory: Boolean = false
+    val isImportedCategory: Boolean = false,
+    val isGeneralCategory: Boolean = false
 ) {
     WOMEN_SHOES("شوزات حريمي", true),
     MEN_SHOES("شوزات رجالي", true),
@@ -24,7 +25,15 @@ enum class ClothingCategory(
     KIDS_CLOTHING("ملابس أطفال", false, isClothingCategory = true),
     JACKETS_COATS("جاكيتات ومعاطف", false, isClothingCategory = true),
     ACCESSORIES("إكسسوارات", false, isAccessoryCategory = true),
-    IMPORTED_GOODS("منتجات مستوردة", false, isImportedCategory = true);
+    IMPORTED_GOODS("منتجات مستوردة", false, isImportedCategory = true),
+    FOOD_GROCERIES("أكل ومنتجات غذائية", false, isGeneralCategory = true),
+    HOME_KITCHEN("أدوات منزلية ومطبخ", false, isGeneralCategory = true),
+    ELECTRONICS("أجهزة وإلكترونيات", false, isGeneralCategory = true),
+    BEAUTY_CARE("عناية وتجميل", false, isGeneralCategory = true),
+    KIDS_BABY("أطفال وألعاب", false, isGeneralCategory = true),
+    SPORTS_HOBBIES("رياضة وهوايات", false, isGeneralCategory = true),
+    BOOKS_STATIONERY("كتب وأدوات مكتبية", false, isGeneralCategory = true),
+    OTHER_PRODUCTS("منتجات أخرى", false, isGeneralCategory = true);
 
     companion object {
         fun fromRaw(raw: String?): ClothingCategory = when (raw) {
