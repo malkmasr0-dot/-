@@ -301,7 +301,11 @@ service cloud.firestore {
                        existsAfter(/databases/$(database)/documents/orders/$(orderId)/protection/pin) &&
                        exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
                        get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'AVAILABLE' &&
-                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId;
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.title == incoming().listingTitle &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.size == incoming().listingSize &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.priceEgp == incoming().listingPriceEgp &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerName == incoming().sellerName;
 
       allow update: if isSignedIn() &&
                        isValidId(orderId) &&
