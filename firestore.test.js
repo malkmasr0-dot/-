@@ -117,6 +117,7 @@ test("Listings: shoes/bags enforcement, featured upgrade, and cross-user isolati
       area: "المعادي",
       priceEgp: 550,
       originalPriceEgp: 1200,
+      imageUrl: "https://firebasestorage.googleapis.com/v0/b/demo/o/listings%2Flisting_1%2Fcover.jpg?alt=media",
       featuredTier: "STANDARD",
       boostFeePaidEgp: 0,
       status: "AVAILABLE",
