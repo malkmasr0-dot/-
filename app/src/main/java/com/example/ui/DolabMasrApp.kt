@@ -404,7 +404,8 @@ private fun AuthenticatedPlatformShell(
                     onClearFilters = viewModel::clearFilters,
                     onListingClick = { selectedListing = it },
                     onToggleFavorite = viewModel::toggleFavorite,
-                    onSellClick = { currentSection = PlatformSection.SELL }
+                    onSellClick = { currentSection = PlatformSection.SELL },
+                    onSubmitOrderDispute = viewModel::submitOrderDispute
                 )
 
                 PlatformSection.SELL -> SellItemScreen(
