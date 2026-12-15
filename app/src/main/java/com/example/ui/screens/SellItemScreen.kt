@@ -279,7 +279,7 @@ fun SellItemScreen(
                 )
 
                 Text(
-                    text = "الفئة (شوزات وشنط فقط)",
+                    text = "الفئة",
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -291,10 +291,23 @@ fun SellItemScreen(
                         FilterChip(
                             selected = category == cat,
                             onClick = {
-                                val wasShoe = category.isShoeCategory
+                                val previousSizeType = when {
+                                    category.isShoeCategory -> "shoe"
+                                    category.isClothingCategory -> "clothing"
+                                    else -> "bag"
+                                }
                                 category = cat
-                                if (wasShoe != cat.isShoeCategory) {
-                                    size = if (cat.isShoeCategory) "42" else "متوسط"
+                                val nextSizeType = when {
+                                    cat.isShoeCategory -> "shoe"
+                                    cat.isClothingCategory -> "clothing"
+                                    else -> "bag"
+                                }
+                                if (previousSizeType != nextSizeType) {
+                                    size = when (nextSizeType) {
+                                        "shoe" -> "42"
+                                        "clothing" -> "M"
+                                        else -> "متوسط"
+                                    }
                                 }
                             },
                             label = { Text(cat.labelAr) }
@@ -321,7 +334,13 @@ fun SellItemScreen(
                 }
 
                 Text(
-                    text = if (category.isShoeCategory) "مقاس الشوز" else "حجم الشنطة",
+                    text = when {
+                        category.isShoeCategory -> "مقاس الشوز"
+                        category.isClothingCategory -> "مقاس الملابس"
+                        category.isAccessoryCategory -> "نوع الإكسسوار / الحجم"
+                        category.isImportedCategory -> "المقاس أو الحجم"
+                        else -> "حجم الشنطة"
+                    },
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -329,7 +348,13 @@ fun SellItemScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    val availableSizes = if (category.isShoeCategory) SHOE_SIZES else BAG_SIZES
+                    val availableSizes = when {
+                        category.isShoeCategory -> SHOE_SIZES
+                        category.isClothingCategory -> listOf("XS", "S", "M", "L", "XL", "XXL", "3XL")
+                        category.isAccessoryCategory -> listOf("مقاس موحد", "صغير", "متوسط", "كبير")
+                        category.isImportedCategory -> listOf("مقاس موحد", "S", "M", "L", "XL", "XXL")
+                        else -> BAG_SIZES
+                    }
                     availableSizes.forEach { s ->
                         FilterChip(
                             selected = size == s,
