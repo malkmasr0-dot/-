@@ -17,6 +17,16 @@ class MarketplaceSmartToolsTest {
         val listing = Listing(title = "سنيكرز رجالي", description = "حالة ممتازة")
         assertTrue(MarketplaceSmartTools.matchesListingSearch(listing, "كوتشي"))
     }
+    @Test fun multiWordSearchRequiresEveryMeaningfulTerm() {
+        val men'sShoes = Listing(title = "كوتشي رجالي رياضي")
+        val men'sBag = Listing(title = "شنطة رجالي جلد")
+        assertTrue(MarketplaceSmartTools.matchesListingSearch(men'sShoes, "كوتشي رجالي"))
+        assertFalse(MarketplaceSmartTools.matchesListingSearch(men'sBag, "كوتشي رجالي"))
+    }
+    @Test fun searchKeepsSynonymsAsAlternativesForOneTerm() {
+        val listing = Listing(title = "حذاء نسائي مريح")
+        assertTrue(MarketplaceSmartTools.matchesListingSearch(listing, "كوتشي حريمي"))
+    }
     @Test fun discountCalculationsAreSafe() {
         assertEquals(25, MarketplaceSmartTools.discountPercent(750, 1000))
         assertEquals(250L, MarketplaceSmartTools.savingsEgp(750, 1000))
