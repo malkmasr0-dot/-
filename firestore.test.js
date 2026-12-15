@@ -374,3 +374,30 @@ test("Reports: buyer can submit report; non-admin cannot read other users' repor
     adminDb.collection("reports").doc("rep_1").update({ status: "RESOLVED" })
   );
 });
+
+
+test("Listings: clothing, accessories, and imported goods categories are accepted", async () => {
+  const sellerDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const created = pastDate(10000);
+  const categories = ["WOMEN_CLOTHING", "MEN_CLOTHING", "KIDS_CLOTHING", "JACKETS_COATS", "ACCESSORIES", "IMPORTED_GOODS"];
+  for (const [index, category] of categories.entries()) {
+    await assertSucceeds(
+      sellerDb.collection("listings").doc("new_category_" + index).set({
+        sellerId: ALICE_UID,
+        sellerName: "نور علي",
+        title: "منتج جديد مناسب للاستخدام اليومي",
+        description: "منتج بحالة ممتازة مع وصف واضح ومناسب للبيع",
+        category,
+        size: "M",
+        condition: "NEW_WITH_TAGS",
+        governorate: "أسيوط",
+        priceEgp: 650,
+        featuredTier: "STANDARD",
+        boostFeePaidEgp: 0,
+        status: "AVAILABLE",
+        createdAt: created,
+        updatedAt: created,
+      })
+    );
+  }
+});
