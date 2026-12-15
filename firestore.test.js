@@ -219,6 +219,38 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
     })
   );
 
+  // Reject a buyer trying to change the listing price/title in the order snapshot.
+  const tamperedBatch = bobDb.batch();
+  const tamperedOrderRef = bobDb.collection("orders").doc("order_tampered_snapshot");
+  const tamperedPinRef = tamperedOrderRef.collection("protection").doc("pin");
+  tamperedBatch.set(tamperedOrderRef, {
+    listingId: "listing_bag_1",
+    listingTitle: "سعر وهمي",
+    listingSize: "متوسط",
+    listingPriceEgp: 10,
+    platformFeeEgp: 1,
+    sellerNetEgp: 9,
+    buyerId: BOB_UID,
+    buyerName: "كريم حسن",
+    buyerPhone: "01198765432",
+    deliveryGovernorate: "القاهرة",
+    deliveryAddress: "مدينة نصر شارع عباس العقاد",
+    sellerId: ALICE_UID,
+    sellerName: "نور علي",
+    paymentMethod: "CASH_ON_DELIVERY",
+    status: "PENDING",
+    createdAt: created,
+    updatedAt: created,
+  });
+  tamperedBatch.set(tamperedPinRef, {
+    orderId: "order_tampered_snapshot",
+    buyerId: BOB_UID,
+    sellerId: ALICE_UID,
+    pin: "123456",
+    createdAt: created,
+  });
+  await assertFails(tamperedBatch.commit());
+
   // Atomic batch creating order + protection PIN succeeds
   const batch = bobDb.batch();
   const orderRef = bobDb.collection("orders").doc("order_pin_1");
