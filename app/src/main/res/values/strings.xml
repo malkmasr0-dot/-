@@ -10,5 +10,5 @@
     <string name="tab_orders">الطلبات</string>
     <string name="currency_egp">ج.م</string>
     <!-- Set to the OAuth Web client ID when Firebase Google Sign-In is configured. -->
-    <string name="default_web_client_id"></string>
+    <string name="default_web_client_id">239606946349-aoh7qh6at7ta8j109ve4led66cgmobbk.apps.googleusercontent.com</string>
 </resources>
