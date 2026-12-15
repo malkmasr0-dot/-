@@ -193,6 +193,7 @@ data class Listing(
     val priceEgp: Long = 0L,
     val originalPriceEgp: Long? = null,
     val imageBase64: String? = null,
+    val imageUrl: String? = null,
     val featuredTier: String = FeaturedTier.STANDARD.name,
     val boostFeePaidEgp: Long = 0L,
     val status: String = ListingStatus.AVAILABLE.name,
