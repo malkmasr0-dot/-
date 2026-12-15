@@ -238,6 +238,16 @@ fun OwnerAdminScreen(
                                 KpiMetricCard("متوسط السعر", formatEgp(marketAnalytics.averageAskingPriceEgp), "للمتاح", Modifier.weight(1f))
                                 KpiMetricCard("السعر الوسيط", formatEgp(marketAnalytics.medianAskingPriceEgp), "للمتاح", Modifier.weight(1f))
                             }
+                            Text("مقارنة الأقسام", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            marketAnalytics.categoryMetrics.take(6).forEach { metric ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(metric.category, style = MaterialTheme.typography.bodySmall)
+                                    Text("${metric.listingCount} إعلان • ${metric.completedOrders} تسليم", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                             Text("قراءة المحرك", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             marketAnalytics.insights.forEach { insight ->
                                 Text("• $insight", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
