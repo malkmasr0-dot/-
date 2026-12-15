@@ -168,11 +168,11 @@ object MarketplaceSmartTools {
     // 19
     fun shareListingText(listing: Listing): String = buildString {
         append(listing.title.ifBlank { "قطعة للبيع" })
-        append("\\nالسعر: ").append(listing.priceEgp).append(" ج.م")
-        append("\\nالمقاس: ").append(listing.size.ifBlank { "غير محدد" })
-        append("\\nالحالة: ").append(listing.conditionEnum().labelAr)
-        append("\\nالمكان: ").append(listOfNotNull(listing.governorate, listing.area).joinToString(" - "))
-        append("\\nمن سوق دولاب أسيوط وديروط")
+        append("\nالسعر: ").append(listing.priceEgp).append(" ج.م")
+        append("\nالمقاس: ").append(listing.size.ifBlank { "غير محدد" })
+        append("\nالحالة: ").append(listing.conditionEnum().labelAr)
+        append("\nالمكان: ").append(listOfNotNull(listing.governorate, listing.area).joinToString(" - "))
+        append("\nمن سوق دولاب أسيوط وديروط")
     }
 
     // 20
