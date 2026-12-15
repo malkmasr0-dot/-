@@ -115,7 +115,12 @@ fun SellItemScreen(
     }
     var size by remember(existingListing?.id) {
         mutableStateOf(
-            existingListing?.size ?: if (category.isShoeCategory) "42" else "متوسط"
+            existingListing?.size ?: when {
+                category.isShoeCategory -> "42"
+                category.isClothingCategory -> "M"
+                category.isAccessoryCategory || category.isImportedCategory || category.isGeneralCategory -> "مقاس موحد"
+                else -> "متوسط"
+            }
         )
     }
     var condition by remember(existingListing?.id) {
@@ -180,12 +185,12 @@ fun SellItemScreen(
             ) {
                 if (existingListing == null) {
                     Text(
-                        text = "نزّل حاجتك المستعملة للبيع",
+                        text = "اعرض منتجك للبيع",
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "الاستخدام والنشر لأهالي أسيوط وديروط فقط — اعرض الشوزات أو الشنط المستعملة لتظهر فوراً في متجرك والكتالوج",
+                        text = "اعرض منتجك للبيع: أكل، ملابس، أجهزة، أدوات منزلية، مستورد أو أي منتج مسموح",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -271,7 +276,7 @@ fun SellItemScreen(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it; errorMessage = null },
-                    label = { Text("اسم القطعة (مثال: كوتشي Nike أو شنطة جلد Zara)") },
+                    label = { Text("اسم المنتج (مثال: أكل بيتي أو موبايل أو شنطة)") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -338,7 +343,7 @@ fun SellItemScreen(
                         category.isShoeCategory -> "مقاس الشوز"
                         category.isClothingCategory -> "مقاس الملابس"
                         category.isAccessoryCategory -> "نوع الإكسسوار / الحجم"
-                        category.isImportedCategory -> "المقاس أو الحجم"
+                        category.isImportedCategory || category.isGeneralCategory -> "المقاس أو الحجم (اختياري حسب المنتج)"
                         else -> "حجم الشنطة"
                     },
                     style = MaterialTheme.typography.titleSmall,
@@ -352,7 +357,7 @@ fun SellItemScreen(
                         category.isShoeCategory -> SHOE_SIZES
                         category.isClothingCategory -> listOf("XS", "S", "M", "L", "XL", "XXL", "3XL")
                         category.isAccessoryCategory -> listOf("مقاس موحد", "صغير", "متوسط", "كبير")
-                        category.isImportedCategory -> listOf("مقاس موحد", "S", "M", "L", "XL", "XXL")
+                        category.isImportedCategory || category.isGeneralCategory -> listOf("مقاس موحد", "صغير", "متوسط", "كبير", "S", "M", "L", "XL", "XXL")
                         else -> BAG_SIZES
                     }
                     availableSizes.forEach { s ->
