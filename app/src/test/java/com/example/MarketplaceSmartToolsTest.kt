@@ -18,10 +18,10 @@ class MarketplaceSmartToolsTest {
         assertTrue(MarketplaceSmartTools.matchesListingSearch(listing, "كوتشي"))
     }
     @Test fun multiWordSearchRequiresEveryMeaningfulTerm() {
-        val men'sShoes = Listing(title = "كوتشي رجالي رياضي")
-        val men'sBag = Listing(title = "شنطة رجالي جلد")
-        assertTrue(MarketplaceSmartTools.matchesListingSearch(men'sShoes, "كوتشي رجالي"))
-        assertFalse(MarketplaceSmartTools.matchesListingSearch(men'sBag, "كوتشي رجالي"))
+        val menShoes = Listing(title = "كوتشي رجالي رياضي")
+        val menBag = Listing(title = "شنطة رجالي جلد")
+        assertTrue(MarketplaceSmartTools.matchesListingSearch(menShoes, "كوتشي رجالي"))
+        assertFalse(MarketplaceSmartTools.matchesListingSearch(menBag, "كوتشي رجالي"))
     }
     @Test fun searchKeepsSynonymsAsAlternativesForOneTerm() {
         val listing = Listing(title = "حذاء نسائي مريح")
