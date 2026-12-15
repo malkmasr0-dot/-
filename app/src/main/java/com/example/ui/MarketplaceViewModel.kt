@@ -58,7 +58,7 @@ data class BrowseFilters(
     val selectedSellerName: String? = null,
     val onlyFeatured: Boolean = false,
     val maxPriceEgp: Long? = null,
-    val sortOption: SortOption = SortOption.NEWEST
+    val sortOption: SortOption = SortOption.RECOMMENDED
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
