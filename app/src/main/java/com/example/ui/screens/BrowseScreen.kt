@@ -117,6 +117,8 @@ fun BrowseScreen(
         when {
             filters.selectedCategory?.isShoeCategory == true || filters.selectedDepartment == DepartmentFilter.SHOES ->
                 SHOE_SIZES
+            filters.selectedCategory?.isClothingCategory == true || filters.selectedDepartment == DepartmentFilter.CLOTHING ->
+                listOf("XS", "S", "M", "L", "XL", "XXL")
             filters.selectedCategory?.isShoeCategory == false || filters.selectedDepartment == DepartmentFilter.BAGS ->
                 BAG_SIZES
             else -> listOf("38", "39", "40", "41", "42", "43", "متوسط", "كبير")
@@ -131,7 +133,11 @@ fun BrowseScreen(
         when (filters.selectedDepartment) {
             DepartmentFilter.ALL -> ClothingCategory.entries
             DepartmentFilter.SHOES -> ClothingCategory.entries.filter { it.isShoeCategory }
-            DepartmentFilter.BAGS -> ClothingCategory.entries.filter { !it.isShoeCategory }
+            DepartmentFilter.BAGS -> ClothingCategory.entries.filter { !it.isShoeCategory && !it.isClothingCategory && !it.isAccessoryCategory && !it.isImportedCategory }
+            DepartmentFilter.CLOTHING -> ClothingCategory.entries.filter { it.isClothingCategory }
+            DepartmentFilter.ACCESSORIES -> ClothingCategory.entries.filter { it.isAccessoryCategory }
+            DepartmentFilter.IMPORTED -> ClothingCategory.entries.filter { it.isImportedCategory }
+            DepartmentFilter.GENERAL -> ClothingCategory.entries.filter { it.isGeneralCategory }
         }
     }
 
@@ -436,7 +442,11 @@ fun BrowseScreen(
                             filters.onlyFeatured -> "إعلانات مميزة ومختارة"
                             filters.maxPriceEgp == 1000L -> "عروض اقتصادية تحت ١٠٠٠ ج.م"
                             filters.selectedDepartment == DepartmentFilter.SHOES -> "كتالوج الشوزات المستعملة"
-                            filters.selectedDepartment == DepartmentFilter.BAGS -> "كتالوج الشنط المستعملة"
+                            filters.selectedDepartment == DepartmentFilter.BAGS -> "كتالوج الشنط"
+                            filters.selectedDepartment == DepartmentFilter.CLOTHING -> "كتالوج الملابس"
+                            filters.selectedDepartment == DepartmentFilter.ACCESSORIES -> "الإكسسوارات"
+                            filters.selectedDepartment == DepartmentFilter.IMPORTED -> "منتجات مستوردة"
+                            filters.selectedDepartment == DepartmentFilter.GENERAL -> "أكل ومنتجات متنوعة"
                             else -> "كتالوج المنصة"
                         }
                         Text(

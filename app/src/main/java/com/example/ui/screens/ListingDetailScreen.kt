@@ -323,6 +323,7 @@ fun ListingDetailScreen(
                 // Hero Garment Image
                 GarmentArtwork(
                     imageBase64 = listing.imageBase64,
+                    imageUrl = listing.imageUrl,
                     category = listing.categoryEnum(),
                     contentDescription = listing.title,
                     modifier = Modifier

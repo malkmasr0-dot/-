@@ -49,6 +49,7 @@ class MarketplaceRepository(
     )
 
     private val secureRandom = SecureRandom()
+    private val listingImageStorage = ListingImageStorage(auth = auth)
 
     private fun requireUserId(): String =
         auth.currentUser?.uid
@@ -630,6 +631,7 @@ class MarketplaceRepository(
 
             val docRef = db.collection("listings").document()
             docPath = docRef.path
+            val uploadedImageUrl = cleanImage?.let { listingImageStorage.uploadBase64(docRef.id, it) }
             val payload = buildMap<String, Any> {
                 put("sellerId", uid)
                 put("sellerName", cleanSellerName)
@@ -643,7 +645,7 @@ class MarketplaceRepository(
                 if (cleanArea != null) put("area", cleanArea)
                 put("priceEgp", priceEgp)
                 if (originalPriceEgp != null) put("originalPriceEgp", originalPriceEgp)
-                if (cleanImage != null) put("imageBase64", cleanImage)
+                if (uploadedImageUrl != null) put("imageUrl", uploadedImageUrl)
                 put("featuredTier", effectiveTier.name)
                 put("boostFeePaidEgp", effectiveBoostFee)
                 put("status", ListingStatus.AVAILABLE.name)
@@ -679,6 +681,7 @@ class MarketplaceRepository(
         return try {
             requireUserId()
             require(listingId.isNotBlank()) { "معرف الإعلان غير صالح" }
+            require(listingId.matches(Regex("^[A-Za-z0-9_-]{1,128}$"))) { "معرف الإعلان غير صالح" }
             val cleanTitle = title.trim()
             val cleanDesc = description.trim()
             val cleanSize = size.trim()
@@ -705,6 +708,7 @@ class MarketplaceRepository(
 
             val docRef = db.collection("listings").document(listingId)
             docPath = docRef.path
+            val uploadedImageUrl = cleanImage?.let { listingImageStorage.uploadBase64(listingId, it) }
             val updates = mutableMapOf<String, Any>(
                 "title" to cleanTitle,
                 "description" to cleanDesc,
@@ -718,7 +722,10 @@ class MarketplaceRepository(
             updates["brand"] = cleanBrand ?: FieldValue.delete()
             updates["area"] = cleanArea ?: FieldValue.delete()
             updates["originalPriceEgp"] = originalPriceEgp ?: FieldValue.delete()
-            updates["imageBase64"] = cleanImage ?: FieldValue.delete()
+            if (uploadedImageUrl != null) {
+                updates["imageUrl"] = uploadedImageUrl
+                updates["imageBase64"] = FieldValue.delete()
+            }
 
             docRef.update(updates).await()
             Result.success(Unit)

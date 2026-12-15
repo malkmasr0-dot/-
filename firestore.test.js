@@ -117,6 +117,7 @@ test("Listings: shoes/bags enforcement, featured upgrade, and cross-user isolati
       area: "المعادي",
       priceEgp: 550,
       originalPriceEgp: 1200,
+      imageUrl: "https://firebasestorage.googleapis.com/v0/b/demo/o/listings%2Flisting_1%2Fcover.jpg?alt=media",
       featuredTier: "STANDARD",
       boostFeePaidEgp: 0,
       status: "AVAILABLE",
@@ -218,6 +219,38 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
       updatedAt: created,
     })
   );
+
+  // Reject a buyer trying to change the listing price/title in the order snapshot.
+  const tamperedBatch = bobDb.batch();
+  const tamperedOrderRef = bobDb.collection("orders").doc("order_tampered_snapshot");
+  const tamperedPinRef = tamperedOrderRef.collection("protection").doc("pin");
+  tamperedBatch.set(tamperedOrderRef, {
+    listingId: "listing_bag_1",
+    listingTitle: "سعر وهمي",
+    listingSize: "متوسط",
+    listingPriceEgp: 10,
+    platformFeeEgp: 1,
+    sellerNetEgp: 9,
+    buyerId: BOB_UID,
+    buyerName: "كريم حسن",
+    buyerPhone: "01198765432",
+    deliveryGovernorate: "القاهرة",
+    deliveryAddress: "مدينة نصر شارع عباس العقاد",
+    sellerId: ALICE_UID,
+    sellerName: "نور علي",
+    paymentMethod: "CASH_ON_DELIVERY",
+    status: "PENDING",
+    createdAt: created,
+    updatedAt: created,
+  });
+  tamperedBatch.set(tamperedPinRef, {
+    orderId: "order_tampered_snapshot",
+    buyerId: BOB_UID,
+    sellerId: ALICE_UID,
+    pin: "123456",
+    createdAt: created,
+  });
+  await assertFails(tamperedBatch.commit());
 
   // Atomic batch creating order + protection PIN succeeds
   const batch = bobDb.batch();
@@ -340,4 +373,31 @@ test("Reports: buyer can submit report; non-admin cannot read other users' repor
   await assertSucceeds(
     adminDb.collection("reports").doc("rep_1").update({ status: "RESOLVED" })
   );
+});
+
+
+test("Listings: clothing, accessories, and imported goods categories are accepted", async () => {
+  const sellerDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const created = pastDate(10000);
+  const categories = ["WOMEN_CLOTHING", "MEN_CLOTHING", "KIDS_CLOTHING", "JACKETS_COATS", "ACCESSORIES", "IMPORTED_GOODS", "FOOD_GROCERIES", "HOME_KITCHEN", "ELECTRONICS", "BEAUTY_CARE", "KIDS_BABY", "SPORTS_HOBBIES", "BOOKS_STATIONERY", "OTHER_PRODUCTS"];
+  for (const [index, category] of categories.entries()) {
+    await assertSucceeds(
+      sellerDb.collection("listings").doc("new_category_" + index).set({
+        sellerId: ALICE_UID,
+        sellerName: "نور علي",
+        title: "منتج جديد مناسب للاستخدام اليومي",
+        description: "منتج بحالة ممتازة مع وصف واضح ومناسب للبيع",
+        category,
+        size: "M",
+        condition: "NEW_WITH_TAGS",
+        governorate: "أسيوط",
+        priceEgp: 650,
+        featuredTier: "STANDARD",
+        boostFeePaidEgp: 0,
+        status: "AVAILABLE",
+        createdAt: created,
+        updatedAt: created,
+      })
+    );
+  }
 });

@@ -73,6 +73,7 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.model.ClothingCategory
 import com.example.model.Listing
+import com.example.util.MarketplaceSmartTools
 import com.example.model.ListingStatus
 import com.example.util.formatEgp
 import com.example.util.rememberAsyncBase64Image
@@ -95,6 +96,7 @@ fun categoryIcon(category: ClothingCategory): ImageVector = when (category) {
     ClothingCategory.HANDBAGS -> Icons.Filled.ShoppingBag
     ClothingCategory.BACKPACKS -> Icons.Filled.Backpack
     ClothingCategory.CROSSBODY -> Icons.Filled.WorkOutline
+    else -> Icons.Filled.Storefront
 }
 
 fun categoryTintColors(category: ClothingCategory): List<Color> = when (category) {
@@ -104,6 +106,7 @@ fun categoryTintColors(category: ClothingCategory): List<Color> = when (category
     ClothingCategory.HANDBAGS -> listOf(Color(0xFFF6EFE6), Color(0xFFE7D7C2))
     ClothingCategory.BACKPACKS -> listOf(Color(0xFFE8EEF5), Color(0xFFCCD9E8))
     ClothingCategory.CROSSBODY -> listOf(Color(0xFFF8F0DF), Color(0xFFECD8AE))
+    else -> listOf(Color(0xFFEAF0ED), Color(0xFFD5E2DC))
 }
 
 @Composable
@@ -111,10 +114,18 @@ fun GarmentArtwork(
     imageBase64: String?,
     category: ClothingCategory,
     contentDescription: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    imageUrl: String? = null
 ) {
     val decodedBitmap = rememberAsyncBase64Image(imageBase64)
-    if (decodedBitmap != null) {
+    if (!imageUrl.isNullOrBlank()) {
+        AsyncImage(
+            model = imageUrl,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+        )
+    } else if (decodedBitmap != null) {
         Image(
             bitmap = decodedBitmap,
             contentDescription = contentDescription,
@@ -165,7 +176,7 @@ fun PlatformHeroShowcase(
         ) {
             AsyncImage(
                 model = R.drawable.img_shoes_bags_hero_1797142798051,
-                contentDescription = "منصة دولاب أسيوط وديروط للشوزات والشنط المستعملة",
+                contentDescription = "منصة دولاب أسيوط وديروط للبيع والشراء",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -195,9 +206,9 @@ fun PlatformHeroShowcase(
                     ) {
                         Text(
                             text = if (availableCount > 0) {
-                                "أسيوط وديروط فقط • $availableCount قطعة مستعملة متاحة"
+                                "أسيوط وديروط • $availableCount منتج متاح"
                             } else {
-                                "دولاب أسيوط وديروط • لأهالي أسيوط وديروط فقط"
+                                "دولاب أسيوط وديروط • سوق مفتوح للمنتجات"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White,
@@ -212,7 +223,7 @@ fun PlatformHeroShowcase(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "بيع وشراء الشوزات والشنط المستعملة داخل أسيوط وديروط فقط مع كود حماية عند الاستلام",
+                        text = "بيع وشراء منتجات متنوعة داخل أسيوط وديروط، واعرض منتجك الجديد أو المستعمل أو المستورد بسهولة",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.92f),
                         maxLines = 2
@@ -432,13 +443,13 @@ fun MerchantInviteBanner(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "نزّل حاجاتك المستعملة في أسيوط وديروط",
+                    text = "اعرض منتجاتك في دولاب أسيوط وديروط",
                     style = MaterialTheme.typography.titleSmall,
                     color = Color.White,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "اعرض شوزاتك وشنطك المستعملة مجاناً لأهالي أسيوط وديروط وابدأ البيع والتسويق فوراً",
+                    text = "اعرض الأكل والملابس والأجهزة والأدوات المنزلية وغيرها مجاناً وابدأ البيع",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.8f),
                     maxLines = 2
@@ -709,7 +720,7 @@ fun CategoryShowcaseCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (itemCount > 0) "$itemCount قطعة متاحة" else if (category.isShoeCategory) "قسم الشوزات" else "قسم الشنط",
+                    text = if (itemCount > 0) "$itemCount قطعة متاحة" else if (category.isShoeCategory) "قسم الشوزات" else "قسم المنتجات",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (selected) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -764,6 +775,7 @@ fun ListingGridCard(
             ) {
                 GarmentArtwork(
                     imageBase64 = listing.imageBase64,
+                    imageUrl = listing.imageUrl,
                     category = listing.categoryEnum(),
                     contentDescription = listing.title,
                     modifier = Modifier.fillMaxSize()
@@ -931,6 +943,18 @@ fun ListingGridCard(
                     }
                 }
 
+                Surface(
+                    shape = RoundedCornerShape(4.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    Text(
+                        text = "الفئة السعرية: ${MarketplaceSmartTools.priceBand(listing.priceEgp)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                    )
+                }
+
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Filled.LocationOn,
@@ -1000,7 +1024,7 @@ fun PlatformFooter(
                 }
             }
             Text(
-                text = "منصة محلية مخصصة لأهالي أسيوط وديروط فقط لبيع وشراء الشوزات والشنط المستعملة بحماية كود الاستلام السري.",
+                text = "منصة محلية لبيع وشراء المنتجات المتنوعة في أسيوط وديروط، من الملابس والأجهزة إلى الطعام والمنتجات المستوردة، مع حماية كود الاستلام السري.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.78f)
             )

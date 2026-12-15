@@ -67,6 +67,9 @@ import com.example.model.PlatformConfig
 import com.example.model.PromoCode
 import com.example.model.ReportStatus
 import com.example.ui.components.ErrorBannerCard
+import com.example.util.MarketplaceAnalyticsEngine
+import com.example.util.PriceAssessment
+import com.example.util.PriceBenchmarkEngine
 import com.example.util.formatEgp
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -117,6 +120,15 @@ fun OwnerAdminScreen(
     val boostRevenue = listings.sumOf { it.boostFeePaidEgp }
     val totalOwnerProfit = realizedCommission + boostRevenue
     val deliveredGmv = deliveredOrders.sumOf { it.listingPriceEgp }
+    val marketAnalytics = remember(listings, orders) {
+        MarketplaceAnalyticsEngine.analyze(listings = listings, favorites = null, orders = orders)
+    }
+    val priceBenchmarks = remember(listings) {
+        listings.filter { it.statusEnum() == com.example.model.ListingStatus.AVAILABLE }
+            .map { listing -> listing to PriceBenchmarkEngine.benchmark(listing, listings) }
+            .filter { it.second.assessment != PriceAssessment.INSUFFICIENT_DATA }
+            .sortedByDescending { kotlin.math.abs(it.second.differencePercent) }
+    }
 
     Scaffold(
         topBar = {
@@ -208,6 +220,77 @@ fun OwnerAdminScreen(
                             subtitle = "${listings.count { it.isFeatured() }} إعلان مميز",
                             modifier = Modifier.weight(1f)
                         )
+                    }
+                }
+
+                item {
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                                Spacer(Modifier.width(8.dp))
+                                Text("محرك تحليل السوق", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                KpiMetricCard("المتاح", marketAnalytics.availableListings.toString(), "إعلان", Modifier.weight(1f))
+                                KpiMetricCard("المحجوز", marketAnalytics.reservedListings.toString(), "إعلان", Modifier.weight(1f))
+                                KpiMetricCard("المباع", marketAnalytics.soldListings.toString(), "إعلان", Modifier.weight(1f))
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                KpiMetricCard("متوسط السعر", formatEgp(marketAnalytics.averageAskingPriceEgp), "للمتاح", Modifier.weight(1f))
+                                KpiMetricCard("السعر الوسيط", formatEgp(marketAnalytics.medianAskingPriceEgp), "للمتاح", Modifier.weight(1f))
+                            }
+                            Text(
+                                "مؤشر التسعير المقارن: ${priceBenchmarks.size} إعلان لديه 3 منتجات مماثلة على الأقل • " +
+                                    "${priceBenchmarks.count { it.second.assessment == PriceAssessment.ABOVE_MARKET || it.second.assessment == PriceAssessment.MUCH_ABOVE_MARKET }} أعلى من الوسيط • " +
+                                    "${priceBenchmarks.count { it.second.assessment == PriceAssessment.BELOW_MARKET || it.second.assessment == PriceAssessment.MUCH_BELOW_MARKET }} أقل منه",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (priceBenchmarks.isNotEmpty()) {
+                                Text("أبرز فروق التسعير", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                priceBenchmarks.take(5).forEach { (listing, benchmark) ->
+                                    val difference = if (benchmark.differencePercent > 0) "+${benchmark.differencePercent}%" else "${benchmark.differencePercent}%"
+                                    val assessmentLabel = when (benchmark.assessment) {
+                                        PriceAssessment.MUCH_BELOW_MARKET -> "أقل بكثير من المقارن"
+                                        PriceAssessment.BELOW_MARKET -> "أقل من المقارن"
+                                        PriceAssessment.IN_MARKET_RANGE -> "داخل النطاق"
+                                        PriceAssessment.ABOVE_MARKET -> "أعلى من المقارن"
+                                        PriceAssessment.MUCH_ABOVE_MARKET -> "أعلى بكثير من المقارن"
+                                        PriceAssessment.INSUFFICIENT_DATA -> "بيانات غير كافية"
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(listing.title, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            "${formatEgp(listing.priceEgp)} • ${difference} من وسيط ${formatEgp(benchmark.medianPriceEgp)} • ${assessmentLabel} (${benchmark.sampleCount} مقارنات)",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                            Text("مقارنة الأقسام", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            marketAnalytics.categoryMetrics.take(6).forEach { metric ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(metric.category, style = MaterialTheme.typography.bodySmall)
+                                    Text("${metric.listingCount} إعلان • ${metric.completedOrders} تسليم", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            Text("قراءة المحرك", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            marketAnalytics.insights.forEach { insight ->
+                                Text("• $insight", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text("التحليل مبني على الإعلانات والطلبات المسجلة؛ لا يعرض مشاهدات أو نسب تحويل غير مقاسة.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
 

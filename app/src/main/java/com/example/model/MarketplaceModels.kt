@@ -6,13 +6,34 @@ import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.IgnoreExtraProperties
 import com.google.firebase.firestore.ServerTimestamp
 
-enum class ClothingCategory(val labelAr: String, val isShoeCategory: Boolean) {
+enum class ClothingCategory(
+    val labelAr: String,
+    val isShoeCategory: Boolean,
+    val isClothingCategory: Boolean = false,
+    val isAccessoryCategory: Boolean = false,
+    val isImportedCategory: Boolean = false,
+    val isGeneralCategory: Boolean = false
+) {
     WOMEN_SHOES("شوزات حريمي", true),
     MEN_SHOES("شوزات رجالي", true),
     SNEAKERS("كوتشي وسنيكرز", true),
     HANDBAGS("شنط يد وكتف", false),
     BACKPACKS("شنط ظهر وسفر", false),
-    CROSSBODY("شنط كروس", false);
+    CROSSBODY("شنط كروس", false),
+    WOMEN_CLOTHING("ملابس حريمي", false, isClothingCategory = true),
+    MEN_CLOTHING("ملابس رجالي", false, isClothingCategory = true),
+    KIDS_CLOTHING("ملابس أطفال", false, isClothingCategory = true),
+    JACKETS_COATS("جاكيتات ومعاطف", false, isClothingCategory = true),
+    ACCESSORIES("إكسسوارات", false, isAccessoryCategory = true),
+    IMPORTED_GOODS("منتجات مستوردة", false, isImportedCategory = true),
+    FOOD_GROCERIES("أكل ومنتجات غذائية", false, isGeneralCategory = true),
+    HOME_KITCHEN("أدوات منزلية ومطبخ", false, isGeneralCategory = true),
+    ELECTRONICS("أجهزة وإلكترونيات", false, isGeneralCategory = true),
+    BEAUTY_CARE("عناية وتجميل", false, isGeneralCategory = true),
+    KIDS_BABY("أطفال وألعاب", false, isGeneralCategory = true),
+    SPORTS_HOBBIES("رياضة وهوايات", false, isGeneralCategory = true),
+    BOOKS_STATIONERY("كتب وأدوات مكتبية", false, isGeneralCategory = true),
+    OTHER_PRODUCTS("منتجات أخرى", false, isGeneralCategory = true);
 
     companion object {
         fun fromRaw(raw: String?): ClothingCategory = when (raw) {
@@ -92,6 +113,7 @@ enum class OfferStatus(val labelAr: String) {
 }
 
 enum class SortOption(val labelAr: String) {
+    RECOMMENDED("ترشيحات ذكية"),
     NEWEST("الأحدث"),
     PRICE_LOW_HIGH("الأقل سعراً"),
     PRICE_HIGH_LOW("الأعلى سعراً")
@@ -192,6 +214,7 @@ data class Listing(
     val priceEgp: Long = 0L,
     val originalPriceEgp: Long? = null,
     val imageBase64: String? = null,
+    val imageUrl: String? = null,
     val featuredTier: String = FeaturedTier.STANDARD.name,
     val boostFeePaidEgp: Long = 0L,
     val status: String = ListingStatus.AVAILABLE.name,

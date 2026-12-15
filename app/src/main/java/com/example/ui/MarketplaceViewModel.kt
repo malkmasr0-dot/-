@@ -22,6 +22,7 @@ import com.example.model.SellerReview
 import com.example.model.SortOption
 import com.example.model.UserProfile
 import com.example.model.isAssiutDairutLocation
+import com.example.util.MarketplaceSmartTools
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,7 +44,11 @@ import kotlinx.coroutines.launch
 enum class DepartmentFilter(val labelAr: String) {
     ALL("الكل"),
     SHOES("الشوزات"),
-    BAGS("الشنط")
+    BAGS("الشنط"),
+    CLOTHING("الملابس"),
+    ACCESSORIES("الإكسسوارات"),
+    IMPORTED("المستورد"),
+    GENERAL("أكل ومنتجات متنوعة")
 }
 
 data class BrowseFilters(
@@ -57,7 +62,7 @@ data class BrowseFilters(
     val selectedSellerName: String? = null,
     val onlyFeatured: Boolean = false,
     val maxPriceEgp: Long? = null,
-    val sortOption: SortOption = SortOption.NEWEST
+    val sortOption: SortOption = SortOption.RECOMMENDED
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -206,20 +211,18 @@ class MarketplaceViewModel(
                 is UiState.Loading -> UiState.Loading
                 is UiState.Error -> state
                 is UiState.Success -> {
-                    val query = filter.searchQuery.trim().lowercase()
+                    val query = filter.searchQuery.trim()
                     val filtered = state.data.filter { item ->
                         val catEnum = item.categoryEnum()
-                        val matchesQuery = query.isEmpty() ||
-                            item.title.lowercase().contains(query) ||
-                            item.description.lowercase().contains(query) ||
-                            (item.brand?.lowercase()?.contains(query) == true) ||
-                            item.governorate.lowercase().contains(query) ||
-                            (item.area?.lowercase()?.contains(query) == true) ||
-                            item.size.lowercase().contains(query)
+                        val matchesQuery = MarketplaceSmartTools.matchesListingSearch(item, query)
                         val matchesDept = when (filter.selectedDepartment) {
                             DepartmentFilter.ALL -> true
                             DepartmentFilter.SHOES -> catEnum.isShoeCategory
-                            DepartmentFilter.BAGS -> !catEnum.isShoeCategory
+                            DepartmentFilter.BAGS -> !catEnum.isShoeCategory && !catEnum.isClothingCategory && !catEnum.isAccessoryCategory && !catEnum.isImportedCategory
+                            DepartmentFilter.CLOTHING -> catEnum.isClothingCategory
+                            DepartmentFilter.ACCESSORIES -> catEnum.isAccessoryCategory
+                            DepartmentFilter.IMPORTED -> catEnum.isImportedCategory
+                            DepartmentFilter.GENERAL -> catEnum.isGeneralCategory
                         }
                         val matchesCategory = filter.selectedCategory == null ||
                             catEnum == filter.selectedCategory
@@ -237,6 +240,7 @@ class MarketplaceViewModel(
                         matchesQuery && matchesDept && matchesCategory && matchesSize && matchesGov && matchesCond && matchesSeller && matchesFeatured && matchesMaxPrice
                     }
                     val sorted = when (filter.sortOption) {
+                        SortOption.RECOMMENDED -> MarketplaceSmartTools.rankForDiscovery(filtered)
                         SortOption.NEWEST -> filtered
                         SortOption.PRICE_LOW_HIGH -> filtered.sortedWith(
                             compareByDescending<Listing> { it.isFeatured() }.thenBy { it.priceEgp }
@@ -282,7 +286,11 @@ class MarketplaceViewModel(
         val keepCat = when (department) {
             DepartmentFilter.ALL -> currentCat
             DepartmentFilter.SHOES -> currentCat?.takeIf { it.isShoeCategory }
-            DepartmentFilter.BAGS -> currentCat?.takeIf { !it.isShoeCategory }
+            DepartmentFilter.BAGS -> currentCat?.takeIf { !it.isShoeCategory && !it.isClothingCategory && !it.isAccessoryCategory && !it.isImportedCategory }
+            DepartmentFilter.CLOTHING -> currentCat?.takeIf { it.isClothingCategory }
+            DepartmentFilter.ACCESSORIES -> currentCat?.takeIf { it.isAccessoryCategory }
+            DepartmentFilter.IMPORTED -> currentCat?.takeIf { it.isImportedCategory }
+            DepartmentFilter.GENERAL -> currentCat?.takeIf { it.isGeneralCategory }
         }
         _filters.value = _filters.value.copy(
             selectedDepartment = department,
@@ -294,6 +302,10 @@ class MarketplaceViewModel(
         val dept = when {
             category == null -> _filters.value.selectedDepartment
             category.isShoeCategory -> DepartmentFilter.SHOES
+            category.isClothingCategory -> DepartmentFilter.CLOTHING
+            category.isAccessoryCategory -> DepartmentFilter.ACCESSORIES
+            category.isImportedCategory -> DepartmentFilter.IMPORTED
+            category.isGeneralCategory -> DepartmentFilter.GENERAL
             else -> DepartmentFilter.BAGS
         }
         _filters.value = _filters.value.copy(
