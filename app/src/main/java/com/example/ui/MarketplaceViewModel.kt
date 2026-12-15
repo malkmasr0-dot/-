@@ -879,6 +879,20 @@ class MarketplaceViewModel(
         }
     }
 
+
+    fun submitOrderDispute(order: Order, reason: String, details: String) {
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.submitOrderDispute(order, reason, details)
+            _isSubmitting.value = false
+            result.onSuccess {
+                _messages.trySend("تم تسجيل شكوى الطلب وإرسالها للمراجعة")
+            }.onFailure { err ->
+                _messages.trySend(err.localizedMessage ?: "تعذر تسجيل الشكوى")
+            }
+        }
+    }
+
     companion object {
         private const val TAG = "MarketplaceVM"
         private const val STOP_TIMEOUT_MILLIS = 5000L
