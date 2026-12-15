@@ -67,6 +67,7 @@ import com.example.model.PlatformConfig
 import com.example.model.PromoCode
 import com.example.model.ReportStatus
 import com.example.ui.components.ErrorBannerCard
+import com.example.util.MarketplaceAnalyticsEngine
 import com.example.util.formatEgp
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -117,6 +118,9 @@ fun OwnerAdminScreen(
     val boostRevenue = listings.sumOf { it.boostFeePaidEgp }
     val totalOwnerProfit = realizedCommission + boostRevenue
     val deliveredGmv = deliveredOrders.sumOf { it.listingPriceEgp }
+    val marketAnalytics = remember(listings, orders) {
+        MarketplaceAnalyticsEngine.analyze(listings = listings, favorites = null, orders = orders)
+    }
 
     Scaffold(
         topBar = {
@@ -208,6 +212,38 @@ fun OwnerAdminScreen(
                             subtitle = "${listings.count { it.isFeatured() }} إعلان مميز",
                             modifier = Modifier.weight(1f)
                         )
+                    }
+                }
+
+                item {
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                                Spacer(Modifier.width(8.dp))
+                                Text("محرك تحليل السوق", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                KpiMetricCard("المتاح", marketAnalytics.availableListings.toString(), "إعلان", Modifier.weight(1f))
+                                KpiMetricCard("المحجوز", marketAnalytics.reservedListings.toString(), "إعلان", Modifier.weight(1f))
+                                KpiMetricCard("المباع", marketAnalytics.soldListings.toString(), "إعلان", Modifier.weight(1f))
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                KpiMetricCard("متوسط السعر", formatEgp(marketAnalytics.averageAskingPriceEgp), "للمتاح", Modifier.weight(1f))
+                                KpiMetricCard("السعر الوسيط", formatEgp(marketAnalytics.medianAskingPriceEgp), "للمتاح", Modifier.weight(1f))
+                            }
+                            Text("قراءة المحرك", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            marketAnalytics.insights.forEach { insight ->
+                                Text("• $insight", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text("التحليل مبني على الإعلانات والطلبات المسجلة؛ لا يعرض مشاهدات أو نسب تحويل غير مقاسة.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
 
