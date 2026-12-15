@@ -232,6 +232,7 @@ class MarketplaceViewModel(
                         matchesQuery && matchesDept && matchesCategory && matchesSize && matchesGov && matchesCond && matchesSeller && matchesFeatured && matchesMaxPrice
                     }
                     val sorted = when (filter.sortOption) {
+                        SortOption.RECOMMENDED -> MarketplaceSmartTools.rankForDiscovery(filtered)
                         SortOption.NEWEST -> filtered
                         SortOption.PRICE_LOW_HIGH -> filtered.sortedWith(
                             compareByDescending<Listing> { it.isFeatured() }.thenBy { it.priceEgp }
