@@ -68,6 +68,8 @@ import com.example.model.PromoCode
 import com.example.model.ReportStatus
 import com.example.ui.components.ErrorBannerCard
 import com.example.util.MarketplaceAnalyticsEngine
+import com.example.util.PriceAssessment
+import com.example.util.PriceBenchmarkEngine
 import com.example.util.formatEgp
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -120,6 +122,11 @@ fun OwnerAdminScreen(
     val deliveredGmv = deliveredOrders.sumOf { it.listingPriceEgp }
     val marketAnalytics = remember(listings, orders) {
         MarketplaceAnalyticsEngine.analyze(listings = listings, favorites = null, orders = orders)
+    }
+    val priceBenchmarks = remember(listings) {
+        listings.filter { it.statusEnum() == com.example.model.ListingStatus.AVAILABLE }
+            .map { PriceBenchmarkEngine.benchmark(it, listings) }
+            .filter { it.assessment != PriceAssessment.INSUFFICIENT_DATA }
     }
 
     Scaffold(
@@ -238,6 +245,13 @@ fun OwnerAdminScreen(
                                 KpiMetricCard("متوسط السعر", formatEgp(marketAnalytics.averageAskingPriceEgp), "للمتاح", Modifier.weight(1f))
                                 KpiMetricCard("السعر الوسيط", formatEgp(marketAnalytics.medianAskingPriceEgp), "للمتاح", Modifier.weight(1f))
                             }
+                            Text(
+                                "مؤشر التسعير المقارن: ${priceBenchmarks.size} إعلان لديه 3 منتجات مماثلة على الأقل • " +
+                                    "${priceBenchmarks.count { it.assessment == PriceAssessment.ABOVE_MARKET || it.assessment == PriceAssessment.MUCH_ABOVE_MARKET }} أعلى من الوسيط • " +
+                                    "${priceBenchmarks.count { it.assessment == PriceAssessment.BELOW_MARKET || it.assessment == PriceAssessment.MUCH_BELOW_MARKET }} أقل منه",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                             Text("مقارنة الأقسام", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             marketAnalytics.categoryMetrics.take(6).forEach { metric ->
                                 Row(
