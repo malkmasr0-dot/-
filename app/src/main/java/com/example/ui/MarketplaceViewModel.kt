@@ -22,6 +22,7 @@ import com.example.model.SellerReview
 import com.example.model.SortOption
 import com.example.model.UserProfile
 import com.example.model.isAssiutDairutLocation
+import com.example.util.MarketplaceSmartTools
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -206,16 +207,10 @@ class MarketplaceViewModel(
                 is UiState.Loading -> UiState.Loading
                 is UiState.Error -> state
                 is UiState.Success -> {
-                    val query = filter.searchQuery.trim().lowercase()
+                    val query = filter.searchQuery.trim()
                     val filtered = state.data.filter { item ->
                         val catEnum = item.categoryEnum()
-                        val matchesQuery = query.isEmpty() ||
-                            item.title.lowercase().contains(query) ||
-                            item.description.lowercase().contains(query) ||
-                            (item.brand?.lowercase()?.contains(query) == true) ||
-                            item.governorate.lowercase().contains(query) ||
-                            (item.area?.lowercase()?.contains(query) == true) ||
-                            item.size.lowercase().contains(query)
+                        val matchesQuery = MarketplaceSmartTools.matchesListingSearch(item, query)
                         val matchesDept = when (filter.selectedDepartment) {
                             DepartmentFilter.ALL -> true
                             DepartmentFilter.SHOES -> catEnum.isShoeCategory
