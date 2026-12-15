@@ -60,6 +60,27 @@ object MarketplaceSmartTools {
         }
     }
 
+    /**
+     * Offline discovery ranking based only on visible listing quality signals.
+     * It deliberately does not pretend to use clicks or sales data that the app
+     * does not currently collect.
+     */
+    fun discoveryScore(listing: Listing): Int {
+        val completeness = listingCompleteness(listing)
+        val condition = conditionScore(listing.conditionEnum())
+        val discount = discountPercent(listing.priceEgp, listing.originalPriceEgp)
+        return (completeness * 35 / 100) +
+            (condition * 25 / 100) +
+            (discount * 20 / 100) +
+            if (listing.isFeatured()) 5 else 0
+    }
+
+    fun rankForDiscovery(listings: List<Listing>): List<Listing> =
+        listings.sortedWith(
+            compareByDescending<Listing> { discoveryScore(it) }
+                .thenByDescending { it.createdAt?.toDate()?.time ?: 0L }
+        )
+
     // 5
     fun discountPercent(price: Long, originalPrice: Long?): Int {
         if (originalPrice == null || originalPrice <= 0L || price >= originalPrice) return 0
