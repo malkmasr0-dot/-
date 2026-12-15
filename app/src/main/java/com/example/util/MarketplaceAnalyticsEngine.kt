@@ -20,7 +20,7 @@ data class MarketplaceAnalytics(
     val availableListings: Int,
     val reservedListings: Int,
     val soldListings: Int,
-    val totalFavorites: Int,
+    val totalFavorites: Int?,
     val completedOrders: Int,
     val averageAskingPriceEgp: Long,
     val medianAskingPriceEgp: Long,
@@ -37,7 +37,7 @@ data class MarketplaceAnalytics(
 object MarketplaceAnalyticsEngine {
     fun analyze(
         listings: List<Listing>,
-        favorites: List<FavoriteItem>,
+        favorites: List<FavoriteItem>?,
         orders: List<Order>
     ): MarketplaceAnalytics {
         val available = listings.filter { it.statusEnum() == ListingStatus.AVAILABLE }
@@ -45,7 +45,7 @@ object MarketplaceAnalyticsEngine {
         val sold = listings.count { it.statusEnum() == ListingStatus.SOLD }
         val validPrices = available.map { it.priceEgp }.filter { it > 0L }.sorted()
         val completedOrders = orders.filter { it.statusEnum() == OrderStatus.DELIVERED }
-        val favoriteCounts = favorites.groupingBy { it.listingId }.eachCount()
+        val favoriteCounts = favorites.orEmpty().groupingBy { it.listingId }.eachCount()
 
         val categories = listings.groupBy { it.categoryEnum().name }.map { (category, items) ->
             val prices = items.map { it.priceEgp }.filter { it > 0L }.sorted()
@@ -63,9 +63,9 @@ object MarketplaceAnalyticsEngine {
         val insights = buildList {
             if (available.isEmpty()) add("السوق محتاج إعلانات جديدة؛ مفيش منتجات متاحة حالياً.")
             val mostSaved = categories.firstOrNull { it.favoriteCount > 0 }
-            if (mostSaved != null) add("أكثر قسم عليه حفظ للمفضلة حالياً: ${categoryLabel(mostSaved.category)} (${mostSaved.favoriteCount} حفظ).")
+            if (favorites != null && mostSaved != null) add("أكثر قسم عليه حفظ للمفضلة حالياً: ${categoryLabel(mostSaved.category)} (${mostSaved.favoriteCount} حفظ).")
             val noFavorites = available.count { (favoriteCounts[it.id] ?: 0) == 0 }
-            if (available.isNotEmpty() && noFavorites > 0) add("$noFavorites إعلان متاح لم يحصل على أي إضافة للمفضلة؛ راجع الصور والعنوان والسعر.")
+            if (favorites != null && available.isNotEmpty() && noFavorites > 0) add("$noFavorites إعلان متاح لم يحصل على أي إضافة للمفضلة؛ راجع الصور والعنوان والسعر.")
             val discounted = available.count { MarketplaceSmartTools.discountPercent(it.priceEgp, it.originalPriceEgp) > 0 }
             if (discounted > 0) add("يوجد $discounted إعلان بسعر أقل من السعر الأصلي المسجل.")
             if (completedOrders.isNotEmpty()) add("تم تسجيل ${completedOrders.size} طلباً تم تسليمه؛ التحليل يعتمد على الطلبات المسجلة فقط.")
@@ -80,7 +80,7 @@ object MarketplaceAnalyticsEngine {
             availableListings = available.size,
             reservedListings = reserved,
             soldListings = sold,
-            totalFavorites = favorites.size,
+            totalFavorites = favorites?.size,
             completedOrders = completedOrders.size,
             averageAskingPriceEgp = validPrices.takeIf { it.isNotEmpty() }?.average()?.roundToInt()?.toLong() ?: 0L,
             medianAskingPriceEgp = median(validPrices),
