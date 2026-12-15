@@ -44,7 +44,10 @@ import kotlinx.coroutines.launch
 enum class DepartmentFilter(val labelAr: String) {
     ALL("الكل"),
     SHOES("الشوزات"),
-    BAGS("الشنط")
+    BAGS("الشنط"),
+    CLOTHING("الملابس"),
+    ACCESSORIES("الإكسسوارات"),
+    IMPORTED("المستورد")
 }
 
 data class BrowseFilters(
@@ -214,7 +217,10 @@ class MarketplaceViewModel(
                         val matchesDept = when (filter.selectedDepartment) {
                             DepartmentFilter.ALL -> true
                             DepartmentFilter.SHOES -> catEnum.isShoeCategory
-                            DepartmentFilter.BAGS -> !catEnum.isShoeCategory
+                            DepartmentFilter.BAGS -> !catEnum.isShoeCategory && !catEnum.isClothingCategory && !catEnum.isAccessoryCategory && !catEnum.isImportedCategory
+                            DepartmentFilter.CLOTHING -> catEnum.isClothingCategory
+                            DepartmentFilter.ACCESSORIES -> catEnum.isAccessoryCategory
+                            DepartmentFilter.IMPORTED -> catEnum.isImportedCategory
                         }
                         val matchesCategory = filter.selectedCategory == null ||
                             catEnum == filter.selectedCategory
@@ -278,7 +284,10 @@ class MarketplaceViewModel(
         val keepCat = when (department) {
             DepartmentFilter.ALL -> currentCat
             DepartmentFilter.SHOES -> currentCat?.takeIf { it.isShoeCategory }
-            DepartmentFilter.BAGS -> currentCat?.takeIf { !it.isShoeCategory }
+            DepartmentFilter.BAGS -> currentCat?.takeIf { !it.isShoeCategory && !it.isClothingCategory && !it.isAccessoryCategory && !it.isImportedCategory }
+            DepartmentFilter.CLOTHING -> currentCat?.takeIf { it.isClothingCategory }
+            DepartmentFilter.ACCESSORIES -> currentCat?.takeIf { it.isAccessoryCategory }
+            DepartmentFilter.IMPORTED -> currentCat?.takeIf { it.isImportedCategory }
         }
         _filters.value = _filters.value.copy(
             selectedDepartment = department,
@@ -290,6 +299,9 @@ class MarketplaceViewModel(
         val dept = when {
             category == null -> _filters.value.selectedDepartment
             category.isShoeCategory -> DepartmentFilter.SHOES
+            category.isClothingCategory -> DepartmentFilter.CLOTHING
+            category.isAccessoryCategory -> DepartmentFilter.ACCESSORIES
+            category.isImportedCategory -> DepartmentFilter.IMPORTED
             else -> DepartmentFilter.BAGS
         }
         _filters.value = _filters.value.copy(
