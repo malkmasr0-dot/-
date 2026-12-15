@@ -73,6 +73,7 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.model.ClothingCategory
 import com.example.model.Listing
+import com.example.util.MarketplaceSmartTools
 import com.example.model.ListingStatus
 import com.example.util.formatEgp
 import com.example.util.rememberAsyncBase64Image
@@ -929,6 +930,18 @@ fun ListingGridCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(4.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    Text(
+                        text = "الفئة السعرية: ${MarketplaceSmartTools.priceBand(listing.priceEgp)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                    )
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
