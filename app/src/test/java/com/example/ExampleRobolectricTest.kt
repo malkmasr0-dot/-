@@ -9,7 +9,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+// Keep Robolectric on API 35; the CI Android SDK is 36.1 and the current
+// Robolectric runtime cannot reliably boot API 36.1.
+@Config(sdk = [35])
 class ExampleRobolectricTest {
 
   @Test
