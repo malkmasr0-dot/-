@@ -2,7 +2,7 @@ name: Android and Firestore verification
 
 on:
   push:
-    branches: [main, "ci/**"]
+    branches: [main, "ci/**", "feat/**"]
   pull_request:
     branches: [main, "feat/**"]
   workflow_dispatch:
