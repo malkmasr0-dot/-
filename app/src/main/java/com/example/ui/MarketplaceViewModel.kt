@@ -290,6 +290,7 @@ class MarketplaceViewModel(
             DepartmentFilter.CLOTHING -> currentCat?.takeIf { it.isClothingCategory }
             DepartmentFilter.ACCESSORIES -> currentCat?.takeIf { it.isAccessoryCategory }
             DepartmentFilter.IMPORTED -> currentCat?.takeIf { it.isImportedCategory }
+            DepartmentFilter.GENERAL -> currentCat?.takeIf { it.isGeneralCategory }
         }
         _filters.value = _filters.value.copy(
             selectedDepartment = department,
@@ -304,6 +305,7 @@ class MarketplaceViewModel(
             category.isClothingCategory -> DepartmentFilter.CLOTHING
             category.isAccessoryCategory -> DepartmentFilter.ACCESSORIES
             category.isImportedCategory -> DepartmentFilter.IMPORTED
+            category.isGeneralCategory -> DepartmentFilter.GENERAL
             else -> DepartmentFilter.BAGS
         }
         _filters.value = _filters.value.copy(
