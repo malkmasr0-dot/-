@@ -27,6 +27,37 @@ class MarketplaceSmartToolsTest {
         val listing = Listing(title = "حذاء نسائي مريح")
         assertTrue(MarketplaceSmartTools.matchesListingSearch(listing, "كوتشي حريمي"))
     }
+    @Test fun discoveryRankingPrefersCompleteHighQualityListings() {
+        val incomplete = Listing(
+            title = "كوتشي",
+            priceEgp = 500,
+            condition = ItemCondition.FAIR.name
+        )
+        val complete = Listing(
+            title = "كوتشي رياضي رجالي",
+            description = "كوتشي رياضي بحالة ممتازة ومناسب للاستخدام اليومي",
+            category = "MEN_SHOES",
+            size = "42",
+            condition = ItemCondition.LIKE_NEW.name,
+            brand = "Nike",
+            governorate = "أسيوط - المدينة",
+            area = "فريال",
+            priceEgp = 600,
+            originalPriceEgp = 900,
+            imageBase64 = "image"
+        )
+        assertTrue(MarketplaceSmartTools.discoveryScore(complete) >
+            MarketplaceSmartTools.discoveryScore(incomplete))
+        assertEquals(complete, MarketplaceSmartTools.rankForDiscovery(listOf(incomplete, complete)).first())
+    }
+
+    @Test fun discoveryRankingIsStableForEqualScores() {
+        val first = Listing(id = "first", title = "قطعة", priceEgp = 500)
+        val second = Listing(id = "second", title = "قطعة", priceEgp = 500)
+        assertEquals(listOf(first, second),
+            MarketplaceSmartTools.rankForDiscovery(listOf(first, second)))
+    }
+
     @Test fun discountCalculationsAreSafe() {
         assertEquals(25, MarketplaceSmartTools.discountPercent(750, 1000))
         assertEquals(250L, MarketplaceSmartTools.savingsEgp(750, 1000))
