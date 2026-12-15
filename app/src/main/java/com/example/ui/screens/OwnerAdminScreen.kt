@@ -125,8 +125,9 @@ fun OwnerAdminScreen(
     }
     val priceBenchmarks = remember(listings) {
         listings.filter { it.statusEnum() == com.example.model.ListingStatus.AVAILABLE }
-            .map { PriceBenchmarkEngine.benchmark(it, listings) }
-            .filter { it.assessment != PriceAssessment.INSUFFICIENT_DATA }
+            .map { listing -> listing to PriceBenchmarkEngine.benchmark(listing, listings) }
+            .filter { it.second.assessment != PriceAssessment.INSUFFICIENT_DATA }
+            .sortedByDescending { kotlin.math.abs(it.second.differencePercent) }
     }
 
     Scaffold(
@@ -247,11 +248,33 @@ fun OwnerAdminScreen(
                             }
                             Text(
                                 "مؤشر التسعير المقارن: ${priceBenchmarks.size} إعلان لديه 3 منتجات مماثلة على الأقل • " +
-                                    "${priceBenchmarks.count { it.assessment == PriceAssessment.ABOVE_MARKET || it.assessment == PriceAssessment.MUCH_ABOVE_MARKET }} أعلى من الوسيط • " +
-                                    "${priceBenchmarks.count { it.assessment == PriceAssessment.BELOW_MARKET || it.assessment == PriceAssessment.MUCH_BELOW_MARKET }} أقل منه",
+                                    "${priceBenchmarks.count { it.second.assessment == PriceAssessment.ABOVE_MARKET || it.second.assessment == PriceAssessment.MUCH_ABOVE_MARKET }} أعلى من الوسيط • " +
+                                    "${priceBenchmarks.count { it.second.assessment == PriceAssessment.BELOW_MARKET || it.second.assessment == PriceAssessment.MUCH_BELOW_MARKET }} أقل منه",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            if (priceBenchmarks.isNotEmpty()) {
+                                Text("أبرز فروق التسعير", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                priceBenchmarks.take(5).forEach { (listing, benchmark) ->
+                                    val difference = if (benchmark.differencePercent > 0) "+${benchmark.differencePercent}%" else "${benchmark.differencePercent}%"
+                                    val assessmentLabel = when (benchmark.assessment) {
+                                        PriceAssessment.MUCH_BELOW_MARKET -> "أقل بكثير من المقارن"
+                                        PriceAssessment.BELOW_MARKET -> "أقل من المقارن"
+                                        PriceAssessment.IN_MARKET_RANGE -> "داخل النطاق"
+                                        PriceAssessment.ABOVE_MARKET -> "أعلى من المقارن"
+                                        PriceAssessment.MUCH_ABOVE_MARKET -> "أعلى بكثير من المقارن"
+                                        PriceAssessment.INSUFFICIENT_DATA -> "بيانات غير كافية"
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(listing.title, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            "${formatEgp(listing.priceEgp)} • ${difference} من وسيط ${formatEgp(benchmark.medianPriceEgp)} • ${assessmentLabel} (${benchmark.sampleCount} مقارنات)",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
                             Text("مقارنة الأقسام", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             marketAnalytics.categoryMetrics.take(6).forEach { metric ->
                                 Row(
