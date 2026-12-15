@@ -19,3 +19,7 @@ debug.keystore
 .android-preview/
 *-debug.log
 
+
+# Firebase Android configuration (contains project-specific identifiers)
+/google-services.json
+/app/google-services.json
