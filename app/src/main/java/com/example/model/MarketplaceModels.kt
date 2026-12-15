@@ -92,6 +92,7 @@ enum class OfferStatus(val labelAr: String) {
 }
 
 enum class SortOption(val labelAr: String) {
+    RECOMMENDED("ترشيحات ذكية"),
     NEWEST("الأحدث"),
     PRICE_LOW_HIGH("الأقل سعراً"),
     PRICE_HIGH_LOW("الأعلى سعراً")
