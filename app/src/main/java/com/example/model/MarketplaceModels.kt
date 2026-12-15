@@ -6,13 +6,25 @@ import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.IgnoreExtraProperties
 import com.google.firebase.firestore.ServerTimestamp
 
-enum class ClothingCategory(val labelAr: String, val isShoeCategory: Boolean) {
+enum class ClothingCategory(
+    val labelAr: String,
+    val isShoeCategory: Boolean,
+    val isClothingCategory: Boolean = false,
+    val isAccessoryCategory: Boolean = false,
+    val isImportedCategory: Boolean = false
+) {
     WOMEN_SHOES("شوزات حريمي", true),
     MEN_SHOES("شوزات رجالي", true),
     SNEAKERS("كوتشي وسنيكرز", true),
     HANDBAGS("شنط يد وكتف", false),
     BACKPACKS("شنط ظهر وسفر", false),
-    CROSSBODY("شنط كروس", false);
+    CROSSBODY("شنط كروس", false),
+    WOMEN_CLOTHING("ملابس حريمي", false, isClothingCategory = true),
+    MEN_CLOTHING("ملابس رجالي", false, isClothingCategory = true),
+    KIDS_CLOTHING("ملابس أطفال", false, isClothingCategory = true),
+    JACKETS_COATS("جاكيتات ومعاطف", false, isClothingCategory = true),
+    ACCESSORIES("إكسسوارات", false, isAccessoryCategory = true),
+    IMPORTED_GOODS("منتجات مستوردة", false, isImportedCategory = true);
 
     companion object {
         fun fromRaw(raw: String?): ClothingCategory = when (raw) {
