@@ -47,7 +47,8 @@ enum class DepartmentFilter(val labelAr: String) {
     BAGS("الشنط"),
     CLOTHING("الملابس"),
     ACCESSORIES("الإكسسوارات"),
-    IMPORTED("المستورد")
+    IMPORTED("المستورد"),
+    GENERAL("أكل ومنتجات متنوعة")
 }
 
 data class BrowseFilters(
@@ -221,6 +222,7 @@ class MarketplaceViewModel(
                             DepartmentFilter.CLOTHING -> catEnum.isClothingCategory
                             DepartmentFilter.ACCESSORIES -> catEnum.isAccessoryCategory
                             DepartmentFilter.IMPORTED -> catEnum.isImportedCategory
+                            DepartmentFilter.GENERAL -> catEnum.isGeneralCategory
                         }
                         val matchesCategory = filter.selectedCategory == null ||
                             catEnum == filter.selectedCategory
