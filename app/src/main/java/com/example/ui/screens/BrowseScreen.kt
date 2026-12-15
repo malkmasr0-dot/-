@@ -137,6 +137,7 @@ fun BrowseScreen(
             DepartmentFilter.CLOTHING -> ClothingCategory.entries.filter { it.isClothingCategory }
             DepartmentFilter.ACCESSORIES -> ClothingCategory.entries.filter { it.isAccessoryCategory }
             DepartmentFilter.IMPORTED -> ClothingCategory.entries.filter { it.isImportedCategory }
+            DepartmentFilter.GENERAL -> ClothingCategory.entries.filter { it.isGeneralCategory }
         }
     }
 
