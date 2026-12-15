@@ -725,10 +725,6 @@ class MarketplaceRepository(
             if (uploadedImageUrl != null) {
                 updates["imageUrl"] = uploadedImageUrl
                 updates["imageBase64"] = FieldValue.delete()
-            } else {
-                updates["imageUrl"] = FieldValue.delete()
-                updates["imageBase64"] = FieldValue.delete()
-                listingImageStorage.deleteListingImage(listingId)
             }
 
             docRef.update(updates).await()
