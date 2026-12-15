@@ -446,6 +446,7 @@ fun BrowseScreen(
                             filters.selectedDepartment == DepartmentFilter.CLOTHING -> "كتالوج الملابس"
                             filters.selectedDepartment == DepartmentFilter.ACCESSORIES -> "الإكسسوارات"
                             filters.selectedDepartment == DepartmentFilter.IMPORTED -> "منتجات مستوردة"
+                            filters.selectedDepartment == DepartmentFilter.GENERAL -> "أكل ومنتجات متنوعة"
                             else -> "كتالوج المنصة"
                         }
                         Text(
