@@ -112,10 +112,18 @@ fun GarmentArtwork(
     imageBase64: String?,
     category: ClothingCategory,
     contentDescription: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    imageUrl: String? = null
 ) {
     val decodedBitmap = rememberAsyncBase64Image(imageBase64)
-    if (decodedBitmap != null) {
+    if (!imageUrl.isNullOrBlank()) {
+        AsyncImage(
+            model = imageUrl,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+        )
+    } else if (decodedBitmap != null) {
         Image(
             bitmap = decodedBitmap,
             contentDescription = contentDescription,
@@ -765,6 +773,7 @@ fun ListingGridCard(
             ) {
                 GarmentArtwork(
                     imageBase64 = listing.imageBase64,
+                    imageUrl = listing.imageUrl,
                     category = listing.categoryEnum(),
                     contentDescription = listing.title,
                     modifier = Modifier.fillMaxSize()
