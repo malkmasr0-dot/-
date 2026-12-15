@@ -2,7 +2,7 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     match /users/{userId}/listings/{listingId}/{fileName} {
-      allow read: if request.auth != null;
+      allow read: if true;
       allow create, update: if request.auth != null
         && request.auth.uid == userId
         && listingId.matches('^[A-Za-z0-9_-]{1,128}$')
