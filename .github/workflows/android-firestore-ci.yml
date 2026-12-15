@@ -89,6 +89,14 @@ jobs:
           echo "Firebase config structure validated for Android compilation."
       - name: Run Android unit tests and debug build
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+      - name: Upload debug APK artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dolab-masr-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
   firestore-rules:
     name: Firestore security rules tests
