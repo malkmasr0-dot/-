@@ -379,7 +379,7 @@ test("Reports: buyer can submit report; non-admin cannot read other users' repor
 test("Listings: clothing, accessories, and imported goods categories are accepted", async () => {
   const sellerDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const created = pastDate(10000);
-  const categories = ["WOMEN_CLOTHING", "MEN_CLOTHING", "KIDS_CLOTHING", "JACKETS_COATS", "ACCESSORIES", "IMPORTED_GOODS"];
+  const categories = ["WOMEN_CLOTHING", "MEN_CLOTHING", "KIDS_CLOTHING", "JACKETS_COATS", "ACCESSORIES", "IMPORTED_GOODS", "FOOD_GROCERIES", "HOME_KITCHEN", "ELECTRONICS", "BEAUTY_CARE", "KIDS_BABY", "SPORTS_HOBBIES", "BOOKS_STATIONERY", "OTHER_PRODUCTS"];
   for (const [index, category] of categories.entries()) {
     await assertSucceeds(
       sellerDb.collection("listings").doc("new_category_" + index).set({
