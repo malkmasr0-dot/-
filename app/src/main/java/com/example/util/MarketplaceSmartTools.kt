@@ -41,13 +41,23 @@ object MarketplaceSmartTools {
 
     // 4
     fun matchesListingSearch(listing: Listing, query: String): Boolean {
-        val terms = expandSearchTerms(query)
-        if (terms.isEmpty()) return true
+        val queryTokens = tokenizeSearch(query)
+        if (queryTokens.isEmpty()) return true
         val haystack = normalizeArabicText(
             listOfNotNull(listing.title, listing.description, listing.brand,
                 listing.governorate, listing.area, listing.size).joinToString(" ")
         )
-        return terms.any { it in haystack }
+
+        // Each query token must match either itself or one of its synonyms.
+        // This prevents a broad single-word match from returning unrelated items
+        // when the user enters a more specific multi-word search.
+        return queryTokens.all { token ->
+            val alternatives = buildList {
+                add(token)
+                synonyms[token]?.mapTo(this) { normalizeArabicText(it) }
+            }
+            alternatives.any { term -> term in haystack }
+        }
     }
 
     // 5
