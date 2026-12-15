@@ -9,4 +9,6 @@
     <string name="tab_closet">متجري</string>
     <string name="tab_orders">الطلبات</string>
     <string name="currency_egp">ج.م</string>
+    <!-- Set to the OAuth Web client ID when Firebase Google Sign-In is configured. -->
+    <string name="default_web_client_id"></string>
 </resources>
