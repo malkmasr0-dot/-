@@ -647,7 +647,7 @@ fun OwnerAdminScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "شكاوى الطلبات (\${orderDisputes.count { it.status == "OPEN" || it.status == "UNDER_REVIEW" }})",
+                            text = "شكاوى الطلبات (${orderDisputes.count { it.status == "OPEN" || it.status == "UNDER_REVIEW" }})",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -674,7 +674,7 @@ fun OwnerAdminScreen(
                                 )
                             }
                         } else {
-                            items(orderDisputes, key = { "order-dispute-\${it.id}" }) { dispute ->
+                            items(orderDisputes, key = { "order-dispute-${it.id}" }) { dispute ->
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(16.dp),
@@ -687,7 +687,7 @@ fun OwnerAdminScreen(
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Text(
-                                            "طلب: \${dispute.orderId} • الحالة: \${when (dispute.status) {
+                                            "طلب: ${dispute.orderId} • الحالة: ${when (dispute.status) {
                                                 "OPEN" -> "جديدة"
                                                 "UNDER_REVIEW" -> "قيد الفحص"
                                                 "RESOLVED" -> "تم الحل"
@@ -696,9 +696,9 @@ fun OwnerAdminScreen(
                                             }}",
                                             fontWeight = FontWeight.Bold
                                         )
-                                        Text("مقدم الشكوى: \${dispute.reporterId}", style = MaterialTheme.typography.bodySmall)
-                                        Text("الطرف الآخر: \${dispute.otherPartyId}", style = MaterialTheme.typography.bodySmall)
-                                        Text("السبب: \${dispute.reason}")
+                                        Text("مقدم الشكوى: ${dispute.reporterId}", style = MaterialTheme.typography.bodySmall)
+                                        Text("الطرف الآخر: ${dispute.otherPartyId}", style = MaterialTheme.typography.bodySmall)
+                                        Text("السبب: ${dispute.reason}")
                                         Text(dispute.details, style = MaterialTheme.typography.bodyMedium)
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
