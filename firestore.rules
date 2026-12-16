@@ -357,23 +357,37 @@ service cloud.firestore {
                               existing().status == 'PENDING' &&
                               incoming().status == 'CANCELLED' &&
                               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
-                             // Action: Seller confirms a pending order
+                             // Confirm only while the listing is available and atomically reserved.
                              (request.auth.uid == existing().sellerId &&
                               existing().status == 'PENDING' &&
                               incoming().status == 'CONFIRMED' &&
-                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
-                             // Action: Seller declines a pending or confirmed order
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                              exists(/databases/$(database)/documents/listings/$(existing().listingId)) &&
+                              get(/databases/$(database)/documents/listings/$(existing().listingId)).data.sellerId == existing().sellerId &&
+                              get(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'AVAILABLE' &&
+                              getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'RESERVED' &&
+                              getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.sellerId == existing().sellerId) ||
+                             // Declining a pending order must not release another order's reservation.
                              (request.auth.uid == existing().sellerId &&
-                              existing().status in ['PENDING', 'CONFIRMED'] &&
+                              existing().status == 'PENDING' &&
                               incoming().status == 'DECLINED' &&
                               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
-                             // Action: Seller marks confirmed order delivered ONLY with buyer's 6-digit protection PIN
+                             // Declining a confirmed order releases its reservation atomically.
+                             (request.auth.uid == existing().sellerId &&
+                              existing().status == 'CONFIRMED' &&
+                              incoming().status == 'DECLINED' &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                              get(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'RESERVED' &&
+                              getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'AVAILABLE') ||
+                             // Delivery requires the buyer PIN and an atomic listing transition to SOLD.
                              (request.auth.uid == existing().sellerId &&
                               existing().status == 'CONFIRMED' &&
                               incoming().status == 'DELIVERED' &&
                               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'submittedPin', 'updatedAt']) &&
                               incoming().submittedPin is string &&
-                              get(/databases/$(database)/documents/orders/$(orderId)/protection/pin).data.pin == incoming().submittedPin)
+                              get(/databases/$(database)/documents/orders/$(orderId)/protection/pin).data.pin == incoming().submittedPin &&
+                              get(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'RESERVED' &&
+                              getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'SOLD')
                            )
                          )
                        );
