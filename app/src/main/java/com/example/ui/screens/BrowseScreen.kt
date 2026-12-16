@@ -131,7 +131,10 @@ fun BrowseScreen(
         when (filters.selectedDepartment) {
             DepartmentFilter.ALL -> ClothingCategory.entries
             DepartmentFilter.SHOES -> ClothingCategory.entries.filter { it.isShoeCategory }
-            DepartmentFilter.BAGS -> ClothingCategory.entries.filter { !it.isShoeCategory }
+            DepartmentFilter.BAGS -> ClothingCategory.entries.filter { it.isBagCategory }
+            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> ClothingCategory.entries.filter { it in setOf(ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING, ClothingCategory.ACCESSORIES, ClothingCategory.WATCHES) }
+            DepartmentFilter.KIDS -> ClothingCategory.entries.filter { it == ClothingCategory.KIDS_CLOTHING || it == ClothingCategory.KIDS_TOYS }
+            DepartmentFilter.FOOD -> ClothingCategory.entries.filter { it.isFoodCategory }
         }
     }
 
