@@ -46,11 +46,14 @@ object DiscoveryEngine {
         val location = matchScore(context.governorate, listing.governorate)
         val condition = matchScore(context.preferredCondition, listing.condition)
 
-        val ageMillis = (context.nowEpochMillis - (listing.createdAt?.toDate()?.time
-            ?: context.nowEpochMillis)).coerceAtLeast(0L)
-        val ageDays = ageMillis / DAY_MILLIS
-        // Exponential freshness decay: a listing's freshness halves roughly every 9.7 days.
-        val freshness = exp(-ageDays / 14.0).coerceIn(0.0, 1.0)
+        // Missing timestamps are neutral, not treated as freshly published.
+        val createdAt = listing.createdAt?.toDate()?.time
+        val freshness = if (createdAt == null) 0.5 else {
+            val ageMillis = (context.nowEpochMillis - createdAt).coerceAtLeast(0L)
+            val ageDays = ageMillis / DAY_MILLIS
+            // Exponential freshness decay: a listing's freshness halves roughly every 9.7 days.
+            exp(-ageDays / 14.0).coerceIn(0.0, 1.0)
+        }
 
         val budget = context.maxBudgetEgp?.takeIf { it > 0L }
         val price = when {
@@ -196,6 +199,7 @@ object GrowthMetricsCalculator {
         completedOrders: Long,
         referredUsers: Long,
         activatedReferredUsers: Long,
+        newUsers: Long,
         activeUsers: Long,
         returningUsers: Long,
         marketingSpendEgp: Long
@@ -205,7 +209,7 @@ object GrowthMetricsCalculator {
         val safeOrders = orders.coerceAtLeast(0L)
         val safeActive = activeUsers.coerceAtLeast(0L)
         val safeReferrals = referredUsers.coerceAtLeast(0L)
-        val acquired = safeActive
+        val acquired = newUsers.coerceAtLeast(0L)
 
         return MarketplaceGrowthMetrics(
             clickThroughRatePercent = rate(safeOpens, safeImpressions),
