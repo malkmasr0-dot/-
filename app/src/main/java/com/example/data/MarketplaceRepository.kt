@@ -1003,23 +1003,45 @@ class MarketplaceRepository(
         return try {
             val uid = requireUserId()
             require(order.id.isNotBlank() && order.listingId.isNotBlank())
-            check(order.sellerId == uid) { "غير مصرح بتأكيد هذا الطلب" }
-            val batch = db.batch()
-            batch.update(
-                db.collection("orders").document(order.id),
-                mapOf(
-                    "status" to OrderStatus.CONFIRMED.name,
-                    "updatedAt" to FieldValue.serverTimestamp()
+            val orderRef = db.collection("orders").document(order.id)
+            db.runTransaction { transaction ->
+                val orderSnapshot = transaction.get(orderRef)
+                check(orderSnapshot.exists()) { "الطلب غير موجود" }
+                check(orderSnapshot.getString("sellerId") == uid) {
+                    "غير مصرح بتأكيد هذا الطلب"
+                }
+                check(orderSnapshot.getString("status") == OrderStatus.PENDING.name) {
+                    "الطلب لم يعد بانتظار التأكيد"
+                }
+                val listingId = orderSnapshot.getString("listingId")
+                    ?: throw IllegalStateException("القطعة المرتبطة بالطلب غير موجودة")
+                check(listingId == order.listingId) { "بيانات الطلب تغيرت، حدّث الشاشة" }
+                val listingRef = db.collection("listings").document(listingId)
+                val listingSnapshot = transaction.get(listingRef)
+                check(listingSnapshot.exists()) { "القطعة لم تعد موجودة" }
+                check(listingSnapshot.getString("sellerId") == uid) {
+                    "غير مصرح بتأكيد هذا الطلب"
+                }
+                check(listingSnapshot.getString("status") == ListingStatus.AVAILABLE.name) {
+                    "القطعة تم حجزها بالفعل لطلب آخر"
+                }
+
+                transaction.update(
+                    orderRef,
+                    mapOf(
+                        "status" to OrderStatus.CONFIRMED.name,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
                 )
-            )
-            batch.update(
-                db.collection("listings").document(order.listingId),
-                mapOf(
-                    "status" to ListingStatus.RESERVED.name,
-                    "updatedAt" to FieldValue.serverTimestamp()
+                transaction.update(
+                    listingRef,
+                    mapOf(
+                        "status" to ListingStatus.RESERVED.name,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
                 )
-            )
-            batch.commit().await()
+                Unit
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -1034,29 +1056,53 @@ class MarketplaceRepository(
         return try {
             val uid = requireUserId()
             require(order.id.isNotBlank() && order.listingId.isNotBlank())
-            check(order.sellerId == uid) { "غير مصرح بتحديث هذا الطلب" }
             val cleanPin = submittedPin.trim()
             require(cleanPin.matches(Regex("^[0-9]{6}$"))) {
                 "كود الحماية يجب أن يتكون من ٦ أرقام يقدمه المشتري عند الاستلام"
             }
 
-            val batch = db.batch()
-            batch.update(
-                db.collection("orders").document(order.id),
-                mapOf(
-                    "status" to OrderStatus.DELIVERED.name,
-                    "submittedPin" to cleanPin,
-                    "updatedAt" to FieldValue.serverTimestamp()
+            val orderRef = db.collection("orders").document(order.id)
+            db.runTransaction { transaction ->
+                val orderSnapshot = transaction.get(orderRef)
+                check(orderSnapshot.exists()) { "الطلب غير موجود" }
+                check(orderSnapshot.getString("sellerId") == uid) {
+                    "غير مصرح بتحديث هذا الطلب"
+                }
+                check(orderSnapshot.getString("status") == OrderStatus.CONFIRMED.name) {
+                    "يجب تأكيد الطلب قبل إتمام التسليم"
+                }
+                val listingId = orderSnapshot.getString("listingId")
+                    ?: throw IllegalStateException("القطعة المرتبطة بالطلب غير موجودة")
+                check(listingId == order.listingId) { "بيانات الطلب تغيرت، حدّث الشاشة" }
+                val listingRef = db.collection("listings").document(listingId)
+                val pinRef = orderRef.collection("protection").document("pin")
+                val listingSnapshot = transaction.get(listingRef)
+                val pinSnapshot = transaction.get(pinRef)
+                check(listingSnapshot.exists() &&
+                    listingSnapshot.getString("sellerId") == uid &&
+                    listingSnapshot.getString("status") == ListingStatus.RESERVED.name
+                ) { "حالة حجز القطعة غير صحيحة" }
+                check(pinSnapshot.exists() && pinSnapshot.getString("pin") == cleanPin) {
+                    "كود الحماية غير مطابق"
+                }
+
+                transaction.update(
+                    orderRef,
+                    mapOf(
+                        "status" to OrderStatus.DELIVERED.name,
+                        "submittedPin" to cleanPin,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
                 )
-            )
-            batch.update(
-                db.collection("listings").document(order.listingId),
-                mapOf(
-                    "status" to ListingStatus.SOLD.name,
-                    "updatedAt" to FieldValue.serverTimestamp()
+                transaction.update(
+                    listingRef,
+                    mapOf(
+                        "status" to ListingStatus.SOLD.name,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
                 )
-            )
-            batch.commit().await()
+                Unit
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -1071,26 +1117,47 @@ class MarketplaceRepository(
         return try {
             val uid = requireUserId()
             require(order.id.isNotBlank() && order.listingId.isNotBlank())
-            check(order.sellerId == uid) { "غير مصرح برفض هذا الطلب" }
-            val listingSnap = db.collection("listings").document(order.listingId).get().await()
-            val batch = db.batch()
-            batch.update(
-                db.collection("orders").document(order.id),
-                mapOf(
-                    "status" to OrderStatus.DECLINED.name,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            )
-            if (listingSnap.exists() && listingSnap.getString("status") == ListingStatus.RESERVED.name) {
-                batch.update(
-                    db.collection("listings").document(order.listingId),
+            val orderRef = db.collection("orders").document(order.id)
+            db.runTransaction { transaction ->
+                val orderSnapshot = transaction.get(orderRef)
+                check(orderSnapshot.exists()) { "الطلب غير موجود" }
+                check(orderSnapshot.getString("sellerId") == uid) {
+                    "غير مصرح برفض هذا الطلب"
+                }
+                val currentStatus = orderSnapshot.getString("status")
+                check(currentStatus == OrderStatus.PENDING.name ||
+                    currentStatus == OrderStatus.CONFIRMED.name
+                ) { "لا يمكن رفض الطلب في حالته الحالية" }
+                val listingId = orderSnapshot.getString("listingId")
+                    ?: throw IllegalStateException("القطعة المرتبطة بالطلب غير موجودة")
+                check(listingId == order.listingId) { "بيانات الطلب تغيرت، حدّث الشاشة" }
+                val listingRef = db.collection("listings").document(listingId)
+                val listingSnapshot = transaction.get(listingRef)
+                check(listingSnapshot.exists() &&
+                    listingSnapshot.getString("sellerId") == uid
+                ) { "القطعة المرتبطة بالطلب غير موجودة" }
+
+                if (currentStatus == OrderStatus.CONFIRMED.name) {
+                    check(listingSnapshot.getString("status") == ListingStatus.RESERVED.name) {
+                        "حالة حجز القطعة غير صحيحة"
+                    }
+                    transaction.update(
+                        listingRef,
+                        mapOf(
+                            "status" to ListingStatus.AVAILABLE.name,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                }
+                transaction.update(
+                    orderRef,
                     mapOf(
-                        "status" to ListingStatus.AVAILABLE.name,
+                        "status" to OrderStatus.DECLINED.name,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 )
-            }
-            batch.commit().await()
+                Unit
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
