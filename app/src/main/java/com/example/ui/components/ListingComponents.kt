@@ -719,7 +719,7 @@ fun CategoryShowcaseCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (itemCount > 0) "$itemCount قطعة متاحة" else if (category.isShoeCategory) "قسم الشوزات" else "قسم الشنط",
+                    text = if (itemCount > 0) "$itemCount قطعة متاحة" else "قسم ${category.labelAr}",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (selected) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
