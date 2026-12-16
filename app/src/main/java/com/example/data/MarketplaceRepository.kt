@@ -1037,6 +1037,7 @@ class MarketplaceRepository(
                     listingRef,
                     mapOf(
                         "status" to ListingStatus.RESERVED.name,
+                        "reservedOrderId" to order.id,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 )
@@ -1140,6 +1141,7 @@ class MarketplaceRepository(
                         listingRef,
                         mapOf(
                             "status" to ListingStatus.AVAILABLE.name,
+                            "reservedOrderId" to FieldValue.delete(),
                             "updatedAt" to FieldValue.serverTimestamp()
                         )
                     )
