@@ -1,0 +1,1 @@
+CI verification trigger for the DolabMasr Kuwaiti products branch.
