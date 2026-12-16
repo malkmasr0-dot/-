@@ -13,6 +13,7 @@ import com.example.model.Listing
 import com.example.model.ListingReport
 import com.example.model.ListingStatus
 import com.example.model.Order
+import com.example.model.OrderDispute
 import com.example.model.OrderStatus
 import com.example.model.PlatformConfig
 import com.example.model.PriceOffer
@@ -152,6 +153,13 @@ class MarketplaceViewModel(
     val adminListingsState: StateFlow<UiState<List<Listing>>> =
         if (isAdminUser) {
             repository.observeAllListingsForAdmin().toUiStateFlow("admin_listings")
+        } else {
+            MutableStateFlow(UiState.Success(emptyList()))
+        }
+
+    val adminOrderDisputesState: StateFlow<UiState<List<OrderDispute>>> =
+        if (isAdminUser) {
+            repository.observeOrderDisputesForAdmin().toUiStateFlow("admin_order_disputes")
         } else {
             MutableStateFlow(UiState.Success(emptyList()))
         }
@@ -879,6 +887,20 @@ class MarketplaceViewModel(
         }
     }
 
+
+    fun updateOrderDisputeStatus(disputeId: String, status: String) {
+        if (!isAdminUser) return
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.updateOrderDisputeStatus(disputeId, status)
+            _isSubmitting.value = false
+            result.onSuccess {
+                _messages.trySend("تم تحديث حالة شكوى الطلب")
+            }.onFailure { err ->
+                _messages.trySend(err.localizedMessage ?: "تعذر تحديث الشكوى")
+            }
+        }
+    }
 
     fun submitOrderDispute(order: Order, reason: String, details: String) {
         viewModelScope.launch {
