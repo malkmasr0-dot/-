@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Storefront
@@ -86,6 +87,7 @@ import com.example.ui.screens.OrdersScreen
 import com.example.ui.screens.OwnerAdminScreen
 import com.example.ui.screens.ProfileBottomSheet
 import com.example.ui.screens.SellItemScreen
+import com.example.ui.screens.ServicesCenterScreen
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -101,7 +103,8 @@ private enum class PlatformSection(
     CLOSET("متجري والمفضلة", Icons.Filled.Checkroom, "nav_closet"),
     ORDERS("طلباتي", Icons.AutoMirrored.Filled.ReceiptLong, "nav_orders"),
     BROKER("وسيط بالعمولة", Icons.Filled.Handshake, "nav_broker"),
-    SELL("اعرض منتجك", Icons.Filled.Add, "nav_sell")
+    SELL("اعرض منتجك", Icons.Filled.Add, "nav_sell"),
+    SERVICES("الخدمات", Icons.Filled.AutoAwesome, "nav_services")
 }
 
 @Composable
@@ -187,6 +190,7 @@ private fun AuthenticatedPlatformShell(
     val myBrokerProfileState by viewModel.myBrokerProfileState.collectAsStateWithLifecycle()
     val myBrokerOrdersState by viewModel.myBrokerOrdersState.collectAsStateWithLifecycle()
     val adminBrokersState by viewModel.adminBrokersState.collectAsStateWithLifecycle()
+    val adminOrderDisputesState by viewModel.adminOrderDisputesState.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val isSubmitting by viewModel.isSubmitting.collectAsStateWithLifecycle()
 
@@ -245,6 +249,7 @@ private fun AuthenticatedPlatformShell(
                 reportsState = adminReportsState,
                 promoCodesState = adminPromoCodesState,
                 brokersState = adminBrokersState,
+                orderDisputesState = adminOrderDisputesState,
                 isSubmitting = isSubmitting,
                 onBack = { showAdminDashboard = false },
                 onUpdateConfig = viewModel::updatePlatformConfig,
@@ -253,7 +258,8 @@ private fun AuthenticatedPlatformShell(
                 onDeletePromoCode = viewModel::deletePromoCode,
                 onToggleBrokerActive = viewModel::toggleBrokerActive,
                 onRemoveListing = viewModel::adminRemoveListing,
-                onResolveReport = viewModel::resolveReport
+                onResolveReport = viewModel::resolveReport,
+                onResolveOrderDispute = viewModel::updateOrderDisputeStatus
             )
             return
         }
@@ -464,6 +470,16 @@ private fun AuthenticatedPlatformShell(
                     onCancelOffer = viewModel::cancelPriceOffer,
                     onSubmitReview = viewModel::submitSellerReview,
                     onGoToBrowse = { currentSection = PlatformSection.STOREFRONT }
+                )
+
+                PlatformSection.SERVICES -> ServicesCenterScreen(
+                    allListings = allLiveListings,
+                    myListings = (myListingsState as? UiState.Success)?.data.orEmpty(),
+                    mySales = (salesState as? UiState.Success)?.data.orEmpty(),
+                    myPurchases = (purchasesState as? UiState.Success)?.data.orEmpty(),
+                    onListingClick = { selectedListing = it },
+                    onSellClick = { currentSection = PlatformSection.SELL },
+                    onSubmitOrderDispute = viewModel::submitOrderDispute
                 )
 
                 PlatformSection.BROKER -> BrokerScreen(

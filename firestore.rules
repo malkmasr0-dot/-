@@ -491,5 +491,41 @@ service cloud.firestore {
                        );
       allow delete: if isAdmin() && isValidPromoCodeId(code);
     }
+
+    match /order_disputes/{disputeId} {
+      function linkedOrder() {
+        return get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data;
+      }
+      allow get, list: if isSignedIn() &&
+        (resource.data.reporterId == request.auth.uid ||
+         resource.data.otherPartyId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        isValidId(disputeId) &&
+        request.resource.data.keys().hasAll(['orderId', 'reporterId', 'otherPartyId', 'reason', 'details', 'status', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['orderId', 'reporterId', 'otherPartyId', 'reason', 'details', 'status', 'createdAt']) &&
+        isValidId(request.resource.data.orderId) &&
+        request.resource.data.reporterId == request.auth.uid &&
+        request.resource.data.otherPartyId is string &&
+        request.resource.data.reason is string && request.resource.data.reason.size() >= 3 && request.resource.data.reason.size() <= 80 &&
+        request.resource.data.details is string && request.resource.data.details.size() >= 10 && request.resource.data.details.size() <= 500 &&
+        request.resource.data.status == 'OPEN' &&
+        request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
+        exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId)) &&
+        (linkedOrder().buyerId == request.auth.uid || linkedOrder().sellerId == request.auth.uid) &&
+        request.resource.data.otherPartyId ==
+          (linkedOrder().buyerId == request.auth.uid ? linkedOrder().sellerId : linkedOrder().buyerId) &&
+        linkedOrder().status in ['PENDING', 'CONFIRMED', 'DELIVERED'];
+      allow update: if isAdmin() &&
+        isValidId(disputeId) &&
+        request.resource.data.orderId == resource.data.orderId &&
+        request.resource.data.reporterId == resource.data.reporterId &&
+        request.resource.data.otherPartyId == resource.data.otherPartyId &&
+        request.resource.data.reason == resource.data.reason &&
+        request.resource.data.details == resource.data.details &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.status in ['OPEN', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED'] &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if false;
+    }
   }
 }

@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.analytics.MarketplaceAnalytics
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,6 +64,7 @@ import com.example.model.BrokerProfile
 import com.example.model.Listing
 import com.example.model.ListingReport
 import com.example.model.Order
+import com.example.model.OrderDispute
 import com.example.model.OrderStatus
 import com.example.model.PlatformConfig
 import com.example.model.PromoCode
@@ -78,6 +81,7 @@ fun OwnerAdminScreen(
     reportsState: UiState<List<ListingReport>>,
     promoCodesState: UiState<List<PromoCode>>,
     brokersState: UiState<List<BrokerProfile>>,
+    orderDisputesState: UiState<List<OrderDispute>>,
     isSubmitting: Boolean,
     onBack: () -> Unit,
     onUpdateConfig: (commissionPercent: Long, boostFeeEgp: Long) -> Unit,
@@ -86,7 +90,8 @@ fun OwnerAdminScreen(
     onDeletePromoCode: (code: String) -> Unit,
     onToggleBrokerActive: (code: String, isActive: Boolean) -> Unit,
     onRemoveListing: (listingId: String, reportId: String?) -> Unit,
-    onResolveReport: (reportId: String, status: ReportStatus) -> Unit
+    onResolveReport: (reportId: String, status: ReportStatus) -> Unit,
+    onResolveOrderDispute: (disputeId: String, status: String) -> Unit
 ) {
     BackHandler(onBack = onBack)
 
@@ -107,6 +112,7 @@ fun OwnerAdminScreen(
     val reports = (reportsState as? UiState.Success)?.data.orEmpty()
     val promoCodes = (promoCodesState as? UiState.Success)?.data.orEmpty()
     val brokers = (brokersState as? UiState.Success)?.data.orEmpty()
+    val orderDisputes = (orderDisputesState as? UiState.Success)?.data.orEmpty()
 
     val deliveredOrders = orders.filter { it.statusEnum() == OrderStatus.DELIVERED }
     val pendingOrders = orders.filter {
@@ -117,6 +123,7 @@ fun OwnerAdminScreen(
     val boostRevenue = listings.sumOf { it.boostFeePaidEgp }
     val totalOwnerProfit = realizedCommission + boostRevenue
     val deliveredGmv = deliveredOrders.sumOf { it.listingPriceEgp }
+    val marketAnalytics = MarketplaceAnalytics.from(listings)
 
     Scaffold(
         topBar = {
@@ -208,6 +215,67 @@ fun OwnerAdminScreen(
                             subtitle = "${listings.count { it.isFeatured() }} إعلان مميز",
                             modifier = Modifier.weight(1f)
                         )
+                    }
+                }
+
+                item {
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "مركز ذكاء السوق والبيانات",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                text = "تحليل مبني على الإعلانات الموجودة فعلياً، بدون أرقام مشاهدات أو توقعات غير مقاسة.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                KpiMetricCard(
+                                    title = "متوسط الأسعار",
+                                    value = formatEgp(marketAnalytics.averagePriceEgp),
+                                    subtitle = "الوسيط ${formatEgp(marketAnalytics.medianPriceEgp)}",
+                                    modifier = Modifier.weight(1f)
+                                )
+                                KpiMetricCard(
+                                    title = "اكتمال البيانات",
+                                    value = "${marketAnalytics.dataCompletenessPercent}٪",
+                                    subtitle = "${marketAnalytics.totalListings} إعلان",
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            Text(
+                                text = "المتاح: ${marketAnalytics.availableListings} • المحجوز: ${marketAnalytics.reservedListings} • المباع: ${marketAnalytics.soldListings}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            val leadingCategory = marketAnalytics.categoryCounts.maxByOrNull { it.value }
+                            if (leadingCategory != null) {
+                                Text(
+                                    text = "أكثر تصنيف في المعروض حالياً: ${leadingCategory.key} (${leadingCategory.value})",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
+                            Text(
+                                text = "إعلانات مكررة محتملة: ${marketAnalytics.possibleDuplicates.size} • أسعار تحتاج مراجعة: ${marketAnalytics.priceOutliers.size}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
                     }
                 }
 
@@ -565,6 +633,95 @@ fun OwnerAdminScreen(
                                     onRemoveListing = { onRemoveListing(report.listingId, report.id) },
                                     onDismissReport = { onResolveReport(report.id, ReportStatus.DISMISSED) }
                                 )
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.Flag,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "شكاوى الطلبات (${orderDisputes.count { it.status == "OPEN" || it.status == "UNDER_REVIEW" }})",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                when (orderDisputesState) {
+                    is UiState.Loading -> item {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height(90.dp),
+                            contentAlignment = Alignment.Center
+                        ) { CircularProgressIndicator() }
+                    }
+                    is UiState.Error -> item {
+                        ErrorBannerCard(message = orderDisputesState.message)
+                    }
+                    is UiState.Success -> {
+                        if (orderDisputes.isEmpty()) {
+                            item {
+                                Text(
+                                    "لا توجد شكاوى طلبات مسجلة حالياً.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        } else {
+                            items(orderDisputes, key = { "order-dispute-${it.id}" }) { dispute ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                                    )
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            "طلب: ${dispute.orderId} • الحالة: ${when (dispute.status) {
+                                                "OPEN" -> "جديدة"
+                                                "UNDER_REVIEW" -> "قيد الفحص"
+                                                "RESOLVED" -> "تم الحل"
+                                                "DISMISSED" -> "مغلقة"
+                                                else -> dispute.status
+                                            }}",
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text("مقدم الشكوى: ${dispute.reporterId}", style = MaterialTheme.typography.bodySmall)
+                                        Text("الطرف الآخر: ${dispute.otherPartyId}", style = MaterialTheme.typography.bodySmall)
+                                        Text("السبب: ${dispute.reason}")
+                                        Text(dispute.details, style = MaterialTheme.typography.bodyMedium)
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            OutlinedButton(
+                                                onClick = { onResolveOrderDispute(dispute.id, "UNDER_REVIEW") },
+                                                enabled = !isSubmitting && dispute.status == "OPEN",
+                                                modifier = Modifier.weight(1f)
+                                            ) { Text("قيد الفحص") }
+                                            Button(
+                                                onClick = { onResolveOrderDispute(dispute.id, "RESOLVED") },
+                                                enabled = !isSubmitting && dispute.status != "RESOLVED",
+                                                modifier = Modifier.weight(1f)
+                                            ) { Text("تم الحل") }
+                                        }
+                                        OutlinedButton(
+                                            onClick = { onResolveOrderDispute(dispute.id, "DISMISSED") },
+                                            enabled = !isSubmitting && dispute.status != "DISMISSED",
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) { Text("إغلاق الشكوى") }
+                                    }
+                                }
                             }
                         }
                     }

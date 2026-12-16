@@ -2,9 +2,9 @@ name: Android and Firestore verification
 
 on:
   push:
-    branches: [main, "ci/**"]
+    branches: [main, "ci/**", "feat/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "feat/**"]
   workflow_dispatch:
 
 permissions:
@@ -87,6 +87,17 @@ jobs:
           jq -e --arg package "com.aistudio.dolabmasr.k7m2xp" '.client | any(.client_info.android_client_info.package_name == $package)' app/google-services.json >/dev/null
           jq -e '[.client[]?.oauth_client[]? | select(.client_type == 3)] | length > 0' app/google-services.json >/dev/null
           echo "Firebase config structure validated for Android compilation."
+      - name: Generate temporary CI debug keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
       - name: Run Android unit tests and debug build
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
       - name: Upload debug APK artifact
