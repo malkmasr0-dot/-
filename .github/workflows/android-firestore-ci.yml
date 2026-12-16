@@ -95,14 +95,47 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleDebug
-      - name: Upload signed APK artifact
+      - name: Upload signed debug APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: dolab-masr-v1.1-signed-apk
+          name: dolab-masr-v1.1-signed-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_PATH: release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Verify release APK signature and Firebase SHA-1
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/release/app-release.apk"
+          apksigner_path="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          if [ ! -x "$apksigner_path" ]; then
+            echo "::error::Android apksigner was not found at the installed SDK build-tools path."
+            exit 1
+          fi
+          "$apksigner_path" verify --verbose --print-certs "$apk" | tee /tmp/dolab-apk-signature.txt
+          actual_sha1="$(awk -F': ' '/certificate SHA-1 digest/ {print $2; exit}' /tmp/dolab-apk-signature.txt | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          expected_sha1="2A161A06F0BC01CD32F327201C6012280EAEF3E0"
+          if [ "$actual_sha1" != "$expected_sha1" ]; then
+            echo "::error::Release APK signing certificate does not match the Firebase Android SHA-1."
+            exit 1
+          fi
+          echo "Release APK signature and Firebase SHA-1 verified."
+      - name: Upload signed release APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dolab-masr-v1.1-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
 
   firestore-rules:
     name: Firestore security rules tests
