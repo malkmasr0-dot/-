@@ -91,6 +91,7 @@ class GrowthEngineTest {
             completedOrders = 8,
             referredUsers = 20,
             activatedReferredUsers = 12,
+            newUsers = 50,
             activeUsers = 100,
             returningUsers = 35,
             marketingSpendEgp = 500
@@ -102,7 +103,7 @@ class GrowthEngineTest {
         assertEquals(80.0, result.orderCompletionPercent, 0.001)
         assertEquals(60.0, result.referralActivationPercent, 0.001)
         assertEquals(35.0, result.returningUserRatePercent, 0.001)
-        assertEquals(5.0, result.costPerAcquiredUserEgp!!, 0.001)
+        assertEquals(10.0, result.costPerAcquiredUserEgp!!, 0.001)
     }
 
     @Test
@@ -116,6 +117,7 @@ class GrowthEngineTest {
             completedOrders = 0,
             referredUsers = 0,
             activatedReferredUsers = 0,
+            newUsers = 0,
             activeUsers = 0,
             returningUsers = 0,
             marketingSpendEgp = 500
