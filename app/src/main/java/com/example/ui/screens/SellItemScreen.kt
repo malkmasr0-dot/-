@@ -362,6 +362,16 @@ fun SellItemScreen(
                 }
 
 
+                if (isKuwaitiProduct) {
+                    OutlinedTextField(
+                        value = priceText,
+                        onValueChange = { priceText = it.filter { ch -> ch.isDigit() }; errorMessage = null },
+                        label = { Text("السعر") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("sell_price_input")
+                    )
+                } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -369,7 +379,7 @@ fun SellItemScreen(
                     OutlinedTextField(
                         value = priceText,
                         onValueChange = { priceText = it.filter { ch -> ch.isDigit() }; errorMessage = null },
-                        label = { Text(if (isKuwaitiProduct) "السعر" else "السعر المطلوب (ج.م)") },
+                        label = { Text("السعر المطلوب (ج.م)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier
@@ -384,6 +394,7 @@ fun SellItemScreen(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
+                }
                 }
 
                 if (!isKuwaitiProduct) {
