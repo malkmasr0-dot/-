@@ -195,6 +195,16 @@ service cloud.firestore {
         getAfter(/databases/$(database)/documents/orders/$(incoming().reservedOrderId)).data.sellerId == existing().sellerId &&
         getAfter(/databases/$(database)/documents/orders/$(incoming().reservedOrderId)).data.status == 'CONFIRMED'
       ) || (
+        existing().status == 'AVAILABLE' &&
+        incoming().status == 'SOLD' &&
+        !('reservedOrderId' in existing()) &&
+        !('reservedOrderId' in incoming())
+      ) || (
+        existing().status == 'SOLD' &&
+        !('reservedOrderId' in existing()) &&
+        incoming().status == 'AVAILABLE' &&
+        !('reservedOrderId' in incoming())
+      ) || (
         existing().status == 'RESERVED' &&
         existing().reservedOrderId is string &&
         isValidId(existing().reservedOrderId) &&
@@ -309,7 +319,7 @@ service cloud.firestore {
                          isAdmin() ||
                          (
                            existing().sellerId == request.auth.uid &&
-                           existing().status != 'SOLD' &&
+                           (existing().status != 'SOLD' || !('reservedOrderId' in existing())) &&
                            (
                              (existing().category == 'KUWAITI_PRODUCTS' &&
                               incoming().category == 'KUWAITI_PRODUCTS' &&
