@@ -32,7 +32,7 @@ jobs:
         run: |
           yes | sdkmanager --licenses >/dev/null
           sdkmanager "platforms;android-36.1" "build-tools;36.0.0"
-      - name: Restore Firebase Android config or create CI-only placeholder
+      - name: Restore and validate real Firebase Android config
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
           FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
@@ -46,47 +46,23 @@ jobs:
           elif [ -n "${GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
           else
-            echo "::warning::No Firebase Android secret configured. Generating a CI-only placeholder to compile and run offline unit tests; this APK is NOT suitable for installation or live Firebase/Google Sign-In."
-            cat > app/google-services.json <<'JSON'
-          {
-            "project_info": {
-              "project_number": "123456789012",
-              "project_id": "dolabmasr-ci-only",
-              "storage_bucket": "dolabmasr-ci-only.appspot.com"
-            },
-            "client": [
-              {
-                "client_info": {
-                  "mobilesdk_app_id": "1:123456789012:android:0000000000000000000000",
-                  "android_client_info": {
-                    "package_name": "com.aistudio.dolabmasr.k7m2xp"
-                  }
-                },
-                "oauth_client": [
-                  {
-                    "client_id": "123456789012-ci-placeholder.apps.googleusercontent.com",
-                    "client_type": 3
-                  }
-                ],
-                "api_key": [
-                  {
-                    "current_key": "AIzaSyCI_ONLY_NOT_A_REAL_FIREBASE_KEY"
-                  }
-                ],
-                "services": {
-                  "appinvite_service": {
-                    "other_platform_oauth_client": []
-                  }
-                }
-              }
-            ],
-            "configuration_version": "1"
-          }
-          JSON
+            echo "::error::Missing Firebase config. Add the complete Android google-services.json as a GitHub Actions repository secret named GOOGLE_SERVICES_JSON. No placeholder APK will be produced."
+            exit 1
           fi
-          jq -e --arg package "com.aistudio.dolabmasr.k7m2xp" '.client | any(.client_info.android_client_info.package_name == $package)' app/google-services.json >/dev/null
-          jq -e '[.client[]?.oauth_client[]? | select(.client_type == 3)] | length > 0' app/google-services.json >/dev/null
-          echo "Firebase config structure validated for Android compilation."
+
+          jq -e '.project_info.project_id == "gen-lang-client-0472662070"' app/google-services.json >/dev/null || {
+            echo "::error::Firebase project_id does not match the DolabMasr project (gen-lang-client-0472662070)."
+            exit 1
+          }
+          jq -e --arg package "com.aistudio.dolabmasr.k7m2xp" '.client | any(.client_info.android_client_info.package_name == $package)' app/google-services.json >/dev/null || {
+            echo "::error::Firebase config does not contain the DolabMasr Android package com.aistudio.dolabmasr.k7m2xp."
+            exit 1
+          }
+          jq -e '[.client[]?.oauth_client[]? | select(.client_type == 3)] | length > 0' app/google-services.json >/dev/null || {
+            echo "::error::Firebase config is missing the Web OAuth client required for Google Sign-In."
+            exit 1
+          }
+          echo "Real DolabMasr Firebase config validated (project/package/OAuth); values were not printed."
       - name: Generate temporary CI debug keystore
         run: |
           keytool -genkeypair -v \
