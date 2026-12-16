@@ -95,6 +95,11 @@ fun categoryIcon(category: ClothingCategory): ImageVector = when (category) {
     ClothingCategory.HANDBAGS -> Icons.Filled.ShoppingBag
     ClothingCategory.BACKPACKS -> Icons.Filled.Backpack
     ClothingCategory.CROSSBODY -> Icons.Filled.WorkOutline
+    ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING -> Icons.Filled.LocalMall
+    ClothingCategory.ACCESSORIES -> Icons.Filled.WorkOutline
+    ClothingCategory.WATCHES -> Icons.Filled.VerifiedUser
+    ClothingCategory.KIDS_CLOTHING, ClothingCategory.KIDS_TOYS -> Icons.Filled.Add
+    ClothingCategory.IMPORTED_FOOD -> Icons.Filled.LocalShipping
 }
 
 fun categoryTintColors(category: ClothingCategory): List<Color> = when (category) {
@@ -104,6 +109,11 @@ fun categoryTintColors(category: ClothingCategory): List<Color> = when (category
     ClothingCategory.HANDBAGS -> listOf(Color(0xFFF6EFE6), Color(0xFFE7D7C2))
     ClothingCategory.BACKPACKS -> listOf(Color(0xFFE8EEF5), Color(0xFFCCD9E8))
     ClothingCategory.CROSSBODY -> listOf(Color(0xFFF8F0DF), Color(0xFFECD8AE))
+    ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING -> listOf(Color(0xFFF1EAF2), Color(0xFFDED0E2))
+    ClothingCategory.ACCESSORIES -> listOf(Color(0xFFEAF0F5), Color(0xFFD3E0EA))
+    ClothingCategory.WATCHES -> listOf(Color(0xFFF4F0E5), Color(0xFFE4D9B9))
+    ClothingCategory.KIDS_CLOTHING, ClothingCategory.KIDS_TOYS -> listOf(Color(0xFFFFF1E6), Color(0xFFFFDCC5))
+    ClothingCategory.IMPORTED_FOOD -> listOf(Color(0xFFE8F2E8), Color(0xFFCFE4CF))
 }
 
 @Composable
