@@ -611,8 +611,10 @@ class MarketplaceRepository(
             val cleanImage = imageBase64?.takeIf { it.isNotBlank() }
 
             require(cleanTitle.length in 3..100) { "عنوان القطعة يجب أن يكون بين ٣ و١٠٠ حرف" }
-            require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
-            require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
+            if (category != ClothingCategory.KUWAITI_PRODUCTS) {
+                require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
+                require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
+            }
             require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
                 "النشر متاح لأهالي أسيوط وديروط فقط"
             }
@@ -688,8 +690,10 @@ class MarketplaceRepository(
             val cleanImage = imageBase64?.takeIf { it.isNotBlank() }
 
             require(cleanTitle.length in 3..100) { "عنوان القطعة يجب أن يكون بين ٣ و١٠٠ حرف" }
-            require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
-            require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
+            if (category != ClothingCategory.KUWAITI_PRODUCTS) {
+                require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
+                require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
+            }
             require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
                 "التعديل متاح لمناطق أسيوط وديروط فقط"
             }
