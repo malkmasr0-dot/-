@@ -577,7 +577,7 @@ fun SellItemScreen(
                                 cleanTitle,
                                 if (isKuwaitiProduct) "" else cleanDesc,
                                 category,
-                                if (isKuwaitiProduct) "" else size,
+                                if (isKuwaitiProduct) "غير مطلوب" else size,
                                 condition,
                                 if (isKuwaitiProduct) null else brand.trim().takeIf { it.isNotEmpty() },
                                 governorate,
