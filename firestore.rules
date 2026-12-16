@@ -66,12 +66,13 @@ service cloud.firestore {
 
     function isValidListing(data) {
       return data.category == 'KUWAITI_PRODUCTS'
-        ? data.keys().hasOnly(['sellerId', 'sellerName', 'title', 'category', 'priceEgp', 'status', 'createdAt', 'updatedAt']) &&
+        ? data.keys().hasOnly(['sellerId', 'sellerName', 'title', 'category', 'priceEgp', 'status', 'reservedOrderId', 'createdAt', 'updatedAt']) &&
           data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
           data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
           data.title is string && data.title.size() >= 3 && data.title.size() <= 100 &&
           data.priceEgp is int && data.priceEgp >= 10 && data.priceEgp <= 500000 &&
-          data.status in ['AVAILABLE', 'RESERVED', 'SOLD']
+          data.status in ['AVAILABLE', 'RESERVED', 'SOLD'] &&
+          (!('reservedOrderId' in data) || isValidId(data.reservedOrderId))
         : data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
           data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
           data.title is string && data.title.size() >= 3 && data.title.size() <= 100 &&
@@ -87,7 +88,8 @@ service cloud.firestore {
           (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 200000)) &&
           data.featuredTier in ['STANDARD', 'FEATURED'] &&
           data.boostFeePaidEgp is int && data.boostFeePaidEgp >= 0 && data.boostFeePaidEgp <= 10000 &&
-          data.status in ['AVAILABLE', 'RESERVED', 'SOLD'];
+          data.status in ['AVAILABLE', 'RESERVED', 'SOLD'] &&
+          (!('reservedOrderId' in data) || isValidId(data.reservedOrderId));
     }
 
     function isValidOrder(data) {
@@ -177,6 +179,40 @@ service cloud.firestore {
              data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 80 &&
              (!('details' in data) || (data.details is string && data.details.size() <= 300)) &&
              data.status in ['OPEN', 'RESOLVED', 'DISMISSED'];
+    }
+
+
+
+    // Bind each reserved listing to exactly one order. Status changes must be atomic.
+    function validListingStatusTransition(listingId) {
+      return (
+        existing().status == 'AVAILABLE' &&
+        incoming().status == 'RESERVED' &&
+        ('reservedOrderId' in incoming()) &&
+        isValidId(incoming().reservedOrderId) &&
+        existsAfter(/databases/$(database)/documents/orders/$(incoming().reservedOrderId)) &&
+        getAfter(/databases/$(database)/documents/orders/$(incoming().reservedOrderId)).data.listingId == listingId &&
+        getAfter(/databases/$(database)/documents/orders/$(incoming().reservedOrderId)).data.sellerId == existing().sellerId &&
+        getAfter(/databases/$(database)/documents/orders/$(incoming().reservedOrderId)).data.status == 'CONFIRMED'
+      ) || (
+        existing().status == 'RESERVED' &&
+        existing().reservedOrderId is string &&
+        isValidId(existing().reservedOrderId) &&
+        incoming().status == 'AVAILABLE' &&
+        !('reservedOrderId' in incoming()) &&
+        existsAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)) &&
+        getAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)).data.listingId == listingId &&
+        getAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)).data.status == 'DECLINED'
+      ) || (
+        existing().status == 'RESERVED' &&
+        existing().reservedOrderId is string &&
+        isValidId(existing().reservedOrderId) &&
+        incoming().status == 'SOLD' &&
+        incoming().reservedOrderId == existing().reservedOrderId &&
+        existsAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)) &&
+        getAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)).data.listingId == listingId &&
+        getAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)).data.status == 'DELIVERED'
+      );
     }
 
     // --- COLLECTIONS ---
@@ -279,7 +315,7 @@ service cloud.firestore {
                               incoming().category == 'KUWAITI_PRODUCTS' &&
                               (
                                 incoming().diff(existing()).affectedKeys().hasOnly(['title', 'priceEgp', 'updatedAt']) ||
-                                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reservedOrderId', 'updatedAt']) && validListingStatusTransition(listingId)
                               )) ||
                              (existing().category != 'KUWAITI_PRODUCTS' &&
                               (
@@ -294,7 +330,7 @@ service cloud.firestore {
                                  incoming().boostFeePaidEgp >= 10 &&
                                  incoming().diff(existing()).affectedKeys().hasOnly(['featuredTier', 'boostFeePaidEgp', 'updatedAt'])) ||
                                 // Action: Transition listing status
-                                (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                                (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reservedOrderId', 'updatedAt']) && validListingStatusTransition(listingId))
                               ))
                            )
                          )
@@ -361,19 +397,29 @@ service cloud.firestore {
                              (request.auth.uid == existing().sellerId &&
                               existing().status == 'PENDING' &&
                               incoming().status == 'CONFIRMED' &&
-                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                               existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
+                               getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'RESERVED' &&
+                               getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.reservedOrderId == orderId)) ||
                              // Action: Seller declines a pending or confirmed order
                              (request.auth.uid == existing().sellerId &&
                               existing().status in ['PENDING', 'CONFIRMED'] &&
                               incoming().status == 'DECLINED' &&
-                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                               (existing().status == 'PENDING' ||
+                                (existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
+                                 getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'AVAILABLE' &&
+                                 !('reservedOrderId' in getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data)))) ||
                              // Action: Seller marks confirmed order delivered ONLY with buyer's 6-digit protection PIN
                              (request.auth.uid == existing().sellerId &&
                               existing().status == 'CONFIRMED' &&
                               incoming().status == 'DELIVERED' &&
                               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'submittedPin', 'updatedAt']) &&
                               incoming().submittedPin is string &&
-                              get(/databases/$(database)/documents/orders/$(orderId)/protection/pin).data.pin == incoming().submittedPin)
+                              get(/databases/$(database)/documents/orders/$(orderId)/protection/pin).data.pin == incoming().submittedPin &&
+                               existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
+                               getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'SOLD' &&
+                               getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.reservedOrderId == orderId)
                            )
                          )
                        );
