@@ -46,7 +46,7 @@ enum class DepartmentFilter(val labelAr: String) {
     BAGS("الشنط"),
     CLOTHING_AND_ACCESSORIES("ملابس وإكسسوارات"),
     KIDS("الأطفال"),
-    FOOD("أطعمة مستوردة")
+    FOOD("منتجات كويتية")
 }
 
 data class BrowseFilters(
