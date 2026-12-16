@@ -12,6 +12,7 @@ import com.example.model.ListingReport
 import com.example.model.ListingStatus
 import com.example.model.OfferStatus
 import com.example.model.Order
+import com.example.model.OrderDispute
 import com.example.model.OrderStatus
 import com.example.model.PlatformConfig
 import com.example.model.PriceOffer
@@ -523,6 +524,28 @@ class MarketplaceRepository(
                     }
                     throw error
                 }
+        )
+    }
+
+    fun observeOrderDisputesForAdmin(): Flow<List<OrderDispute>> = flow {
+        val uid = requireUserId()
+        val path = "order_disputes"
+        emitAll(
+            db.collection(path).snapshots().map { snapshot ->
+                snapshot.toObjects(
+                    OrderDispute::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+            }.catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>().firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                val exceptionToLog = firestoreError ?: (error as? Exception)
+                if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                    handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                }
+                throw error
+            }
         )
     }
 
@@ -1523,6 +1546,58 @@ class MarketplaceRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateOrderDisputeStatus(disputeId: String, status: String): Result<Unit> {
+        val docPath = "order_disputes/$disputeId"
+        return try {
+            requireUserId()
+            require(disputeId.isNotBlank()) { "معرف الشكوى غير صالح" }
+            require(status in setOf("OPEN", "UNDER_REVIEW", "RESOLVED", "DISMISSED")) {
+                "حالة الشكوى غير صالحة"
+            }
+            db.collection("order_disputes").document(disputeId).update("status", status).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun submitOrderDispute(order: Order, reason: String, details: String): Result<String> {
+        var docPath = "order_disputes"
+        return try {
+            val uid = requireUserId()
+            require(order.id.isNotBlank()) { "معرف الطلب غير صالح" }
+            check(uid == order.buyerId || uid == order.sellerId) { "البلاغ متاح لطرفي الطلب فقط" }
+            require(order.statusEnum() != OrderStatus.CANCELLED && order.statusEnum() != OrderStatus.DECLINED) {
+                "لا يمكن فتح نزاع على طلب ملغي أو مرفوض"
+            }
+            val cleanReason = reason.trim().take(80)
+            val cleanDetails = details.trim().take(500)
+            require(cleanReason.length >= 3) { "اختر سببًا واضحًا للمشكلة" }
+            require(cleanDetails.length >= 10) { "اكتب تفاصيل المشكلة (١٠ أحرف على الأقل)" }
+            val otherParty = if (uid == order.buyerId) order.sellerId else order.buyerId
+            val ref = db.collection("order_disputes").document()
+            docPath = ref.path
+            ref.set(mapOf(
+                "orderId" to order.id,
+                "reporterId" to uid,
+                "otherPartyId" to otherParty,
+                "reason" to cleanReason,
+                "details" to cleanDetails,
+                "status" to "OPEN",
+                "createdAt" to FieldValue.serverTimestamp()
+            )).await()
+            Result.success(ref.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
             Result.failure(e)
         }
     }
