@@ -1075,16 +1075,11 @@ class MarketplaceRepository(
                     ?: throw IllegalStateException("القطعة المرتبطة بالطلب غير موجودة")
                 check(listingId == order.listingId) { "بيانات الطلب تغيرت، حدّث الشاشة" }
                 val listingRef = db.collection("listings").document(listingId)
-                val pinRef = orderRef.collection("protection").document("pin")
                 val listingSnapshot = transaction.get(listingRef)
-                val pinSnapshot = transaction.get(pinRef)
                 check(listingSnapshot.exists() &&
                     listingSnapshot.getString("sellerId") == uid &&
                     listingSnapshot.getString("status") == ListingStatus.RESERVED.name
                 ) { "حالة حجز القطعة غير صحيحة" }
-                check(pinSnapshot.exists() && pinSnapshot.getString("pin") == cleanPin) {
-                    "كود الحماية غير مطابق"
-                }
 
                 transaction.update(
                     orderRef,
