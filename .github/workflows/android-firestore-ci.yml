@@ -63,6 +63,8 @@ jobs:
             exit 1
           }
           echo "Real DolabMasr Firebase config validated (project/package/OAuth); values were not printed."
+      - name: Run Android unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest
       - name: Restore stable Android signing key
         env:
           ANDROID_SIGNING_KEY_BASE64: ${{ secrets.ANDROID_SIGNING_KEY_BASE64 }}
@@ -80,13 +82,13 @@ jobs:
           printf '%s' "$ANDROID_SIGNING_KEY_BASE64" | base64 --decode > app/release.keystore
           keytool -list -keystore app/release.keystore -storepass "$ANDROID_SIGNING_STORE_PASSWORD" -alias "$ANDROID_SIGNING_KEY_ALIAS" >/dev/null
           echo "Stable Android signing key loaded and validated."
-      - name: Run Android unit tests and signed debug build
+      - name: Build signed debug APK
         env:
           ANDROID_KEYSTORE_PATH: release.keystore
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+        run: ./gradlew --no-daemon assembleDebug
       - name: Upload signed APK artifact
         if: success()
         uses: actions/upload-artifact@v4
