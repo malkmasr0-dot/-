@@ -295,7 +295,9 @@ class MarketplaceViewModel(
         }
         _filters.value = _filters.value.copy(
             selectedDepartment = department,
-            selectedCategory = keepCat
+            selectedCategory = keepCat,
+            selectedSize = if (department == DepartmentFilter.FOOD) null else _filters.value.selectedSize,
+            selectedCondition = if (department == DepartmentFilter.FOOD) null else _filters.value.selectedCondition
         )
     }
 
