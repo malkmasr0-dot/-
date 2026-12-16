@@ -634,22 +634,20 @@ class MarketplaceRepository(
             val cleanImage = imageBase64?.takeIf { it.isNotBlank() }
 
             require(cleanTitle.length in 3..100) { "عنوان القطعة يجب أن يكون بين ٣ و١٠٠ حرف" }
-            require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
-            require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
-            require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
-                "النشر متاح لأهالي أسيوط وديروط فقط"
-            }
             require(priceEgp in 10..500000) { "السعر يجب أن يكون بين ١٠ و٥٠٠,٠٠٠ ج.م" }
-            if (cleanBrand != null) require(cleanBrand.length <= 50) { "اسم الماركة طويل جداً" }
-            if (cleanArea != null) require(cleanArea.length <= 50) { "اسم المنطقة طويل جداً" }
-            if (originalPriceEgp != null) {
-                require(originalPriceEgp in 10..1000000) { "السعر الأصلي غير صالح" }
+            if (category != ClothingCategory.KUWAITI_PRODUCTS) {
+                require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
+                require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
+                require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
+                    "النشر متاح لأهالي أسيوط وديروط فقط"
+                }
+                if (cleanBrand != null) require(cleanBrand.length <= 50) { "اسم الماركة طويل جداً" }
+                if (cleanArea != null) require(cleanArea.length <= 50) { "اسم المنطقة طويل جداً" }
+                if (originalPriceEgp != null) require(originalPriceEgp in 10..1000000) { "السعر الأصلي غير صالح" }
+                if (cleanImage != null) require(cleanImage.length <= 200000) { "حجم الصورة كبير جداً" }
             }
-            if (cleanImage != null) {
-                require(cleanImage.length <= 200000) { "حجم الصورة كبير جداً" }
-            }
-            val effectiveTier = if (isFeatured) FeaturedTier.FEATURED else FeaturedTier.STANDARD
-            val effectiveBoostFee = if (isFeatured) boostFeeEgp.coerceIn(10L, 10000L) else 0L
+            val effectiveTier = if (isFeatured && category != ClothingCategory.KUWAITI_PRODUCTS) FeaturedTier.FEATURED else FeaturedTier.STANDARD
+            val effectiveBoostFee = if (effectiveTier == FeaturedTier.FEATURED) boostFeeEgp.coerceIn(10L, 10000L) else 0L
 
             val docRef = db.collection("listings").document()
             docPath = docRef.path
@@ -657,18 +655,20 @@ class MarketplaceRepository(
                 put("sellerId", uid)
                 put("sellerName", cleanSellerName)
                 put("title", cleanTitle)
-                put("description", cleanDesc)
                 put("category", category.name)
-                put("size", cleanSize)
-                put("condition", condition.name)
-                if (cleanBrand != null) put("brand", cleanBrand)
-                put("governorate", cleanGov)
-                if (cleanArea != null) put("area", cleanArea)
                 put("priceEgp", priceEgp)
-                if (originalPriceEgp != null) put("originalPriceEgp", originalPriceEgp)
-                if (cleanImage != null) put("imageBase64", cleanImage)
-                put("featuredTier", effectiveTier.name)
-                put("boostFeePaidEgp", effectiveBoostFee)
+                if (category != ClothingCategory.KUWAITI_PRODUCTS) {
+                    put("description", cleanDesc)
+                    put("size", cleanSize)
+                    put("condition", condition.name)
+                    if (cleanBrand != null) put("brand", cleanBrand)
+                    put("governorate", cleanGov)
+                    if (cleanArea != null) put("area", cleanArea)
+                    if (originalPriceEgp != null) put("originalPriceEgp", originalPriceEgp)
+                    if (cleanImage != null) put("imageBase64", cleanImage)
+                    put("featuredTier", effectiveTier.name)
+                    put("boostFeePaidEgp", effectiveBoostFee)
+                }
                 put("status", ListingStatus.AVAILABLE.name)
                 put("createdAt", FieldValue.serverTimestamp())
                 put("updatedAt", FieldValue.serverTimestamp())
@@ -711,37 +711,45 @@ class MarketplaceRepository(
             val cleanImage = imageBase64?.takeIf { it.isNotBlank() }
 
             require(cleanTitle.length in 3..100) { "عنوان القطعة يجب أن يكون بين ٣ و١٠٠ حرف" }
-            require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
-            require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
-            require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
-                "التعديل متاح لمناطق أسيوط وديروط فقط"
-            }
             require(priceEgp in 10..500000) { "السعر يجب أن يكون بين ١٠ و٥٠٠,٠٠٠ ج.م" }
-            if (cleanBrand != null) require(cleanBrand.length <= 50) { "اسم الماركة طويل جداً" }
-            if (cleanArea != null) require(cleanArea.length <= 50) { "اسم المنطقة طويل جداً" }
-            if (originalPriceEgp != null) {
-                require(originalPriceEgp in 10..1000000) { "السعر الأصلي غير صالح" }
-            }
-            if (cleanImage != null) {
-                require(cleanImage.length <= 200000) { "حجم الصورة كبير جداً" }
+            if (category != ClothingCategory.KUWAITI_PRODUCTS) {
+                require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
+                require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
+                require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
+                    "التعديل متاح لمناطق أسيوط وديروط فقط"
+                }
+                if (cleanBrand != null) require(cleanBrand.length <= 50) { "اسم الماركة طويل جداً" }
+                if (cleanArea != null) require(cleanArea.length <= 50) { "اسم المنطقة طويل جداً" }
+                if (originalPriceEgp != null) require(originalPriceEgp in 10..1000000) { "السعر الأصلي غير صالح" }
+                if (cleanImage != null) require(cleanImage.length <= 200000) { "حجم الصورة كبير جداً" }
             }
 
             val docRef = db.collection("listings").document(listingId)
             docPath = docRef.path
-            val updates = mutableMapOf<String, Any>(
-                "title" to cleanTitle,
-                "description" to cleanDesc,
-                "category" to category.name,
-                "size" to cleanSize,
-                "condition" to condition.name,
-                "governorate" to cleanGov,
-                "priceEgp" to priceEgp,
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-            updates["brand"] = cleanBrand ?: FieldValue.delete()
-            updates["area"] = cleanArea ?: FieldValue.delete()
-            updates["originalPriceEgp"] = originalPriceEgp ?: FieldValue.delete()
-            updates["imageBase64"] = cleanImage ?: FieldValue.delete()
+            val updates = if (category == ClothingCategory.KUWAITI_PRODUCTS) {
+                mutableMapOf<String, Any>(
+                    "title" to cleanTitle,
+                    "category" to category.name,
+                    "priceEgp" to priceEgp,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            } else {
+                mutableMapOf<String, Any>(
+                    "title" to cleanTitle,
+                    "description" to cleanDesc,
+                    "category" to category.name,
+                    "size" to cleanSize,
+                    "condition" to condition.name,
+                    "governorate" to cleanGov,
+                    "priceEgp" to priceEgp,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ).apply {
+                    put("brand", cleanBrand ?: FieldValue.delete())
+                    put("area", cleanArea ?: FieldValue.delete())
+                    put("originalPriceEgp", originalPriceEgp ?: FieldValue.delete())
+                    put("imageBase64", cleanImage ?: FieldValue.delete())
+                }
+            }
 
             docRef.update(updates).await()
             Result.success(Unit)
@@ -826,7 +834,7 @@ class MarketplaceRepository(
                     put("listingId", listing.id)
                     put("title", listing.title.take(100))
                     put("priceEgp", listing.priceEgp)
-                    put("size", listing.size.take(20))
+                    put("size", listing.size.ifBlank { "غير مطلوب" }.take(20))
                     put("governorate", listing.governorate.take(40))
                     put("category", listing.categoryEnum().name)
                     listing.imageBase64?.takeIf { it.isNotBlank() }?.let { put("imageBase64", it) }
@@ -920,7 +928,7 @@ class MarketplaceRepository(
             val orderPayload = buildMap<String, Any> {
                 put("listingId", listing.id)
                 put("listingTitle", listing.title.take(100))
-                put("listingSize", listing.size.take(20))
+                put("listingSize", listing.size.ifBlank { "غير مطلوب" }.take(20))
                 put("listingPriceEgp", listing.priceEgp)
                 put("platformFeeEgp", platformFeeEgp)
                 put("sellerNetEgp", sellerNetEgp)
