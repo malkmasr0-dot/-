@@ -295,13 +295,25 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
     charlieDb.collection("orders").doc("order_pin_1").collection("protection").doc("pin").get()
   );
 
-  // Seller confirms order
-  await assertSucceeds(
+  // Order-only confirmation is forbidden: the listing must be reserved atomically.
+  await assertFails(
     aliceDb.collection("orders").doc("order_pin_1").update({
       status: "CONFIRMED",
       updatedAt: pastDate(3000),
     })
   );
+
+  const confirmBatch = aliceDb.batch();
+  confirmBatch.update(aliceDb.collection("orders").doc("order_pin_1"), {
+    status: "CONFIRMED",
+    updatedAt: pastDate(3000),
+  });
+  confirmBatch.update(aliceDb.collection("listings").doc("listing_bag_1"), {
+    status: "RESERVED",
+    reservedOrderId: "order_pin_1",
+    updatedAt: pastDate(3000),
+  });
+  await assertSucceeds(confirmBatch.commit());
 
   // Seller fails delivery with WRONG PIN or missing PIN
   await assertFails(
@@ -318,14 +330,18 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
     })
   );
 
-  // Seller succeeds delivery with EXACT buyer protection PIN
-  await assertSucceeds(
-    aliceDb.collection("orders").doc("order_pin_1").update({
-      status: "DELIVERED",
-      submittedPin: "482910",
-      updatedAt: pastDate(1000),
-    })
-  );
+  // Correct PIN still requires the listing to become SOLD in the same atomic batch.
+  const deliveryBatch = aliceDb.batch();
+  deliveryBatch.update(aliceDb.collection("orders").doc("order_pin_1"), {
+    status: "DELIVERED",
+    submittedPin: "482910",
+    updatedAt: pastDate(1000),
+  });
+  deliveryBatch.update(aliceDb.collection("listings").doc("listing_bag_1"), {
+    status: "SOLD",
+    updatedAt: pastDate(1000),
+  });
+  await assertSucceeds(deliveryBatch.commit());
 
   // Terminal state lock after DELIVERED
   await assertFails(
