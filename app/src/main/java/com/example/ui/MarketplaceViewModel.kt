@@ -43,7 +43,10 @@ import kotlinx.coroutines.launch
 enum class DepartmentFilter(val labelAr: String) {
     ALL("الكل"),
     SHOES("الشوزات"),
-    BAGS("الشنط")
+    BAGS("الشنط"),
+    CLOTHING_AND_ACCESSORIES("ملابس وإكسسوارات"),
+    KIDS("الأطفال"),
+    FOOD("أطعمة مستوردة")
 }
 
 data class BrowseFilters(
@@ -219,7 +222,10 @@ class MarketplaceViewModel(
                         val matchesDept = when (filter.selectedDepartment) {
                             DepartmentFilter.ALL -> true
                             DepartmentFilter.SHOES -> catEnum.isShoeCategory
-                            DepartmentFilter.BAGS -> !catEnum.isShoeCategory
+                            DepartmentFilter.BAGS -> catEnum.isBagCategory
+                            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> catEnum in setOf(ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING, ClothingCategory.ACCESSORIES, ClothingCategory.WATCHES)
+                            DepartmentFilter.KIDS -> catEnum == ClothingCategory.KIDS_CLOTHING || catEnum == ClothingCategory.KIDS_TOYS
+                            DepartmentFilter.FOOD -> catEnum.isFoodCategory
                         }
                         val matchesCategory = filter.selectedCategory == null ||
                             catEnum == filter.selectedCategory
@@ -282,7 +288,10 @@ class MarketplaceViewModel(
         val keepCat = when (department) {
             DepartmentFilter.ALL -> currentCat
             DepartmentFilter.SHOES -> currentCat?.takeIf { it.isShoeCategory }
-            DepartmentFilter.BAGS -> currentCat?.takeIf { !it.isShoeCategory }
+            DepartmentFilter.BAGS -> currentCat?.takeIf { it.isBagCategory }
+            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> currentCat?.takeIf { it in setOf(ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING, ClothingCategory.ACCESSORIES, ClothingCategory.WATCHES) }
+            DepartmentFilter.KIDS -> currentCat?.takeIf { it == ClothingCategory.KIDS_CLOTHING || it == ClothingCategory.KIDS_TOYS }
+            DepartmentFilter.FOOD -> currentCat?.takeIf { it.isFoodCategory }
         }
         _filters.value = _filters.value.copy(
             selectedDepartment = department,
