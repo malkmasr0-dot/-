@@ -987,11 +987,13 @@ private fun CheckoutBottomSheet(
                             text = listing.title,
                             style = MaterialTheme.typography.titleSmall
                         )
-                        Text(
-                            text = "مقاس ${listing.size} • البائع: ${listing.sellerName}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        if (!isKuwaitiProduct) {
+                            Text(
+                                text = "مقاس ${listing.size} • البائع: ${listing.sellerName}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         if (discountEgp > 0L) {
