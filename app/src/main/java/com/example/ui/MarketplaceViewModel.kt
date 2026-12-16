@@ -303,11 +303,21 @@ class MarketplaceViewModel(
         val dept = when {
             category == null -> _filters.value.selectedDepartment
             category.isShoeCategory -> DepartmentFilter.SHOES
-            else -> DepartmentFilter.BAGS
+            category.isBagCategory -> DepartmentFilter.BAGS
+            category.isFoodCategory -> DepartmentFilter.FOOD
+            category in setOf(
+                ClothingCategory.WOMENS_CLOTHING,
+                ClothingCategory.MENS_CLOTHING,
+                ClothingCategory.ACCESSORIES,
+                ClothingCategory.WATCHES
+            ) -> DepartmentFilter.CLOTHING_AND_ACCESSORIES
+            else -> DepartmentFilter.KIDS
         }
         _filters.value = _filters.value.copy(
             selectedDepartment = dept,
-            selectedCategory = category
+            selectedCategory = category,
+            selectedSize = if (category?.isFoodCategory == true) null else _filters.value.selectedSize,
+            selectedCondition = if (category?.isFoodCategory == true) null else _filters.value.selectedCondition
         )
     }
 
