@@ -95,6 +95,11 @@ fun categoryIcon(category: ClothingCategory): ImageVector = when (category) {
     ClothingCategory.HANDBAGS -> Icons.Filled.ShoppingBag
     ClothingCategory.BACKPACKS -> Icons.Filled.Backpack
     ClothingCategory.CROSSBODY -> Icons.Filled.WorkOutline
+    ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING -> Icons.Filled.LocalMall
+    ClothingCategory.ACCESSORIES -> Icons.Filled.WorkOutline
+    ClothingCategory.WATCHES -> Icons.Filled.VerifiedUser
+    ClothingCategory.KIDS_CLOTHING, ClothingCategory.KIDS_TOYS -> Icons.Filled.Add
+    ClothingCategory.KUWAITI_PRODUCTS -> Icons.Filled.LocalShipping
 }
 
 fun categoryTintColors(category: ClothingCategory): List<Color> = when (category) {
@@ -104,6 +109,11 @@ fun categoryTintColors(category: ClothingCategory): List<Color> = when (category
     ClothingCategory.HANDBAGS -> listOf(Color(0xFFF6EFE6), Color(0xFFE7D7C2))
     ClothingCategory.BACKPACKS -> listOf(Color(0xFFE8EEF5), Color(0xFFCCD9E8))
     ClothingCategory.CROSSBODY -> listOf(Color(0xFFF8F0DF), Color(0xFFECD8AE))
+    ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING -> listOf(Color(0xFFF1EAF2), Color(0xFFDED0E2))
+    ClothingCategory.ACCESSORIES -> listOf(Color(0xFFEAF0F5), Color(0xFFD3E0EA))
+    ClothingCategory.WATCHES -> listOf(Color(0xFFF4F0E5), Color(0xFFE4D9B9))
+    ClothingCategory.KIDS_CLOTHING, ClothingCategory.KIDS_TOYS -> listOf(Color(0xFFFFF1E6), Color(0xFFFFDCC5))
+    ClothingCategory.KUWAITI_PRODUCTS -> listOf(Color(0xFFE8F2E8), Color(0xFFCFE4CF))
 }
 
 @Composable
@@ -709,7 +719,7 @@ fun CategoryShowcaseCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (itemCount > 0) "$itemCount قطعة متاحة" else if (category.isShoeCategory) "قسم الشوزات" else "قسم الشنط",
+                    text = if (itemCount > 0) "$itemCount قطعة متاحة" else "قسم ${category.labelAr}",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (selected) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -731,6 +741,7 @@ fun ListingGridCard(
     val condition = listing.conditionEnum()
     val status = listing.statusEnum()
     val isFeatured = listing.isFeatured()
+    val isKuwaitiProduct = listing.categoryEnum() == ClothingCategory.KUWAITI_PRODUCTS
     val origPrice = listing.originalPriceEgp
     val discountPercent = if (origPrice != null && origPrice > listing.priceEgp && origPrice > 0L) {
         (((origPrice - listing.priceEgp) * 100L) / origPrice).toInt().coerceIn(1, 95)
@@ -800,7 +811,7 @@ fun ListingGridCard(
                             }
                         }
                     }
-                    Surface(
+                    if (!isKuwaitiProduct) Surface(
                         shape = RoundedCornerShape(4.dp),
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
                     ) {
@@ -837,7 +848,7 @@ fun ListingGridCard(
                     }
                 }
 
-                Surface(
+                if (!isKuwaitiProduct) Surface(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(8.dp),
@@ -890,7 +901,7 @@ fun ListingGridCard(
                 modifier = Modifier.padding(11.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Text(
+                if (!isKuwaitiProduct) Text(
                     text = listing.brand?.takeIf { it.isNotBlank() } ?: listing.categoryEnum().labelAr,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
@@ -931,7 +942,7 @@ fun ListingGridCard(
                     }
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!isKuwaitiProduct) Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Filled.LocationOn,
                         contentDescription = null,

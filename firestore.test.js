@@ -169,6 +169,49 @@ test("Listings: shoes/bags enforcement, featured upgrade, and cross-user isolati
   await assertFails(bobDb.collection("listings").get());
 });
 
+test("Kuwaiti products: a listing with product name and price only is accepted", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const created = pastDate(10000);
+
+  await assertSucceeds(
+    aliceDb.collection("listings").doc("kuwaiti_product_1").set({
+      sellerId: ALICE_UID,
+      sellerName: "نور علي",
+      title: "شوكولاتة كويتية",
+      description: "",
+      category: "KUWAITI_PRODUCTS",
+      size: "غير مطلوب",
+      condition: "GOOD",
+      governorate: "أسيوط - المدينة",
+      priceEgp: 250,
+      featuredTier: "STANDARD",
+      boostFeePaidEgp: 0,
+      status: "AVAILABLE",
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  await assertFails(
+    aliceDb.collection("listings").doc("kuwaiti_product_bad_price").set({
+      sellerId: ALICE_UID,
+      sellerName: "نور علي",
+      title: "شوكولاتة كويتية",
+      description: "",
+      category: "KUWAITI_PRODUCTS",
+      size: "غير مطلوب",
+      condition: "GOOD",
+      governorate: "أسيوط - المدينة",
+      priceEgp: 0,
+      featuredTier: "STANDARD",
+      boostFeePaidEgp: 0,
+      status: "AVAILABLE",
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+});
+
 // --- 3. ORDERS + COMMISSION + 6-DIGIT HANDOVER PROTECTION PIN ---
 
 test("Orders: atomic protection PIN, seller PIN isolation, commission math, and PIN-gated delivery", async () => {

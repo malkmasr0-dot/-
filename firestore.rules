@@ -33,7 +33,7 @@ service cloud.firestore {
     }
 
     function isValidCategory(cat) {
-      return cat in ['WOMEN_SHOES', 'MEN_SHOES', 'SNEAKERS', 'HANDBAGS', 'BACKPACKS', 'CROSSBODY'];
+      return cat in ['WOMEN_SHOES', 'MEN_SHOES', 'SNEAKERS', 'HANDBAGS', 'BACKPACKS', 'CROSSBODY', 'WOMENS_CLOTHING', 'MENS_CLOTHING', 'ACCESSORIES', 'WATCHES', 'KIDS_CLOTHING', 'KIDS_TOYS', 'KUWAITI_PRODUCTS'];
     }
 
     function isValidCondition(cond) {
@@ -63,7 +63,7 @@ service cloud.firestore {
       return data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
              data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
              data.title is string && data.title.size() >= 3 && data.title.size() <= 100 &&
-             data.description is string && data.description.size() >= 5 && data.description.size() <= 600 &&
+             (data.category == 'KUWAITI_PRODUCTS' ? (data.description is string && data.description.size() <= 600) : (data.description is string && data.description.size() >= 5 && data.description.size() <= 600)) &&
              isValidCategory(data.category) &&
              data.size is string && data.size.size() >= 1 && data.size.size() <= 20 &&
              isValidCondition(data.condition) &&

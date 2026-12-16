@@ -115,6 +115,7 @@ fun BrowseScreen(
 
     val quickSizes = remember(filters.selectedDepartment, filters.selectedCategory) {
         when {
+            filters.selectedCategory?.isFoodCategory == true || filters.selectedDepartment == DepartmentFilter.FOOD -> emptyList()
             filters.selectedCategory?.isShoeCategory == true || filters.selectedDepartment == DepartmentFilter.SHOES ->
                 SHOE_SIZES
             filters.selectedCategory?.isShoeCategory == false || filters.selectedDepartment == DepartmentFilter.BAGS ->
@@ -131,7 +132,10 @@ fun BrowseScreen(
         when (filters.selectedDepartment) {
             DepartmentFilter.ALL -> ClothingCategory.entries
             DepartmentFilter.SHOES -> ClothingCategory.entries.filter { it.isShoeCategory }
-            DepartmentFilter.BAGS -> ClothingCategory.entries.filter { !it.isShoeCategory }
+            DepartmentFilter.BAGS -> ClothingCategory.entries.filter { it.isBagCategory }
+            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> ClothingCategory.entries.filter { it in setOf(ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING, ClothingCategory.ACCESSORIES, ClothingCategory.WATCHES) }
+            DepartmentFilter.KIDS -> ClothingCategory.entries.filter { it == ClothingCategory.KIDS_CLOTHING || it == ClothingCategory.KIDS_TOYS }
+            DepartmentFilter.FOOD -> ClothingCategory.entries.filter { it.isFoodCategory }
         }
     }
 
@@ -592,7 +596,9 @@ fun BrowseScreen(
                         }
                     }
 
-                    LazyRow(
+                    if (filters.selectedDepartment != DepartmentFilter.FOOD &&
+                        filters.selectedCategory?.isFoodCategory != true
+                    ) LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
