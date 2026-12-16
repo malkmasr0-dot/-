@@ -115,6 +115,7 @@ fun BrowseScreen(
 
     val quickSizes = remember(filters.selectedDepartment, filters.selectedCategory) {
         when {
+            filters.selectedCategory?.isFoodCategory == true || filters.selectedDepartment == DepartmentFilter.FOOD -> emptyList()
             filters.selectedCategory?.isShoeCategory == true || filters.selectedDepartment == DepartmentFilter.SHOES ->
                 SHOE_SIZES
             filters.selectedCategory?.isShoeCategory == false || filters.selectedDepartment == DepartmentFilter.BAGS ->
@@ -595,7 +596,9 @@ fun BrowseScreen(
                         }
                     }
 
-                    LazyRow(
+                    if (filters.selectedDepartment != DepartmentFilter.FOOD &&
+                        filters.selectedCategory?.isFoodCategory != true
+                    ) LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
