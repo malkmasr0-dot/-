@@ -99,7 +99,7 @@ fun categoryIcon(category: ClothingCategory): ImageVector = when (category) {
     ClothingCategory.ACCESSORIES -> Icons.Filled.WorkOutline
     ClothingCategory.WATCHES -> Icons.Filled.VerifiedUser
     ClothingCategory.KIDS_CLOTHING, ClothingCategory.KIDS_TOYS -> Icons.Filled.Add
-    ClothingCategory.IMPORTED_FOOD -> Icons.Filled.LocalShipping
+    ClothingCategory.KUWAITI_PRODUCTS -> Icons.Filled.LocalShipping
 }
 
 fun categoryTintColors(category: ClothingCategory): List<Color> = when (category) {
@@ -113,7 +113,7 @@ fun categoryTintColors(category: ClothingCategory): List<Color> = when (category
     ClothingCategory.ACCESSORIES -> listOf(Color(0xFFEAF0F5), Color(0xFFD3E0EA))
     ClothingCategory.WATCHES -> listOf(Color(0xFFF4F0E5), Color(0xFFE4D9B9))
     ClothingCategory.KIDS_CLOTHING, ClothingCategory.KIDS_TOYS -> listOf(Color(0xFFFFF1E6), Color(0xFFFFDCC5))
-    ClothingCategory.IMPORTED_FOOD -> listOf(Color(0xFFE8F2E8), Color(0xFFCFE4CF))
+    ClothingCategory.KUWAITI_PRODUCTS -> listOf(Color(0xFFE8F2E8), Color(0xFFCFE4CF))
 }
 
 @Composable
