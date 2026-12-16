@@ -741,6 +741,7 @@ fun ListingGridCard(
     val condition = listing.conditionEnum()
     val status = listing.statusEnum()
     val isFeatured = listing.isFeatured()
+    val isKuwaitiProduct = listing.categoryEnum() == ClothingCategory.KUWAITI_PRODUCTS
     val origPrice = listing.originalPriceEgp
     val discountPercent = if (origPrice != null && origPrice > listing.priceEgp && origPrice > 0L) {
         (((origPrice - listing.priceEgp) * 100L) / origPrice).toInt().coerceIn(1, 95)
@@ -810,7 +811,7 @@ fun ListingGridCard(
                             }
                         }
                     }
-                    Surface(
+                    if (!isKuwaitiProduct) Surface(
                         shape = RoundedCornerShape(4.dp),
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
                     ) {
@@ -847,7 +848,7 @@ fun ListingGridCard(
                     }
                 }
 
-                Surface(
+                if (!isKuwaitiProduct) Surface(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(8.dp),
@@ -900,7 +901,7 @@ fun ListingGridCard(
                 modifier = Modifier.padding(11.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Text(
+                if (!isKuwaitiProduct) Text(
                     text = listing.brand?.takeIf { it.isNotBlank() } ?: listing.categoryEnum().labelAr,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
@@ -941,7 +942,7 @@ fun ListingGridCard(
                     }
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!isKuwaitiProduct) Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Filled.LocationOn,
                         contentDescription = null,
