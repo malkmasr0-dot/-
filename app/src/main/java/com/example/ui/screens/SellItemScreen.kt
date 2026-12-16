@@ -145,6 +145,7 @@ fun SellItemScreen(
     var isProcessingPhoto by remember { mutableStateOf(false) }
     var govExpanded by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    val isKuwaitiProduct = category == ClothingCategory.KUWAITI_PRODUCTS
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -180,17 +181,18 @@ fun SellItemScreen(
             ) {
                 if (existingListing == null) {
                     Text(
-                        text = "نزّل حاجتك المستعملة للبيع",
+                        text = if (isKuwaitiProduct) "أضف منتجًا كويتيًا" else "نزّل حاجتك المستعملة للبيع",
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "الاستخدام والنشر لأهالي أسيوط وديروط فقط — اختار القسم المناسب واعرض منتجك في دولاب مصر",
+                        text = if (isKuwaitiProduct) "أدخل اسم المنتج وسعره فقط" else "الاستخدام والنشر لأهالي أسيوط وديروط فقط — اختار القسم المناسب واعرض منتجك في دولاب مصر",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
+                if (!isKuwaitiProduct) {
                 // Zero-Permission Photo Picker Card
                 val previewBitmap = rememberAsyncBase64Image(imageBase64)
                 Surface(
@@ -267,11 +269,13 @@ fun SellItemScreen(
                         }
                     }
                 }
+                }
+
 
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it; errorMessage = null },
-                    label = { Text("اسم القطعة (مثال: كوتشي Nike أو شنطة جلد Zara)") },
+                    label = { Text(if (isKuwaitiProduct) "اسم المنتج" else "اسم القطعة (مثال: كوتشي Nike أو شنطة جلد Zara)") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -302,6 +306,7 @@ fun SellItemScreen(
                     }
                 }
 
+                if (!isKuwaitiProduct) {
                 Text(
                     text = "الحالة",
                     style = MaterialTheme.typography.titleSmall,
@@ -354,6 +359,8 @@ fun SellItemScreen(
                         )
                     }
                 }
+                }
+
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -362,7 +369,7 @@ fun SellItemScreen(
                     OutlinedTextField(
                         value = priceText,
                         onValueChange = { priceText = it.filter { ch -> ch.isDigit() }; errorMessage = null },
-                        label = { Text("السعر المطلوب (ج.م)") },
+                        label = { Text(if (isKuwaitiProduct) "السعر" else "السعر المطلوب (ج.م)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier
@@ -379,6 +386,7 @@ fun SellItemScreen(
                     )
                 }
 
+                if (!isKuwaitiProduct) {
                 OutlinedTextField(
                     value = brand,
                     onValueChange = { brand = it },
@@ -386,7 +394,10 @@ fun SellItemScreen(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                }
 
+
+                if (!isKuwaitiProduct) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -430,7 +441,10 @@ fun SellItemScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
+                }
 
+
+                if (!isKuwaitiProduct) {
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it; errorMessage = null },
@@ -441,9 +455,11 @@ fun SellItemScreen(
                         .fillMaxWidth()
                         .testTag("sell_description_input")
                 )
+                }
+
 
                 val previewPrice = priceText.toLongOrNull()
-                if (previewPrice != null && previewPrice in 10..500000) {
+                if (!isKuwaitiProduct && previewPrice != null && previewPrice in 10..500000) {
                     val fee = ((previewPrice * commissionPercent) / 100L)
                         .coerceAtLeast(1L)
                         .coerceAtMost(previewPrice)
@@ -472,7 +488,7 @@ fun SellItemScreen(
                     }
                 }
 
-                if (existingListing == null) {
+                if (existingListing == null && !isKuwaitiProduct) {
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = if (isFeatured) {
@@ -540,25 +556,25 @@ fun SellItemScreen(
                         when {
                             cleanTitle.length !in 3..100 ->
                                 errorMessage = "اكتب عنواناً واضحاً بين ٣ و١٠٠ حرف"
-                            cleanDesc.length !in 5..600 ->
+                            !isKuwaitiProduct && cleanDesc.length !in 5..600 ->
                                 errorMessage = "اكتب وصفاً للقطعة لا يقل عن ٥ أحرف"
                             parsedPrice == null || parsedPrice !in 10..500000 ->
-                                errorMessage = "أدخل سعراً صحيحاً بين ١٠ و٥٠٠,٠٠٠ ج.م"
+                                errorMessage = if (isKuwaitiProduct) "أدخل سعراً صحيحاً" else "أدخل سعراً صحيحاً بين ١٠ و٥٠٠,٠٠٠ ج.م"
                             parsedOriginal != null && parsedOriginal !in 10..1000000 ->
                                 errorMessage = "السعر الأصلي غير صالح"
                             else -> onSubmit(
                                 cleanTitle,
-                                cleanDesc,
+                                if (isKuwaitiProduct) "" else cleanDesc,
                                 category,
-                                size,
+                                if (isKuwaitiProduct) "" else size,
                                 condition,
-                                brand.trim().takeIf { it.isNotEmpty() },
+                                if (isKuwaitiProduct) null else brand.trim().takeIf { it.isNotEmpty() },
                                 governorate,
-                                area.trim().takeIf { it.isNotEmpty() },
+                                if (isKuwaitiProduct) null else area.trim().takeIf { it.isNotEmpty() },
                                 parsedPrice,
-                                parsedOriginal,
-                                imageBase64,
-                                isFeatured
+                                if (isKuwaitiProduct) null else parsedOriginal,
+                                if (isKuwaitiProduct) null else imageBase64,
+                                isFeatured && !isKuwaitiProduct
                             )
                         }
                     },
