@@ -19,6 +19,11 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -26,6 +31,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -44,7 +53,8 @@ fun ServicesCenterScreen(
     mySales: List<Order>,
     myPurchases: List<Order>,
     onListingClick: (Listing) -> Unit,
-    onSellClick: () -> Unit
+    onSellClick: () -> Unit,
+    onSubmitOrderDispute: (Order, String, String) -> Unit
 ) {
     val available = allListings.filter { it.statusEnum() == ListingStatus.AVAILABLE }
     val deliveredSales = mySales.filter { it.statusEnum() == OrderStatus.DELIVERED }
@@ -54,6 +64,9 @@ fun ServicesCenterScreen(
     val sellerRevenue = deliveredSales.sumOf { it.sellerNetEgp }
     val openInventory = myListings.count { it.statusEnum() == ListingStatus.AVAILABLE }
     val scroll = rememberScrollState()
+    var disputeOrder by remember { mutableStateOf<Order?>(null) }
+    var disputeReason by remember { mutableStateOf("مشكلة في المنتج أو عدم مطابقته") }
+    var disputeDetails by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
@@ -168,7 +181,71 @@ fun ServicesCenterScreen(
         ) {
             Text("طلباتك الحالية: ${myPurchases.size + mySales.size} • الطلبات الواردة قيد المتابعة: $pendingSales")
         }
+
+        ServiceSectionCard(
+            title = "الشكاوى والنزاعات",
+            description = "لو حصلت مشكلة في طلب قائم أو تم تسليمه، سجّل شكوى مرتبطة برقم الطلب. البلاغ يُحفظ للمراجعة ولا يعني استردادًا تلقائيًا.",
+            icon = { Icon(Icons.Filled.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+        ) {
+            val eligibleOrders = (myPurchases + mySales).distinctBy { it.id }.filter {
+                it.statusEnum() == OrderStatus.PENDING ||
+                    it.statusEnum() == OrderStatus.CONFIRMED ||
+                    it.statusEnum() == OrderStatus.DELIVERED
+            }
+            if (eligibleOrders.isEmpty()) {
+                Text("لا توجد طلبات مؤهلة لفتح شكوى حاليًا.", style = MaterialTheme.typography.bodySmall)
+            } else {
+                eligibleOrders.take(8).forEach { order ->
+                    OutlinedButton(
+                        onClick = {
+                            disputeOrder = order
+                            disputeDetails = ""
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("فتح شكوى للطلب ${order.trackingCode()} • ${order.listingTitle}")
+                    }
+                }
+            }
+        }
         Spacer(Modifier.height(12.dp))
+    }
+
+    disputeOrder?.let { order ->
+        AlertDialog(
+            onDismissRequest = { disputeOrder = null },
+            title = { Text("شكوى الطلب ${order.trackingCode()}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("سبب الشكوى")
+                    TextField(
+                        value = disputeReason,
+                        onValueChange = { disputeReason = it.take(80) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text("اشرح المشكلة")
+                    TextField(
+                        value = disputeDetails,
+                        onValueChange = { disputeDetails = it.take(500) },
+                        minLines = 3,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = disputeReason.trim().length >= 3 && disputeDetails.trim().length >= 10,
+                    onClick = {
+                        onSubmitOrderDispute(order, disputeReason, disputeDetails)
+                        disputeOrder = null
+                    }
+                ) { Text("إرسال الشكوى") }
+            },
+            dismissButton = {
+                TextButton(onClick = { disputeOrder = null }) { Text("إلغاء") }
+            }
+        )
     }
 }
 

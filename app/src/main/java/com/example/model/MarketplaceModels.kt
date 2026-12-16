@@ -340,3 +340,17 @@ data class ListingReport(
     fun statusEnum(): ReportStatus = ReportStatus.fromRaw(status)
 }
 
+
+
+@Keep
+@IgnoreExtraProperties
+data class OrderDispute(
+    @DocumentId val id: String = "",
+    val orderId: String = "",
+    val reporterId: String = "",
+    val otherPartyId: String = "",
+    val reason: String = "",
+    val details: String = "",
+    val status: String = "OPEN",
+    @ServerTimestamp val createdAt: Timestamp? = null
+)
