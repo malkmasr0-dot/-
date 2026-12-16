@@ -115,7 +115,12 @@ jobs:
         run: |
           set -euo pipefail
           apk="app/build/outputs/apk/release/app-release.apk"
-          apksigner verify --verbose --print-certs "$apk" | tee /tmp/dolab-apk-signature.txt
+          apksigner_path="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          if [ ! -x "$apksigner_path" ]; then
+            echo "::error::Android apksigner was not found at the installed SDK build-tools path."
+            exit 1
+          fi
+          "$apksigner_path" verify --verbose --print-certs "$apk" | tee /tmp/dolab-apk-signature.txt
           actual_sha1="$(awk -F': ' '/certificate SHA-1 digest/ {print $2; exit}' /tmp/dolab-apk-signature.txt | tr -d ':' | tr '[:lower:]' '[:upper:]')"
           expected_sha1="2A161A06F0BC01CD32F327201C6012280EAEF3E0"
           if [ "$actual_sha1" != "$expected_sha1" ]; then
