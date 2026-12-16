@@ -867,22 +867,9 @@ class MarketplaceRepository(
             require(cleanAddress.length in 5..250) { "يرجى كتابة عنوان التوصيل أو نقطة التلاقي بالتفصيل" }
             if (cleanNote != null) require(cleanNote.length <= 200) { "الملاحظة طويلة جداً" }
 
-            val pct = commissionPercent.coerceIn(1L, 25L)
-            val platformFeeEgp = ((listing.priceEgp * pct) / 100L)
-                .coerceAtLeast(1L)
-                .coerceAtMost(listing.priceEgp)
             val activeBroker = brokerProfile?.takeIf {
                 it.isActive && it.brokerId != uid && it.code.matches(Regex("^[A-Z0-9]{3,16}$"))
             }
-            val maxBrokerAllowed = (listing.priceEgp - platformFeeEgp).coerceAtLeast(0L)
-            val brokerCommissionEgp = if (activeBroker != null && maxBrokerAllowed > 0L) {
-                ((listing.priceEgp * activeBroker.commissionPercent.coerceIn(2L, 15L)) / 100L)
-                    .coerceAtLeast(1L)
-                    .coerceAtMost(maxBrokerAllowed)
-            } else {
-                0L
-            }
-            val sellerNetEgp = listing.priceEgp - platformFeeEgp - brokerCommissionEgp
             val appliedPromo = promoCode?.takeIf { it.isActive && it.code.matches(Regex("^[A-Z0-9]{3,16}$")) }
             val discountEgp = if (appliedPromo != null) {
                 ((listing.priceEgp * appliedPromo.discountPercent.coerceIn(5L, 50L)) / 100L)
@@ -891,6 +878,15 @@ class MarketplaceRepository(
             } else {
                 0L
             }
+            val commissionQuote = com.example.analytics.CommissionCalculator.quote(
+                itemPriceEgp = listing.priceEgp,
+                commissionPercent = commissionPercent.coerceIn(1L, 25L),
+                discountEgp = discountEgp,
+                brokerCommissionPercent = activeBroker?.commissionPercent?.coerceIn(2L, 15L) ?: 0L
+            )
+            val platformFeeEgp = commissionQuote.platformFeeEgp
+            val brokerCommissionEgp = commissionQuote.brokerCommissionEgp
+            val sellerNetEgp = commissionQuote.sellerNetEgp
 
             val pinCode = (100000 + secureRandom.nextInt(900000)).toString()
 

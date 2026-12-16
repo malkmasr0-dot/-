@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.analytics.MarketplaceAnalytics
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -117,6 +119,7 @@ fun OwnerAdminScreen(
     val boostRevenue = listings.sumOf { it.boostFeePaidEgp }
     val totalOwnerProfit = realizedCommission + boostRevenue
     val deliveredGmv = deliveredOrders.sumOf { it.listingPriceEgp }
+    val marketAnalytics = MarketplaceAnalytics.from(listings)
 
     Scaffold(
         topBar = {
@@ -208,6 +211,67 @@ fun OwnerAdminScreen(
                             subtitle = "${listings.count { it.isFeatured() }} إعلان مميز",
                             modifier = Modifier.weight(1f)
                         )
+                    }
+                }
+
+                item {
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "مركز ذكاء السوق والبيانات",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                text = "تحليل مبني على الإعلانات الموجودة فعلياً، بدون أرقام مشاهدات أو توقعات غير مقاسة.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                KpiMetricCard(
+                                    title = "متوسط الأسعار",
+                                    value = formatEgp(marketAnalytics.averagePriceEgp),
+                                    subtitle = "الوسيط ${formatEgp(marketAnalytics.medianPriceEgp)}",
+                                    modifier = Modifier.weight(1f)
+                                )
+                                KpiMetricCard(
+                                    title = "اكتمال البيانات",
+                                    value = "${marketAnalytics.dataCompletenessPercent}٪",
+                                    subtitle = "${marketAnalytics.totalListings} إعلان",
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            Text(
+                                text = "المتاح: ${marketAnalytics.availableListings} • المحجوز: ${marketAnalytics.reservedListings} • المباع: ${marketAnalytics.soldListings}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            val leadingCategory = marketAnalytics.categoryCounts.maxByOrNull { it.value }
+                            if (leadingCategory != null) {
+                                Text(
+                                    text = "أكثر تصنيف في المعروض حالياً: ${leadingCategory.key} (${leadingCategory.value})",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
+                            Text(
+                                text = "إعلانات مكررة محتملة: ${marketAnalytics.possibleDuplicates.size} • أسعار تحتاج مراجعة: ${marketAnalytics.priceOutliers.size}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
                     }
                 }
 
