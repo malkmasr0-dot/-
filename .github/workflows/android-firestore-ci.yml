@@ -97,7 +97,11 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US" \\
             -keyalg RSA -keysize 2048 -validity 10000
       - name: Run Android unit tests and debug build
-        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          fi
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug
       - name: Upload debug APK artifact
         if: success()
         uses: actions/upload-artifact@v4
