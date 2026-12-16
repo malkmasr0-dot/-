@@ -404,8 +404,7 @@ private fun AuthenticatedPlatformShell(
                     onClearFilters = viewModel::clearFilters,
                     onListingClick = { selectedListing = it },
                     onToggleFavorite = viewModel::toggleFavorite,
-                    onSellClick = { currentSection = PlatformSection.SELL },
-                    onSubmitOrderDispute = viewModel::submitOrderDispute
+                    onSellClick = { currentSection = PlatformSection.SELL }
                 )
 
                 PlatformSection.SELL -> SellItemScreen(
@@ -476,7 +475,8 @@ private fun AuthenticatedPlatformShell(
                     mySales = (salesState as? UiState.Success)?.data.orEmpty(),
                     myPurchases = (purchasesState as? UiState.Success)?.data.orEmpty(),
                     onListingClick = { selectedListing = it },
-                    onSellClick = { currentSection = PlatformSection.SELL }
+                    onSellClick = { currentSection = PlatformSection.SELL },
+                    onSubmitOrderDispute = viewModel::submitOrderDispute
                 )
 
                 PlatformSection.BROKER -> BrokerScreen(
