@@ -307,7 +307,7 @@ class MarketplaceViewModel(
             category.isShoeCategory -> DepartmentFilter.SHOES
             category.isBagCategory -> DepartmentFilter.BAGS
             category.isFoodCategory -> DepartmentFilter.FOOD
-            category in setOf(
+            category != null && category in setOf(
                 ClothingCategory.WOMENS_CLOTHING,
                 ClothingCategory.MENS_CLOTHING,
                 ClothingCategory.ACCESSORIES,
