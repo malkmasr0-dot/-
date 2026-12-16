@@ -571,7 +571,7 @@ fun SellItemScreen(
                                 errorMessage = "اكتب وصفاً للقطعة لا يقل عن ٥ أحرف"
                             parsedPrice == null || parsedPrice !in 10..500000 ->
                                 errorMessage = if (isKuwaitiProduct) "أدخل سعراً صحيحاً" else "أدخل سعراً صحيحاً بين ١٠ و٥٠٠,٠٠٠ ج.م"
-                            parsedOriginal != null && parsedOriginal !in 10..1000000 ->
+                            !isKuwaitiProduct && parsedOriginal != null && parsedOriginal !in 10..1000000 ->
                                 errorMessage = "السعر الأصلي غير صالح"
                             else -> onSubmit(
                                 cleanTitle,
