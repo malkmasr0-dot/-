@@ -24,7 +24,7 @@ enum class ClothingCategory(
     WATCHES("ساعات", false),
     KIDS_CLOTHING("ملابس أطفال", false),
     KIDS_TOYS("ألعاب أطفال", false),
-    IMPORTED_FOOD("أطعمة مستوردة", false, false, true);
+    KUWAITI_PRODUCTS("منتجات كويتية", false, false, true);
 
     companion object {
         fun fromRaw(raw: String?): ClothingCategory = when (raw) {
