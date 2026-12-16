@@ -185,7 +185,7 @@ fun SellItemScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "الاستخدام والنشر لأهالي أسيوط وديروط فقط — اعرض الشوزات أو الشنط المستعملة لتظهر فوراً في متجرك والكتالوج",
+                        text = "الاستخدام والنشر لأهالي أسيوط وديروط فقط — اختار القسم المناسب واعرض منتجك في دولاب مصر",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -279,7 +279,7 @@ fun SellItemScreen(
                 )
 
                 Text(
-                    text = "الفئة (شوزات وشنط فقط)",
+                    text = "القسم والفئة",
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -321,7 +321,15 @@ fun SellItemScreen(
                 }
 
                 Text(
-                    text = if (category.isShoeCategory) "مقاس الشوز" else "حجم الشنطة",
+                    text = when {
+                        category.isShoeCategory -> "مقاس الشوز"
+                        category.isBagCategory -> "حجم الشنطة"
+                        category.isFoodCategory -> "حجم العبوة"
+                        category == ClothingCategory.WATCHES -> "الفئة"
+                        category == ClothingCategory.ACCESSORIES -> "المقاس"
+                        category == ClothingCategory.KIDS_TOYS -> "حجم اللعبة"
+                        else -> "مقاس الملابس"
+                    },
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -329,7 +337,15 @@ fun SellItemScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    val availableSizes = if (category.isShoeCategory) SHOE_SIZES else BAG_SIZES
+                    val availableSizes = when {
+                        category.isShoeCategory -> SHOE_SIZES
+                        category.isBagCategory -> BAG_SIZES
+                        category.isFoodCategory -> listOf("عبوة صغيرة", "عبوة متوسطة", "عبوة كبيرة", "متعدد العبوات")
+                        category == ClothingCategory.WATCHES -> listOf("رجالي", "حريمي", "أطفال", "مقاس موحد")
+                        category == ClothingCategory.ACCESSORIES -> listOf("صغير", "متوسط", "كبير", "مقاس موحد")
+                        category == ClothingCategory.KIDS_TOYS -> listOf("صغير", "متوسط", "كبير")
+                        else -> listOf("XS", "S", "M", "L", "XL", "XXL")
+                    }
                     availableSizes.forEach { s ->
                         FilterChip(
                             selected = size == s,
