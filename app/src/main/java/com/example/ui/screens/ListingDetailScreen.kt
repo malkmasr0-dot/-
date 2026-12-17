@@ -127,6 +127,7 @@ fun ListingDetailScreen(
         address: String,
         note: String?,
         paymentMethod: String,
+        buyerPaymentReference: String,
         promoCode: PromoCode?,
         brokerProfile: BrokerProfile?
     ) -> Unit
@@ -707,8 +708,8 @@ fun ListingDetailScreen(
             onVerifyPromoCode = onVerifyPromoCode,
             onVerifyBrokerCode = onVerifyBrokerCode,
             onDismiss = { showCheckoutSheet = false },
-            onConfirmOrder = { name, phone, gov, address, note, paymentMethod, promoCode, brokerProfile ->
-                onPlaceOrder(name, phone, gov, address, note, paymentMethod, promoCode, brokerProfile)
+            onConfirmOrder = { name, phone, gov, address, note, paymentMethod, paymentReference, promoCode, brokerProfile ->
+                onPlaceOrder(name, phone, gov, address, note, paymentMethod, paymentReference, promoCode, brokerProfile)
                 showCheckoutSheet = false
             }
         )
@@ -931,6 +932,7 @@ private fun CheckoutBottomSheet(
     var address by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var paymentMethod by remember { mutableStateOf("INSTAPAY") }
+    var buyerPaymentReference by remember { mutableStateOf("") }
     var promoInput by remember { mutableStateOf("") }
     var appliedPromo by remember { mutableStateOf<PromoCode?>(null) }
     var promoMessage by remember { mutableStateOf<String?>(null) }
@@ -970,7 +972,7 @@ private fun CheckoutBottomSheet(
                 Spacer(Modifier.width(8.dp))
                 Column {
                     Text(
-                        text = "إتمام الطلب (الدفع عند الاستلام)",
+                        text = "إتمام الطلب والدفع المسبق للمنصة",
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
@@ -1077,9 +1079,17 @@ private fun CheckoutBottomSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "احتفظ بإثبات التحويل. لن يبدأ البائع التجهيز إلا بعد تأكيد الإدارة وصول المبلغ فعلياً.",
+                text = "المبلغ المطلوب تحويله: ${formatEgp(finalPayableEgp)}. احتفظ بإثبات التحويل؛ لن يبدأ البائع التجهيز إلا بعد تأكيد الإدارة وصول المبلغ فعلياً.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedTextField(
+                value = buyerPaymentReference,
+                onValueChange = { buyerPaymentReference = it.take(80); validationError = null },
+                label = { Text("رقم مرجع التحويل من الإيصال (إلزامي)") },
+                supportingText = { Text("اكتب رقم العملية أو المرجع الظاهر في تطبيق الدفع") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("checkout_payment_reference_input")
             )
 
             OutlinedTextField(
@@ -1327,6 +1337,7 @@ private fun CheckoutBottomSheet(
                     val cleanAddr = address.trim()
                     when {
                         cleanName.isEmpty() -> validationError = "يرجى إدخال اسمك"
+                        buyerPaymentReference.trim().length !in 3..80 -> validationError = "أدخل رقم مرجع التحويل من الإيصال"
                         cleanPhone.length !in 8..20 -> validationError = "يرجى إدخال رقم موبايل صحيح (٨ أرقام على الأقل)"
                         cleanAddr.length !in 5..250 -> validationError = "يرجى كتابة العنوان بالتفصيل (٥ أحرف على الأقل)"
                         else -> onConfirmOrder(
@@ -1336,6 +1347,7 @@ private fun CheckoutBottomSheet(
                             cleanAddr,
                             note.trim().takeIf { it.isNotEmpty() },
                             paymentMethod,
+                            buyerPaymentReference.trim(),
                             appliedPromo,
                             appliedBroker
                         )
