@@ -178,7 +178,7 @@ fun OwnerAdminScreen(
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = "إجمالي أرباحك الصافية المحققة",
+                                    text = "إجمالي العمولات والرسوم المسجلة",
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
@@ -190,11 +190,27 @@ fun OwnerAdminScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "إجمالي المبيعات المكتملة: ${formatEgp(deliveredGmv)} • صفقات نشطة بعمولة متوقعة: ${formatEgp(pendingCommission)}",
+                                text = "قيمة الطلبات المكتملة: ${formatEgp(deliveredGmv)} • عمولات الطلبات النشطة: ${formatEgp(pendingCommission)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                             )
                         }
+                    }
+                }
+
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                        )
+                    ) {
+                        Text(
+                            text = "تنبيه مالي: الأرقام هنا قيود عمولات ورسوم محسوبة داخل التطبيق، وليست إثباتاً لتحصيل الأموال أو تحويل مستحقات البائعين. تأكيد الدفع والصرف اليدوي غير مفعّل بعد.",
+                            modifier = Modifier.padding(14.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
                     }
                 }
 
