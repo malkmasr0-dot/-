@@ -419,7 +419,7 @@ service cloud.firestore {
                                (existing().status == 'PENDING' ||
                                 (existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
                                  getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'AVAILABLE' &&
-                                 !('reservedOrderId' in getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data))) ||
+                                 !('reservedOrderId' in getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data)))) ||
                              // Action: Seller marks confirmed order delivered ONLY with buyer's 6-digit protection PIN
                              (request.auth.uid == existing().sellerId &&
                               existing().status == 'CONFIRMED' &&
