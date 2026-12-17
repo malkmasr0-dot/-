@@ -172,7 +172,7 @@ fun OrdersScreen(
                         EmptyMarketplaceState(
                             title = if (selectedTab == 0) "لم تقم بأي طلبات شراء بعد" else "لا توجد طلبات واردة على إعلاناتك",
                             subtitle = if (selectedTab == 0) {
-                                "تصفح الشوزات والشنط المعروضة واطلب ما يعجبك والدفع عند الاستلام"
+                                "تصفح الشوزات والشنط واطلب من خلال دفع آمن للمنصة"
                             } else {
                                 "عندما يطلب أحد المشترين قطعة من دولابك ستظهر تفاصيل التوصيل هنا"
                             },
@@ -457,6 +457,12 @@ private fun OrderCard(
                 }
             }
 
+            Text(
+                text = "الدفع: ${if (order.paymentMethod == "INSTAPAY") "InstaPay" else "فودافون كاش"} • ${if (order.paymentStatus == "CONFIRMED") "مؤكد من الإدارة" else if (order.paymentStatus == "REFUNDED") "تم رد المبلغ" else "بانتظار تأكيد الإدارة"}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
             // Buyer 6-Digit Handover Protection PIN Box
             if (!isSellerView && (status == OrderStatus.PENDING || status == OrderStatus.CONFIRMED)) {
                 Surface(
@@ -608,40 +614,12 @@ private fun OrderCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Filled.Phone,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "هاتف التواصل: ${order.buyerPhone}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    TextButton(
-                        onClick = {
-                            val dialIntent = Intent(
-                                Intent.ACTION_DIAL,
-                                Uri.parse("tel:${order.buyerPhone.trim()}")
-                            )
-                            runCatching { context.startActivity(dialIntent) }
-                        },
-                        modifier = Modifier.testTag("call_order_button_${order.id}")
-                    ) {
-                        Icon(Icons.Filled.Phone, contentDescription = null, modifier = Modifier.size(15.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("اتصال", style = MaterialTheme.typography.labelMedium)
-                    }
-                }
+                Text(
+                    text = "تأكيدات الدفع والتحويل تتم حصرياً من خلال إدارة دولاب مصر.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+
                 if (!order.buyerNote.isNullOrBlank()) {
                     Text(
                         text = "ملاحظة: ${order.buyerNote}",
@@ -651,7 +629,7 @@ private fun OrderCard(
                 }
             }
 
-            if (!isSellerView && status == OrderStatus.PENDING) {
+            if (!isSellerView && status == OrderStatus.PENDING && order.paymentStatus == "AWAITING_PAYMENT") {
                 OutlinedButton(
                     onClick = onCancelOrder,
                     enabled = !isSubmitting,
@@ -667,7 +645,7 @@ private fun OrderCard(
                 }
             }
 
-            if (isSellerView && status == OrderStatus.PENDING) {
+            if (isSellerView && status == OrderStatus.PENDING && order.paymentStatus == "CONFIRMED") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -680,9 +658,7 @@ private fun OrderCard(
                         ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f)
-                    ) {
-                        Text("رفض")
-                    }
+                    ) { Text("رفض") }
                     Button(
                         onClick = onConfirmOrder,
                         enabled = !isSubmitting,
@@ -694,6 +670,22 @@ private fun OrderCard(
                         Text("تأكيد وحجز القطعة")
                     }
                 }
+            }
+            if (isSellerView && status == OrderStatus.PENDING && order.paymentStatus != "CONFIRMED") {
+                Text(
+                    "لن يظهر لك تأكيد الطلب إلا بعد مراجعة الإدارة وتأكيد وصول المبلغ.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+            }
+
+            if (isSellerView && status == OrderStatus.DELIVERED) {
+                Text(
+                    text = if (order.sellerPayoutStatus == "PAID") "تم تحويل مستحقاتك: ${formatEgp(order.sellerNetEgp)}" else "مستحقاتك قيد المراجعة والتحويل من الإدارة: ${formatEgp(order.sellerNetEgp)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
 
             if (isSellerView && status == OrderStatus.CONFIRMED) {

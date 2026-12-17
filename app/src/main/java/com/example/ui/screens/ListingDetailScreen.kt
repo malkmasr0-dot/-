@@ -86,6 +86,7 @@ import com.example.model.ASSIUT_DAIRUT_MEETING_SPOTS
 import com.example.model.BrokerProfile
 import com.example.model.Listing
 import com.example.model.ListingStatus
+import com.example.model.PlatformConfig
 import com.example.model.PromoCode
 import com.example.model.REPORT_REASONS
 import com.example.ui.components.GarmentArtwork
@@ -101,6 +102,7 @@ fun ListingDetailScreen(
     defaultBuyerName: String,
     defaultBuyerPhone: String,
     defaultGovernorate: String,
+    platformConfig: PlatformConfig,
     boostFeeEgp: Long = 35L,
     sellerAverageRating: Double? = null,
     sellerReviewsCount: Int = 0,
@@ -124,6 +126,8 @@ fun ListingDetailScreen(
         governorate: String,
         address: String,
         note: String?,
+        paymentMethod: String,
+        buyerPaymentReference: String,
         promoCode: PromoCode?,
         brokerProfile: BrokerProfile?
     ) -> Unit
@@ -135,6 +139,7 @@ fun ListingDetailScreen(
     val clipboardManager = LocalClipboardManager.current
     val isOwner = listing.sellerId == currentUserId
     val status = listing.statusEnum()
+    val isKuwaitiProduct = listing.categoryEnum() == com.example.model.ClothingCategory.KUWAITI_PRODUCTS
     var showCheckoutSheet by remember { mutableStateOf(false) }
     var showOfferDialog by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -320,6 +325,7 @@ fun ListingDetailScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                if (!isKuwaitiProduct) {
                 // Hero Garment Image
                 GarmentArtwork(
                     imageBase64 = listing.imageBase64,
@@ -330,9 +336,11 @@ fun ListingDetailScreen(
                         .height(310.dp)
                         .clip(RoundedCornerShape(22.dp))
                 )
+                }
 
                 // Title & Price
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (!isKuwaitiProduct) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -404,6 +412,7 @@ fun ListingDetailScreen(
                             }
                         }
                     }
+                    }
 
                     Text(
                         text = listing.title,
@@ -434,6 +443,7 @@ fun ListingDetailScreen(
                     }
                 }
 
+                if (!isKuwaitiProduct) {
                 // Key Specs Grid Card
                 Surface(
                     shape = RoundedCornerShape(18.dp),
@@ -462,7 +472,7 @@ fun ListingDetailScreen(
                             }
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        SpecRow(label = "طريقة الدفع", value = "الدفع عند الاستلام (كاش)")
+                        SpecRow(label = "طريقة الدفع", value = "دفع مسبق للمنصة عبر InstaPay أو فودافون كاش")
                     }
                 }
 
@@ -489,6 +499,9 @@ fun ListingDetailScreen(
                         )
                     }
                 }
+                }
+
+                if (!isKuwaitiProduct) {
 
                 // Protection Guarantee Card
                 Surface(
@@ -508,7 +521,7 @@ fun ListingDetailScreen(
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "حماية دولاب أسيوط وديروط: كود استلام آمن",
+                                text = "حماية دولاب أسيوط وديروط وملوي وديرمواس: كود استلام آمن",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 fontWeight = FontWeight.Bold
@@ -520,6 +533,7 @@ fun ListingDetailScreen(
                             )
                         }
                     }
+                }
                 }
 
                 // Seller Storefront Card (Clickable to browse all seller products)
@@ -688,12 +702,14 @@ fun ListingDetailScreen(
             defaultBuyerName = defaultBuyerName,
             defaultBuyerPhone = defaultBuyerPhone,
             defaultGovernorate = defaultGovernorate,
+            platformConfig = platformConfig,
+            isKuwaitiProduct = isKuwaitiProduct,
             isSubmitting = isSubmitting,
             onVerifyPromoCode = onVerifyPromoCode,
             onVerifyBrokerCode = onVerifyBrokerCode,
             onDismiss = { showCheckoutSheet = false },
-            onConfirmOrder = { name, phone, gov, address, note, promoCode, brokerProfile ->
-                onPlaceOrder(name, phone, gov, address, note, promoCode, brokerProfile)
+            onConfirmOrder = { name, phone, gov, address, note, paymentMethod, paymentReference, promoCode, brokerProfile ->
+                onPlaceOrder(name, phone, gov, address, note, paymentMethod, paymentReference, promoCode, brokerProfile)
                 showCheckoutSheet = false
             }
         )
@@ -809,7 +825,7 @@ fun ListingDetailScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "اختر سبب البلاغ لحماية مجتمع أسيوط وديروط:",
+                        text = "اختر سبب البلاغ لحماية مجتمع أسيوط وديروط وملوي وديرمواس:",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -888,6 +904,8 @@ private fun CheckoutBottomSheet(
     defaultBuyerName: String,
     defaultBuyerPhone: String,
     defaultGovernorate: String,
+    platformConfig: PlatformConfig,
+    isKuwaitiProduct: Boolean,
     isSubmitting: Boolean,
     onVerifyPromoCode: (rawCode: String, onResult: (PromoCode?, String?) -> Unit) -> Unit,
     onVerifyBrokerCode: (rawCode: String, onResult: (BrokerProfile?, String?) -> Unit) -> Unit,
@@ -898,6 +916,8 @@ private fun CheckoutBottomSheet(
         governorate: String,
         address: String,
         note: String?,
+        paymentMethod: String,
+        buyerPaymentReference: String,
         promoCode: PromoCode?,
         brokerProfile: BrokerProfile?
     ) -> Unit
@@ -912,6 +932,8 @@ private fun CheckoutBottomSheet(
     }
     var address by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
+    var paymentMethod by remember { mutableStateOf("INSTAPAY") }
+    var buyerPaymentReference by remember { mutableStateOf("") }
     var promoInput by remember { mutableStateOf("") }
     var appliedPromo by remember { mutableStateOf<PromoCode?>(null) }
     var promoMessage by remember { mutableStateOf<String?>(null) }
@@ -951,11 +973,11 @@ private fun CheckoutBottomSheet(
                 Spacer(Modifier.width(8.dp))
                 Column {
                     Text(
-                        text = "إتمام الطلب (الدفع عند الاستلام)",
+                        text = "إتمام الطلب والدفع المسبق للمنصة",
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        text = "التوصيل والاستلام متاحان داخل أسيوط وديروط فقط",
+                        text = "التوصيل والاستلام متاحان داخل أسيوط وديروط وملوي وديرمواس فقط",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -977,11 +999,13 @@ private fun CheckoutBottomSheet(
                             text = listing.title,
                             style = MaterialTheme.typography.titleSmall
                         )
-                        Text(
-                            text = "مقاس ${listing.size} • البائع: ${listing.sellerName}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        if (!isKuwaitiProduct) {
+                            Text(
+                                text = "مقاس ${listing.size} • البائع: ${listing.sellerName}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         if (discountEgp > 0L) {
@@ -1027,6 +1051,48 @@ private fun CheckoutBottomSheet(
                 }
             }
 
+            Text(
+                text = "الدفع يتم من خلال دولاب مصر فقط",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = paymentMethod == "INSTAPAY",
+                    onClick = { paymentMethod = "INSTAPAY" },
+                    label = { Text("InstaPay") }
+                )
+                FilterChip(
+                    selected = paymentMethod == "VODAFONE_CASH",
+                    onClick = { paymentMethod = "VODAFONE_CASH" },
+                    label = { Text("فودافون كاش") }
+                )
+            }
+            Text(
+                text = if (paymentMethod == "INSTAPAY") {
+                    if (platformConfig.instapayHandle.isBlank()) "بيانات InstaPay لم تُضف بعد. تواصل مع الإدارة قبل التحويل."
+                    else "حوّل إلى حساب المنصة: ${platformConfig.instapayHandle}"
+                } else {
+                    if (platformConfig.vodafoneCashNumber.isBlank()) "رقم فودافون كاش لم يُضف بعد. تواصل مع الإدارة قبل التحويل."
+                    else "حوّل إلى رقم المنصة: ${platformConfig.vodafoneCashNumber}"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "المبلغ المطلوب تحويله: ${formatEgp(finalPayableEgp)}. احتفظ بإثبات التحويل؛ لن يبدأ البائع التجهيز إلا بعد تأكيد الإدارة وصول المبلغ فعلياً.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedTextField(
+                value = buyerPaymentReference,
+                onValueChange = { buyerPaymentReference = it.take(80); validationError = null },
+                label = { Text("رقم مرجع التحويل من الإيصال (إلزامي)") },
+                supportingText = { Text("اكتب رقم العملية أو المرجع الظاهر في تطبيق الدفع") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("checkout_payment_reference_input")
+            )
+
             OutlinedTextField(
                 value = buyerName,
                 onValueChange = { buyerName = it; validationError = null },
@@ -1054,7 +1120,7 @@ private fun CheckoutBottomSheet(
                     value = governorate,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("منطقة الاستلام (أسيوط / ديروط)") },
+                    label = { Text("منطقة الاستلام (أسيوط / ديروط / ملوي / ديرمواس)") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = govExpanded) },
                     modifier = Modifier
                         .menuAnchor(MenuAnchorType.PrimaryNotEditable)
@@ -1078,7 +1144,7 @@ private fun CheckoutBottomSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "نقاط تلاقي آمنة مقترحة في أسيوط وديروط:",
+                    text = "نقاط تلاقي آمنة مقترحة في أسيوط وديروط وملوي وديرمواس:",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1107,7 +1173,7 @@ private fun CheckoutBottomSheet(
             OutlinedTextField(
                 value = address,
                 onValueChange = { address = it; validationError = null },
-                label = { Text("العنوان بالتفصيل أو نقطة التلاقي في أسيوط / ديروط") },
+                label = { Text("العنوان بالتفصيل أو نقطة التلاقي في أسيوط / ديروط / ملوي / ديرمواس") },
                 minLines = 2,
                 maxLines = 3,
                 modifier = Modifier
@@ -1272,6 +1338,11 @@ private fun CheckoutBottomSheet(
                     val cleanAddr = address.trim()
                     when {
                         cleanName.isEmpty() -> validationError = "يرجى إدخال اسمك"
+                        paymentMethod == "INSTAPAY" && platformConfig.instapayHandle.isBlank() ->
+                            validationError = "بيانات InstaPay للمنصة غير مضبوطة بعد"
+                        paymentMethod == "VODAFONE_CASH" && platformConfig.vodafoneCashNumber.isBlank() ->
+                            validationError = "رقم فودافون كاش للمنصة غير مضبوط بعد"
+                        buyerPaymentReference.trim().length !in 3..80 -> validationError = "أدخل رقم مرجع التحويل من الإيصال"
                         cleanPhone.length !in 8..20 -> validationError = "يرجى إدخال رقم موبايل صحيح (٨ أرقام على الأقل)"
                         cleanAddr.length !in 5..250 -> validationError = "يرجى كتابة العنوان بالتفصيل (٥ أحرف على الأقل)"
                         else -> onConfirmOrder(
@@ -1280,6 +1351,8 @@ private fun CheckoutBottomSheet(
                             governorate,
                             cleanAddr,
                             note.trim().takeIf { it.isNotEmpty() },
+                            paymentMethod,
+                            buyerPaymentReference.trim(),
                             appliedPromo,
                             appliedBroker
                         )

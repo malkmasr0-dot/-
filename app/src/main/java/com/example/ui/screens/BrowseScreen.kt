@@ -59,6 +59,7 @@ import com.example.model.ASSIUT_DAIRUT_LOCATIONS
 import com.example.model.ASSIUT_DAIRUT_ZONES
 import com.example.model.BAG_SIZES
 import com.example.model.ClothingCategory
+import com.example.model.DEMO_CATALOG_ITEMS
 import com.example.model.ItemCondition
 import com.example.model.Listing
 import com.example.model.SHOE_SIZES
@@ -68,6 +69,7 @@ import com.example.ui.DepartmentFilter
 import com.example.ui.components.ActiveMerchantsStrip
 import com.example.ui.components.CategoryShowcaseCard
 import com.example.ui.components.EmptyMarketplaceState
+import com.example.ui.components.DemoCatalogGridCard
 import com.example.ui.components.ErrorBannerCard
 import com.example.ui.components.ListingGridCard
 import com.example.ui.components.MerchantInviteBanner
@@ -115,6 +117,7 @@ fun BrowseScreen(
 
     val quickSizes = remember(filters.selectedDepartment, filters.selectedCategory) {
         when {
+            filters.selectedCategory?.isFoodCategory == true || filters.selectedDepartment == DepartmentFilter.FOOD -> emptyList()
             filters.selectedCategory?.isShoeCategory == true || filters.selectedDepartment == DepartmentFilter.SHOES ->
                 SHOE_SIZES
             filters.selectedCategory?.isShoeCategory == false || filters.selectedDepartment == DepartmentFilter.BAGS ->
@@ -131,7 +134,10 @@ fun BrowseScreen(
         when (filters.selectedDepartment) {
             DepartmentFilter.ALL -> ClothingCategory.entries
             DepartmentFilter.SHOES -> ClothingCategory.entries.filter { it.isShoeCategory }
-            DepartmentFilter.BAGS -> ClothingCategory.entries.filter { !it.isShoeCategory }
+            DepartmentFilter.BAGS -> ClothingCategory.entries.filter { it.isBagCategory }
+            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> ClothingCategory.entries.filter { it in setOf(ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING, ClothingCategory.ACCESSORIES, ClothingCategory.WATCHES) }
+            DepartmentFilter.KIDS -> ClothingCategory.entries.filter { it == ClothingCategory.KIDS_CLOTHING || it == ClothingCategory.KIDS_TOYS }
+            DepartmentFilter.FOOD -> ClothingCategory.entries.filter { it.isFoodCategory }
         }
     }
 
@@ -154,7 +160,7 @@ fun BrowseScreen(
                     OutlinedTextField(
                         value = filters.searchQuery,
                         onValueChange = onSearchChange,
-                        placeholder = { Text("ابحث في أسيوط وديروط: كوتشي، شنطة، Nike، الوليدية، ديروط...") },
+                        placeholder = { Text("ابحث في أسيوط وديروط وملوي وديرمواس: كوتشي، شنطة، Nike، الوليدية، ديروط...") },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Filled.Search,
@@ -287,7 +293,7 @@ fun BrowseScreen(
                                 )
                                 Column {
                                     Text(
-                                        text = "متجر البائع: ${filters.selectedSellerName ?: "بائع أسيوط وديروط"}",
+                                        text = "متجر البائع: ${filters.selectedSellerName ?: "بائع أسيوط وديروط وملوي وديرمواس"}",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -477,14 +483,14 @@ fun BrowseScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                 },
-                                label = { Text(filters.selectedGovernorate ?: "أسيوط وديروط") }
+                                label = { Text(filters.selectedGovernorate ?: "أسيوط وديروط وملوي وديرمواس") }
                             )
                             DropdownMenu(
                                 expanded = showGovMenu,
                                 onDismissRequest = { showGovMenu = false }
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("كل أسيوط وديروط") },
+                                    text = { Text("كل مناطق أسيوط والمنيا وملوي وديرمواس") },
                                     onClick = {
                                         onGovernorateSelect(null)
                                         showGovMenu = false
@@ -592,7 +598,9 @@ fun BrowseScreen(
                         }
                     }
 
-                    LazyRow(
+                    if (filters.selectedDepartment != DepartmentFilter.FOOD &&
+                        filters.selectedCategory?.isFoodCategory != true
+                    ) LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
@@ -657,8 +665,8 @@ fun BrowseScreen(
                                 )
                             } else {
                                 EmptyMarketplaceState(
-                                    title = "سوق أسيوط وديروط بانتظار أول قطعة!",
-                                    subtitle = "كن أول من ينزل شوزات أو شنط مستعملة للبيع لأهالي أسيوط وديروط",
+                                    title = "سوق أسيوط وديروط وملوي وديرمواس بانتظار أول قطعة!",
+                                    subtitle = "كن أول من ينزل شوزات أو شنط مستعملة للبيع لأهالي أسيوط وديروط وملوي وديرمواس",
                                     actionLabel = "نزّل حاجتك المستعملة الآن",
                                     onActionClick = onSellClick
                                 )
@@ -672,6 +680,27 @@ fun BrowseScreen(
                                 onCardClick = { onListingClick(listing) },
                                 onToggleFavorite = { onToggleFavorite(listing) }
                             )
+                        }
+                    }
+
+                    // Preview catalog is deliberately separate from real seller inventory.
+                    if (!hasActiveFilters) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = "شوف أمثلة لشكل المنتجات",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "نماذج تجريبية لتوضيح شكل السوق — ليست إعلانات حقيقية ولا يمكن طلبها",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        items(DEMO_CATALOG_ITEMS, key = { it.id }) { demoItem ->
+                            DemoCatalogGridCard(item = demoItem)
                         }
                     }
                 }

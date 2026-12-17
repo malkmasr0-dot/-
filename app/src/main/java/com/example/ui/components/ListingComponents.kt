@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.model.ClothingCategory
+import com.example.model.DemoCatalogItem
 import com.example.model.Listing
 import com.example.model.ListingStatus
 import com.example.util.formatEgp
@@ -95,6 +96,11 @@ fun categoryIcon(category: ClothingCategory): ImageVector = when (category) {
     ClothingCategory.HANDBAGS -> Icons.Filled.ShoppingBag
     ClothingCategory.BACKPACKS -> Icons.Filled.Backpack
     ClothingCategory.CROSSBODY -> Icons.Filled.WorkOutline
+    ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING -> Icons.Filled.LocalMall
+    ClothingCategory.ACCESSORIES -> Icons.Filled.WorkOutline
+    ClothingCategory.WATCHES -> Icons.Filled.VerifiedUser
+    ClothingCategory.KIDS_CLOTHING, ClothingCategory.KIDS_TOYS -> Icons.Filled.Add
+    ClothingCategory.KUWAITI_PRODUCTS -> Icons.Filled.LocalShipping
 }
 
 fun categoryTintColors(category: ClothingCategory): List<Color> = when (category) {
@@ -104,6 +110,11 @@ fun categoryTintColors(category: ClothingCategory): List<Color> = when (category
     ClothingCategory.HANDBAGS -> listOf(Color(0xFFF6EFE6), Color(0xFFE7D7C2))
     ClothingCategory.BACKPACKS -> listOf(Color(0xFFE8EEF5), Color(0xFFCCD9E8))
     ClothingCategory.CROSSBODY -> listOf(Color(0xFFF8F0DF), Color(0xFFECD8AE))
+    ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING -> listOf(Color(0xFFF1EAF2), Color(0xFFDED0E2))
+    ClothingCategory.ACCESSORIES -> listOf(Color(0xFFEAF0F5), Color(0xFFD3E0EA))
+    ClothingCategory.WATCHES -> listOf(Color(0xFFF4F0E5), Color(0xFFE4D9B9))
+    ClothingCategory.KIDS_CLOTHING, ClothingCategory.KIDS_TOYS -> listOf(Color(0xFFFFF1E6), Color(0xFFFFDCC5))
+    ClothingCategory.KUWAITI_PRODUCTS -> listOf(Color(0xFFE8F2E8), Color(0xFFCFE4CF))
 }
 
 @Composable
@@ -146,6 +157,85 @@ fun GarmentArtwork(
 }
 
 @Composable
+fun DemoCatalogGridCard(
+    item: DemoCatalogItem,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column {
+            Box {
+                GarmentArtwork(
+                    imageBase64 = null,
+                    category = item.category,
+                    contentDescription = item.title,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1.12f)
+                )
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(7.dp),
+                    color = Color(0xFF5D6470),
+                    shape = RoundedCornerShape(5.dp)
+                ) {
+                    Text(
+                        text = "نموذج عرض",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.padding(9.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${item.brand} • مقاس ${item.size}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "${item.priceEgp} ج.م",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "${item.originalPriceEgp} ج.م",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            textDecoration = TextDecoration.LineThrough
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    text = "للعرض التجريبي فقط — غير متاح للطلب",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun PlatformHeroShowcase(
     availableCount: Int,
     onShopShoesClick: () -> Unit,
@@ -165,7 +255,7 @@ fun PlatformHeroShowcase(
         ) {
             AsyncImage(
                 model = R.drawable.img_shoes_bags_hero_1797142798051,
-                contentDescription = "منصة دولاب أسيوط وديروط للشوزات والشنط المستعملة",
+                contentDescription = "منصة دولاب أسيوط وديروط وملوي وديرمواس للشوزات والشنط المستعملة",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -195,9 +285,9 @@ fun PlatformHeroShowcase(
                     ) {
                         Text(
                             text = if (availableCount > 0) {
-                                "أسيوط وديروط فقط • $availableCount قطعة مستعملة متاحة"
+                                "أسيوط وديروط وملوي وديرمواس • $availableCount قطعة مستعملة متاحة"
                             } else {
-                                "دولاب أسيوط وديروط • لأهالي أسيوط وديروط فقط"
+                                "دولاب أسيوط وديروط وملوي وديرمواس • لأهالي أسيوط وديروط وملوي وديرمواس"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White,
@@ -206,13 +296,13 @@ fun PlatformHeroShowcase(
                         )
                     }
                     Text(
-                        text = "أهلاً بكم يا أهالي أسيوط وديروط",
+                        text = "أهلاً بكم يا أهالي أسيوط وديروط وملوي وديرمواس",
                         style = MaterialTheme.typography.headlineMedium,
                         color = Color.White,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "بيع وشراء الشوزات والشنط المستعملة داخل أسيوط وديروط فقط مع كود حماية عند الاستلام",
+                        text = "بيع وشراء الشوزات والشنط المستعملة داخل أسيوط وديروط وملوي وديرمواس مع كود حماية عند الاستلام",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.92f),
                         maxLines = 2
@@ -432,13 +522,13 @@ fun MerchantInviteBanner(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "نزّل حاجاتك المستعملة في أسيوط وديروط",
+                    text = "نزّل حاجاتك المستعملة في أسيوط وديروط وملوي وديرمواس",
                     style = MaterialTheme.typography.titleSmall,
                     color = Color.White,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "اعرض شوزاتك وشنطك المستعملة مجاناً لأهالي أسيوط وديروط وابدأ البيع والتسويق فوراً",
+                    text = "اعرض شوزاتك وشنطك المستعملة مجاناً لأهالي أسيوط وديروط وملوي وديرمواس وابدأ البيع والتسويق فوراً",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.8f),
                     maxLines = 2
@@ -480,7 +570,7 @@ fun ActiveMerchantsStrip(
             .map { (sellerId, items) ->
                 Triple(
                     sellerId,
-                    items.first().sellerName.ifBlank { "متجر أسيوط وديروط" },
+                    items.first().sellerName.ifBlank { "متجر أسيوط وديروط وملوي وديرمواس" },
                     items.size to items.first().governorate
                 )
             }
@@ -591,7 +681,7 @@ fun PlatformTrustStrip(modifier: Modifier = Modifier) {
         )
         TrustPillarCard(
             icon = Icons.Filled.LocalShipping,
-            title = "أسيوط وديروط",
+            title = "أسيوط وديروط وملوي وديرمواس",
             subtitle = "تسليم محلي ودفع كاش",
             modifier = Modifier.weight(1f)
         )
@@ -982,7 +1072,7 @@ fun PlatformFooter(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "دولاب أسيوط وديروط",
+                    text = "دولاب أسيوط وديروط وملوي وديرمواس",
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
                     fontWeight = FontWeight.Bold
@@ -992,7 +1082,7 @@ fun PlatformFooter(
                     color = Color(0xFF222227)
                 ) {
                     Text(
-                        text = "أسيوط وديروط فقط",
+                        text = "أسيوط وديروط وملوي وديرمواس",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFFFFDFB5),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -1000,7 +1090,7 @@ fun PlatformFooter(
                 }
             }
             Text(
-                text = "منصة محلية مخصصة لأهالي أسيوط وديروط فقط لبيع وشراء الشوزات والشنط المستعملة بحماية كود الاستلام السري.",
+                text = "منصة محلية مخصصة لأهالي أسيوط وديروط وملوي وديرمواس لبيع وشراء الشوزات والشنط المستعملة بحماية كود الاستلام السري.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.78f)
             )

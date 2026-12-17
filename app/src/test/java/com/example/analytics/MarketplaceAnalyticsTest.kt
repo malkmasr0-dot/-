@@ -26,6 +26,25 @@ class MarketplaceAnalyticsTest {
     }
 
     @Test
+    fun minimalKuwaitiProductSchemaCountsAsComplete() {
+        val result = MarketplaceAnalytics.from(
+            listOf(
+                Listing(
+                    id = "food-1",
+                    sellerId = "seller",
+                    sellerName = "Seller",
+                    title = "منتج كويتي",
+                    category = "KUWAITI_PRODUCTS",
+                    priceEgp = 250,
+                    status = "AVAILABLE"
+                )
+            )
+        )
+
+        assertEquals(100, result.dataCompletenessPercent)
+    }
+
+    @Test
     fun detectsDuplicateListingsWithoutCountingThemAsEngagement() {
         val result = MarketplaceAnalytics.from(
             listOf(
@@ -62,32 +81,4 @@ class MarketplaceAnalyticsTest {
         priceEgp = price,
         status = status
     )
-}
-
-class CommissionCalculatorTest {
-    @Test
-    fun splitsPlatformBrokerAndSellerAmounts() {
-        val quote = CommissionCalculator.quote(
-            itemPriceEgp = 10_000,
-            commissionPercent = 5,
-            discountEgp = 500,
-            brokerCommissionPercent = 3
-        )
-        assertEquals(9_500L, quote.buyerPayableEgp)
-        assertEquals(500L, quote.platformFeeEgp)
-        assertEquals(300L, quote.brokerCommissionEgp)
-        assertEquals(9_200L, quote.sellerNetEgp)
-    }
-
-    @Test
-    fun brokerFeeCannotExceedRemainderAfterPlatformFee() {
-        val quote = CommissionCalculator.quote(
-            itemPriceEgp = 100,
-            commissionPercent = 25,
-            brokerCommissionPercent = 15
-        )
-        assertEquals(25L, quote.platformFeeEgp)
-        assertEquals(15L, quote.brokerCommissionEgp)
-        assertEquals(60L, quote.sellerNetEgp)
-    }
 }

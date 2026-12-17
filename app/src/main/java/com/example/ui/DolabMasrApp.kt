@@ -163,7 +163,7 @@ private fun AuthenticatedPlatformShell(
                 MarketplaceViewModel(
                     repository = MarketplaceRepository(db),
                     currentUserId = currentUser.uid,
-                    currentUserDisplayName = currentUser.displayName ?: "عضو أسيوط وديروط",
+                    currentUserDisplayName = currentUser.displayName ?: "عضو دولاب مصر وملوي وديرمواس",
                     isAdminUser = isAdminUser
                 )
             }
@@ -190,6 +190,7 @@ private fun AuthenticatedPlatformShell(
     val myBrokerProfileState by viewModel.myBrokerProfileState.collectAsStateWithLifecycle()
     val myBrokerOrdersState by viewModel.myBrokerOrdersState.collectAsStateWithLifecycle()
     val adminBrokersState by viewModel.adminBrokersState.collectAsStateWithLifecycle()
+    val adminOrderDisputesState by viewModel.adminOrderDisputesState.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val isSubmitting by viewModel.isSubmitting.collectAsStateWithLifecycle()
 
@@ -248,6 +249,7 @@ private fun AuthenticatedPlatformShell(
                 reportsState = adminReportsState,
                 promoCodesState = adminPromoCodesState,
                 brokersState = adminBrokersState,
+                orderDisputesState = adminOrderDisputesState,
                 isSubmitting = isSubmitting,
                 onBack = { showAdminDashboard = false },
                 onUpdateConfig = viewModel::updatePlatformConfig,
@@ -256,7 +258,11 @@ private fun AuthenticatedPlatformShell(
                 onDeletePromoCode = viewModel::deletePromoCode,
                 onToggleBrokerActive = viewModel::toggleBrokerActive,
                 onRemoveListing = viewModel::adminRemoveListing,
-                onResolveReport = viewModel::resolveReport
+                onResolveReport = viewModel::resolveReport,
+                onResolveOrderDispute = viewModel::updateOrderDisputeStatus,
+                onConfirmOrderPayment = viewModel::confirmOrderPayment,
+                onMarkSellerPayout = viewModel::markSellerPayout,
+                onRefundOrder = viewModel::refundOrder
             )
             return
         }
@@ -307,6 +313,7 @@ private fun AuthenticatedPlatformShell(
                 defaultBuyerName = viewModel.effectiveUserName(),
                 defaultBuyerPhone = viewModel.effectivePhone(),
                 defaultGovernorate = viewModel.effectiveGovernorate(),
+                platformConfig = platformConfig,
                 boostFeeEgp = platformConfig.boostFeeEgp,
                 sellerAverageRating = sellerAvgRating,
                 sellerReviewsCount = sellerReviews.size,
@@ -339,7 +346,7 @@ private fun AuthenticatedPlatformShell(
                 onSubmitOffer = { offeredPrice, offerNote ->
                     viewModel.submitPriceOffer(activeDetailListing, offeredPrice, offerNote)
                 },
-                onPlaceOrder = { name, phone, gov, address, note, promoCode, brokerProfile ->
+                onPlaceOrder = { name, phone, gov, address, note, paymentMethod, paymentReference, promoCode, brokerProfile ->
                     viewModel.placeOrder(
                         listing = activeDetailListing,
                         buyerName = name,
@@ -347,6 +354,8 @@ private fun AuthenticatedPlatformShell(
                         governorate = gov,
                         address = address,
                         note = note,
+                        paymentMethod = paymentMethod,
+                        buyerPaymentReference = paymentReference,
                         promoCode = promoCode,
                         brokerProfile = brokerProfile,
                         onSuccess = {
@@ -475,7 +484,8 @@ private fun AuthenticatedPlatformShell(
                     mySales = (salesState as? UiState.Success)?.data.orEmpty(),
                     myPurchases = (purchasesState as? UiState.Success)?.data.orEmpty(),
                     onListingClick = { selectedListing = it },
-                    onSellClick = { currentSection = PlatformSection.SELL }
+                    onSellClick = { currentSection = PlatformSection.SELL },
+                    onSubmitOrderDispute = viewModel::submitOrderDispute
                 )
 
                 PlatformSection.BROKER -> BrokerScreen(
@@ -558,8 +568,8 @@ private fun PlatformWebHeader(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF111111))
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .background(MaterialTheme.colorScheme.primary)
+                    .padding(horizontal = 14.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Row(
@@ -573,7 +583,7 @@ private fun PlatformWebHeader(
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = "حصرياً لأهالي أسيوط وديروط فقط • سوق الشوزات والشنط بكود حماية ٦ أرقام",
+                        text = "دولاب مصر • سوق أسيوط وديروط وملوي وديرمواس الآمن",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White
                     )
@@ -589,7 +599,7 @@ private fun PlatformWebHeader(
                     modifier = Modifier
                         .widthIn(max = 1120.dp)
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -602,9 +612,9 @@ private fun PlatformWebHeader(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0xFF111111)),
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.primary),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -623,7 +633,7 @@ private fun PlatformWebHeader(
                                 color = Color(0xFF111111)
                             )
                             Text(
-                                text = "الاستخدام لأهالي أسيوط وديروط فقط",
+                                text = "الاستخدام لأهالي أسيوط وديروط وملوي وديرمواس فقط",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -697,8 +707,8 @@ private fun PlatformWebHeader(
                         .widthIn(max = 1120.dp)
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     PlatformSection.entries.forEach { section ->
@@ -706,12 +716,14 @@ private fun PlatformWebHeader(
                         Column(
                             modifier = Modifier
                                 .clickable { onSelectSection(section) }
-                                .padding(top = 10.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                                .padding(horizontal = 9.dp, vertical = 7.dp)
                                 .testTag(section.testTag),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                                modifier = Modifier.padding(horizontal = 2.dp, vertical = 0.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
@@ -720,7 +732,7 @@ private fun PlatformWebHeader(
                                         Icon(
                                             imageVector = section.icon,
                                             contentDescription = null,
-                                            tint = if (selected) Color(0xFF111111) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            tint = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(16.dp)
                                         )
                                     }
@@ -735,16 +747,16 @@ private fun PlatformWebHeader(
                                 Text(
                                     text = section.label,
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = if (selected) Color(0xFF111111) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                 )
                             }
                             Spacer(Modifier.height(7.dp))
                             Box(
                                 modifier = Modifier
-                                    .width(if (selected) 52.dp else 0.dp)
-                                    .height(2.5.dp)
-                                    .background(if (selected) Color(0xFF111111) else Color.Transparent)
+                                    .width(if (selected) 0.dp else 0.dp)
+                                    .height(0.dp)
+                                    .background(Color.Transparent)
                             )
                         }
                     }
