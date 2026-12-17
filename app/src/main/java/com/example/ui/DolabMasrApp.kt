@@ -108,7 +108,11 @@ private enum class PlatformSection(
 }
 
 @Composable
-fun DolabMasrApp(auth: FirebaseAuth = Firebase.auth) {
+fun DolabMasrApp(
+    auth: FirebaseAuth = Firebase.auth,
+    themeId: String = "rose",
+    onThemeChange: (String) -> Unit = {}
+) {
     var currentUser by remember { mutableStateOf(auth.currentUser) }
     var pendingLandingCategory by remember { mutableStateOf<ClothingCategory?>(null) }
 
@@ -132,7 +136,9 @@ fun DolabMasrApp(auth: FirebaseAuth = Firebase.auth) {
         key(user.uid) {
             AuthenticatedPlatformShell(
                 currentUser = user,
-                initialCategory = pendingLandingCategory
+                initialCategory = pendingLandingCategory,
+                themeId = themeId,
+                onThemeChange = onThemeChange
             )
         }
     }
@@ -141,7 +147,9 @@ fun DolabMasrApp(auth: FirebaseAuth = Firebase.auth) {
 @Composable
 private fun AuthenticatedPlatformShell(
     currentUser: FirebaseUser,
-    initialCategory: ClothingCategory? = null
+    initialCategory: ClothingCategory? = null,
+    themeId: String = "rose",
+    onThemeChange: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -528,6 +536,8 @@ private fun AuthenticatedPlatformShell(
             myPurchasesCount = myPurchasesCount,
             isAdminUser = isAdminUser,
             isSubmitting = isSubmitting,
+            themeId = themeId,
+            onThemeChange = onThemeChange,
             onDismiss = { showProfileSheet = false },
             onOpenAdminDashboard = {
                 showProfileSheet = false
