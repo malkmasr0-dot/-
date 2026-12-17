@@ -259,7 +259,10 @@ private fun AuthenticatedPlatformShell(
                 onToggleBrokerActive = viewModel::toggleBrokerActive,
                 onRemoveListing = viewModel::adminRemoveListing,
                 onResolveReport = viewModel::resolveReport,
-                onResolveOrderDispute = viewModel::updateOrderDisputeStatus
+                onResolveOrderDispute = viewModel::updateOrderDisputeStatus,
+                onConfirmOrderPayment = viewModel::confirmOrderPayment,
+                onMarkSellerPayout = viewModel::markSellerPayout,
+                onRefundOrder = viewModel::refundOrder
             )
             return
         }
@@ -342,7 +345,7 @@ private fun AuthenticatedPlatformShell(
                 onSubmitOffer = { offeredPrice, offerNote ->
                     viewModel.submitPriceOffer(activeDetailListing, offeredPrice, offerNote)
                 },
-                onPlaceOrder = { name, phone, gov, address, note, promoCode, brokerProfile ->
+                onPlaceOrder = { name, phone, gov, address, note, paymentMethod, promoCode, brokerProfile ->
                     viewModel.placeOrder(
                         listing = activeDetailListing,
                         buyerName = name,
@@ -350,6 +353,7 @@ private fun AuthenticatedPlatformShell(
                         governorate = gov,
                         address = address,
                         note = note,
+                        paymentMethod = paymentMethod,
                         promoCode = promoCode,
                         brokerProfile = brokerProfile,
                         onSuccess = {
