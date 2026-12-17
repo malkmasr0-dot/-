@@ -302,7 +302,7 @@ service cloud.firestore {
                            ? incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'category', 'priceEgp', 'imageBase64', 'status', 'createdAt', 'updatedAt'])
                            : (
                                ((incoming().featuredTier == 'STANDARD' && incoming().boostFeePaidEgp == 0) ||
-                                (incoming().featuredTier == 'FEATURED' && incoming().boostFeePaidEgp >= 10)) &&
+                                (isAdmin() && incoming().featuredTier == 'FEATURED' && incoming().boostFeePaidEgp >= 10)) &&
                                incoming().keys().hasAll(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'governorate', 'priceEgp', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt']) &&
                                incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt'])
                              )
@@ -335,11 +335,6 @@ service cloud.firestore {
                                  incoming().featuredTier == existing().featuredTier &&
                                  incoming().boostFeePaidEgp == existing().boostFeePaidEgp &&
                                  incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'updatedAt'])) ||
-                                // Action: Upgrade listing to FEATURED
-                                (existing().featuredTier == 'STANDARD' &&
-                                 incoming().featuredTier == 'FEATURED' &&
-                                 incoming().boostFeePaidEgp >= 10 &&
-                                 incoming().diff(existing()).affectedKeys().hasOnly(['featuredTier', 'boostFeePaidEgp', 'updatedAt'])) ||
                                 // Action: Transition listing status
                                 (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reservedOrderId', 'updatedAt']) && validListingStatusTransition(listingId))
                               ))
