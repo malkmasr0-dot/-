@@ -124,6 +124,7 @@ fun ListingDetailScreen(
         governorate: String,
         address: String,
         note: String?,
+        paymentMethod: String,
         promoCode: PromoCode?,
         brokerProfile: BrokerProfile?
     ) -> Unit
@@ -703,8 +704,8 @@ fun ListingDetailScreen(
             onVerifyPromoCode = onVerifyPromoCode,
             onVerifyBrokerCode = onVerifyBrokerCode,
             onDismiss = { showCheckoutSheet = false },
-            onConfirmOrder = { name, phone, gov, address, note, promoCode, brokerProfile ->
-                onPlaceOrder(name, phone, gov, address, note, promoCode, brokerProfile)
+            onConfirmOrder = { name, phone, gov, address, note, paymentMethod, promoCode, brokerProfile ->
+                onPlaceOrder(name, phone, gov, address, note, paymentMethod, promoCode, brokerProfile)
                 showCheckoutSheet = false
             }
         )
@@ -910,6 +911,7 @@ private fun CheckoutBottomSheet(
         governorate: String,
         address: String,
         note: String?,
+        paymentMethod: String,
         promoCode: PromoCode?,
         brokerProfile: BrokerProfile?
     ) -> Unit
@@ -924,6 +926,7 @@ private fun CheckoutBottomSheet(
     }
     var address by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
+    var paymentMethod by remember { mutableStateOf("INSTAPAY") }
     var promoInput by remember { mutableStateOf("") }
     var appliedPromo by remember { mutableStateOf<PromoCode?>(null) }
     var promoMessage by remember { mutableStateOf<String?>(null) }
@@ -1040,6 +1043,29 @@ private fun CheckoutBottomSheet(
                     )
                 }
             }
+
+            Text(
+                text = "الدفع يتم من خلال دولاب مصر فقط",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = paymentMethod == "INSTAPAY",
+                    onClick = { paymentMethod = "INSTAPAY" },
+                    label = { Text("InstaPay") }
+                )
+                FilterChip(
+                    selected = paymentMethod == "VODAFONE_CASH",
+                    onClick = { paymentMethod = "VODAFONE_CASH" },
+                    label = { Text("فودافون كاش") }
+                )
+            }
+            Text(
+                text = "حوّل قيمة الطلب إلى حساب المنصة الرسمي، واحتفظ بإثبات التحويل. لن يبدأ البائع التجهيز إلا بعد تأكيد الإدارة وصول المبلغ.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             OutlinedTextField(
                 value = buyerName,
@@ -1294,6 +1320,7 @@ private fun CheckoutBottomSheet(
                             governorate,
                             cleanAddr,
                             note.trim().takeIf { it.isNotEmpty() },
+                            paymentMethod,
                             appliedPromo,
                             appliedBroker
                         )
