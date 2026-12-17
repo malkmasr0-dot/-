@@ -50,10 +50,10 @@ jobs:
         run: ./gradlew --no-daemon testDebugUnitTest
       - name: Restore stable Android signing key
         env:
-          MOSTA3MLAK_ANDROID_SIGNING_KEY_BASE64: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_KEY_BASE64 }}
-          MOSTA3MLAK_ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_STORE_PASSWORD }}
-          MOSTA3MLAK_ANDROID_SIGNING_KEY_ALIAS: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_KEY_ALIAS }}
-          MOSTA3MLAK_ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_KEY_PASSWORD }}
+          MOSTA3MLAK_ANDROID_SIGNING_KEY_BASE64: ${{ secrets.ANDROID_SIGNING_KEY_BASE64 }}
+          MOSTA3MLAK_ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
+          MOSTA3MLAK_ANDROID_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
+          MOSTA3MLAK_ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           for name in MOSTA3MLAK_ANDROID_SIGNING_KEY_BASE64 MOSTA3MLAK_ANDROID_SIGNING_STORE_PASSWORD MOSTA3MLAK_ANDROID_SIGNING_KEY_ALIAS MOSTA3MLAK_ANDROID_SIGNING_KEY_PASSWORD; do
@@ -68,9 +68,9 @@ jobs:
       - name: Build signed debug APK
         env:
           ANDROID_KEYSTORE_PATH: release.keystore
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_STORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleDebug
       - name: Upload signed debug APK
         if: success()
@@ -83,9 +83,9 @@ jobs:
       - name: Build signed release APK
         env:
           ANDROID_KEYSTORE_PATH: release.keystore
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_STORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease
       - name: Verify release APK signature and Firebase SHA-1
         shell: bash
