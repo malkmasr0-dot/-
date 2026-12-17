@@ -163,7 +163,7 @@ private fun AuthenticatedPlatformShell(
                 MarketplaceViewModel(
                     repository = MarketplaceRepository(db),
                     currentUserId = currentUser.uid,
-                    currentUserDisplayName = currentUser.displayName ?: "عضو أسيوط وديروط",
+                    currentUserDisplayName = currentUser.displayName ?: "عضو مستعملك",
                     isAdminUser = isAdminUser
                 )
             }
@@ -515,7 +515,7 @@ private fun AuthenticatedPlatformShell(
         ProfileBottomSheet(
             userEmail = currentUser.email,
             currentName = profile?.displayName ?: viewModel.effectiveUserName(),
-            currentGovernorate = profile?.governorate ?: "أسيوط - المدينة",
+            currentGovernorate = profile?.governorate ?: "ملوي - المدينة",
             currentPhone = profile?.phone ?: "",
             myListingsCount = myListingsCount,
             myPurchasesCount = myPurchasesCount,
@@ -577,7 +577,7 @@ private fun PlatformWebHeader(
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = "حصرياً لأهالي أسيوط وديروط فقط • سوق الشوزات والشنط بكود حماية ٦ أرقام",
+                        text = "سوق مستعملك في ملوي وديروط وأسيوط وديرمواس • بيع وشراء بسهولة",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White
                     )
@@ -627,7 +627,7 @@ private fun PlatformWebHeader(
                                 color = Color(0xFF111111)
                             )
                             Text(
-                                text = "الاستخدام لأهالي أسيوط وديروط فقط",
+                                text = "متاح لأهالي ملوي وديروط وأسيوط وديرمواس",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
