@@ -66,13 +66,14 @@ service cloud.firestore {
 
     function isValidListing(data) {
       return data.category == 'KUWAITI_PRODUCTS'
-        ? data.keys().hasOnly(['sellerId', 'sellerName', 'title', 'category', 'priceEgp', 'status', 'reservedOrderId', 'createdAt', 'updatedAt']) &&
+        ? data.keys().hasOnly(['sellerId', 'sellerName', 'title', 'category', 'priceEgp', 'imageBase64', 'status', 'reservedOrderId', 'createdAt', 'updatedAt']) &&
           data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
           data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
           data.title is string && data.title.size() >= 3 && data.title.size() <= 100 &&
           data.priceEgp is int && data.priceEgp >= 10 && data.priceEgp <= 500000 &&
           data.status in ['AVAILABLE', 'RESERVED', 'SOLD'] &&
-          (!('reservedOrderId' in data) || isValidId(data.reservedOrderId))
+          (!('reservedOrderId' in data) || isValidId(data.reservedOrderId)) &&
+          (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 200000))
         : data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
           data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
           data.title is string && data.title.size() >= 3 && data.title.size() <= 100 &&
@@ -298,7 +299,7 @@ service cloud.firestore {
                        incoming().status == 'AVAILABLE' &&
                        (
                          incoming().category == 'KUWAITI_PRODUCTS'
-                           ? incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'category', 'priceEgp', 'status', 'createdAt', 'updatedAt'])
+                           ? incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'category', 'priceEgp', 'imageBase64', 'status', 'createdAt', 'updatedAt'])
                            : (
                                ((incoming().featuredTier == 'STANDARD' && incoming().boostFeePaidEgp == 0) ||
                                 (incoming().featuredTier == 'FEATURED' && incoming().boostFeePaidEgp >= 10)) &&
@@ -324,7 +325,7 @@ service cloud.firestore {
                              (existing().category == 'KUWAITI_PRODUCTS' &&
                               incoming().category == 'KUWAITI_PRODUCTS' &&
                               (
-                                incoming().diff(existing()).affectedKeys().hasOnly(['title', 'priceEgp', 'updatedAt']) ||
+                                incoming().diff(existing()).affectedKeys().hasOnly(['title', 'priceEgp', 'imageBase64', 'updatedAt']) ||
                                 incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reservedOrderId', 'updatedAt']) && validListingStatusTransition(listingId)
                               )) ||
                              (existing().category != 'KUWAITI_PRODUCTS' &&
