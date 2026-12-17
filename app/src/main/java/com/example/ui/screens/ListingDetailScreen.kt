@@ -442,7 +442,7 @@ fun ListingDetailScreen(
                 if (!isKuwaitiProduct) {
                 // Key Specs Grid Card
                 Surface(
-                    .shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     tonalElevation = 1.dp,
                     modifier = Modifier.fillMaxWidth()
