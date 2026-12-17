@@ -120,8 +120,8 @@ fun BrowseScreen(
             filters.selectedCategory?.isFoodCategory == true || filters.selectedDepartment == DepartmentFilter.FOOD -> emptyList()
             filters.selectedCategory?.isShoeCategory == true || filters.selectedDepartment == DepartmentFilter.SHOES ->
                 SHOE_SIZES
-            filters.selectedCategory?.isShoeCategory == false || filters.selectedDepartment == DepartmentFilter.BAGS ->
-                BAG_SIZES
+            filters.selectedCategory == ClothingCategory.WOMENS_CLOTHING || filters.selectedDepartment == DepartmentFilter.CLOTHING_AND_ACCESSORIES ->
+                emptyList()
             else -> listOf("38", "39", "40", "41", "42", "43", "متوسط", "كبير")
         }
     }
@@ -134,7 +134,7 @@ fun BrowseScreen(
         when (filters.selectedDepartment) {
             DepartmentFilter.ALL -> listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.MEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING)
             DepartmentFilter.SHOES -> ClothingCategory.entries.filter { it.isShoeCategory }
-            DepartmentFilter.BAGS -> ClothingCategory.entries.filter { it.isBagCategory }
+            DepartmentFilter.BAGS -> listOf(ClothingCategory.WOMENS_CLOTHING)
             DepartmentFilter.CLOTHING_AND_ACCESSORIES -> listOf(ClothingCategory.WOMENS_CLOTHING)
             DepartmentFilter.KIDS -> ClothingCategory.entries.filter { it == ClothingCategory.KIDS_CLOTHING || it == ClothingCategory.KIDS_TOYS }
             DepartmentFilter.FOOD -> ClothingCategory.entries.filter { it.isFoodCategory }
@@ -313,7 +313,7 @@ fun BrowseScreen(
                 }
             }
 
-            // Editorial Hero + Merchant Invite + Dual Photo Department Showcase + Brand Directory
+            // Women's fashion storefront: editorial hero, merchant invite, departments and trust
             if (!hasActiveFilters) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     PlatformHeroShowcase(
@@ -331,7 +331,7 @@ fun BrowseScreen(
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     PlatformDepartmentSpotlight(
                         onShopShoesClick = { onDepartmentSelect(DepartmentFilter.SHOES) },
-                        onShopBagsClick = { onDepartmentSelect(DepartmentFilter.BAGS) }
+                        onShopBagsClick = { onDepartmentSelect(DepartmentFilter.CLOTHING_AND_ACCESSORIES) }
                     )
                 }
 
@@ -361,7 +361,7 @@ fun BrowseScreen(
                 }
             }
 
-            // Category Directory Grid ("التصنيفات المتخصصة")
+            // Category Directory Grid ("تسوقي حسب القسم")
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -376,7 +376,7 @@ fun BrowseScreen(
                         )
                         if (filters.selectedCategory != null) {
                             TextButton(onClick = { onCategorySelect(null) }) {
-                                Text("عرض كل تصنيفات القسم")
+                                Text("عرض كل الأقسام")
                             }
                         }
                     }
