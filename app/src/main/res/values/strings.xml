@@ -1,12 +1,12 @@
 <resources>
-    <string name="app_name">دولاب أسيوط وديروط</string>
-    <string name="app_tagline">الاستخدام لأهالي أسيوط وديروط فقط</string>
-    <string name="auth_headline">أهلاً بأهالي أسيوط وديروط — سوق الشوزات والشنط المستعملة</string>
-    <string name="auth_subtitle">منصتكم المحلية لبيع وشراء الشوزات والشنط المستعملة داخل أسيوط وديروط فقط، والدفع عند الاستلام.</string>
+    <string name="app_name">مستعملك</string>
+    <string name="app_tagline">بيع واشتري بسهولة في ملوي</string>
+    <string name="auth_headline">أهلاً بيك في مستعملك</string>
+    <string name="auth_subtitle">سوقك المحلي للبيع والشراء في ملوي. اعرض منتجاتك واكتشف أفضل العروض بسهولة وأمان.</string>
     <string name="sign_in_with_google">الدخول بحساب Google</string>
     <string name="tab_browse">تصفح</string>
-    <string name="tab_sell">نزّل منتجك</string>
-    <string name="tab_closet">متجري</string>
-    <string name="tab_orders">الطلبات</string>
+    <string name="tab_sell">أضف إعلان</string>
+    <string name="tab_closet">حسابي</string>
+    <string name="tab_orders">طلباتي</string>
     <string name="currency_egp">ج.م</string>
 </resources>
