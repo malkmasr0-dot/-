@@ -260,6 +260,7 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
       sellerId: ALICE_UID,
       sellerName: "نور علي",
       paymentMethod: "INSTAPAY",
+      buyerPaymentReference: "REF-12345",
     paymentStatus: "AWAITING_PAYMENT",
     sellerPayoutStatus: "NOT_READY",
     refundStatus: "NONE",
