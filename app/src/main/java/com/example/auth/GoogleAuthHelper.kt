@@ -263,6 +263,7 @@ fun AuthScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             Surface(
@@ -274,7 +275,7 @@ fun AuthScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color(0xFF111111))
+                            .background(MaterialTheme.colorScheme.primary)
                             .padding(horizontal = 16.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -285,11 +286,11 @@ fun AuthScreen(
                             Icon(
                                 imageVector = Icons.Filled.VerifiedUser,
                                 contentDescription = null,
-                                tint = Color(0xFF5CD6B0),
+                                tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
-                                text = "حصرياً لأهالي أسيوط وديروط فقط • سوق الشوزات والشنط بكود حماية ٦ أرقام",
+                                text = "مستعملك • شوزات مستعملة وملابس نسائية بذوقك",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White,
                                 maxLines = 1,
@@ -316,7 +317,7 @@ fun AuthScreen(
                                     modifier = Modifier
                                         .size(36.dp)
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(Color(0xFF111111)),
+                                        .background(MaterialTheme.colorScheme.primary),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -332,10 +333,10 @@ fun AuthScreen(
                                         text = stringResource(R.string.app_name),
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF111111)
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                     Text(
-                                        text = "الاستخدام لأهالي أسيوط وديروط فقط",
+                                        text = "اختاري القطعة اللي تشبه ذوقك",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -347,7 +348,7 @@ fun AuthScreen(
                                 enabled = !isLoading && !isAttemptingAuto,
                                 shape = RoundedCornerShape(6.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF111111),
+                                    containerColor = MaterialTheme.colorScheme.primary,
                                     contentColor = Color.White
                                 ),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
@@ -396,13 +397,13 @@ fun AuthScreen(
                                         Icon(
                                             imageVector = categoryIcon(cat),
                                             contentDescription = null,
-                                            tint = if (isChosen) Color(0xFF111111) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            tint = if (isChosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(15.dp)
                                         )
                                         Text(
                                             text = cat.labelAr,
                                             style = MaterialTheme.typography.labelMedium,
-                                            color = if (isChosen) Color(0xFF111111) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = if (isChosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                             fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Medium
                                         )
                                     }
@@ -411,7 +412,7 @@ fun AuthScreen(
                                         modifier = Modifier
                                             .width(if (isChosen) 44.dp else 0.dp)
                                             .height(2.5.dp)
-                                            .background(if (isChosen) Color(0xFF111111) else Color.Transparent)
+                                            .background(if (isChosen) MaterialTheme.colorScheme.primary else Color.Transparent)
                                     )
                                 }
                             }
@@ -440,7 +441,7 @@ fun AuthScreen(
                 if (pendingCategory != null) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = Color(0xFF111111),
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -461,7 +462,7 @@ fun AuthScreen(
                                 shape = RoundedCornerShape(6.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Color.White,
-                                    contentColor = Color(0xFF111111)
+                                    contentColor = MaterialTheme.colorScheme.primary
                                 ),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                             ) {
@@ -471,7 +472,7 @@ fun AuthScreen(
                     }
                 }
 
-                // Editorial World-Class Hero Banner (Shoes & Bags Studio Showcase)
+                // Editorial World-Class Hero Banner (Shoes & Women Fashion Showcase)
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -483,7 +484,7 @@ fun AuthScreen(
                             .height(235.dp)
                     ) {
                         AsyncImage(
-                            model = R.drawable.img_shoes_bags_hero_1797142798051,
+                            model = R.drawable.img_shoes_editorial_1797142797058,
                             contentDescription = stringResource(R.string.app_tagline),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
@@ -510,7 +511,7 @@ fun AuthScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Surface(
                                     shape = RoundedCornerShape(4.dp),
-                                    color = Color(0xFF006B4E)
+                                    color = MaterialTheme.colorScheme.secondary
                                 ) {
                                     Text(
                                         text = "📍 حصرياً لأهالي أسيوط وديروط فقط",
@@ -521,7 +522,7 @@ fun AuthScreen(
                                     )
                                 }
                                 Text(
-                                    text = "أهلاً بكم يا أهالي أسيوط وديروط",
+                                    text = "أهلاً بيكي في مستعملك",
                                     style = MaterialTheme.typography.headlineMedium,
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold
@@ -540,7 +541,7 @@ fun AuthScreen(
                                 shape = RoundedCornerShape(6.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Color.White,
-                                    contentColor = Color(0xFF111111)
+                                    contentColor = MaterialTheme.colorScheme.primary
                                 ),
                                 modifier = Modifier
                                     .height(48.dp)
@@ -549,7 +550,7 @@ fun AuthScreen(
                                 if (isLoading || isAttemptingAuto) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(18.dp),
-                                        color = Color(0xFF111111),
+                                        color = MaterialTheme.colorScheme.primary,
                                         strokeWidth = 2.dp
                                     )
                                     Spacer(Modifier.width(10.dp))
@@ -588,23 +589,24 @@ fun AuthScreen(
                     }
                 }
 
-                // Dual Editorial Photo Department Showcase (Shoes vs Bags)
+                // Editorial Photo Department Showcase (Shoes & Women Fashion)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     LandingPhotoDepartmentCard(
                         title = "قسم الشوزات",
-                        subtitle = "سنيكرز • حريمي • رجالي",
+                        subtitle = "كاجوال • رياضي • حريمي",
                         imageRes = R.drawable.img_shoes_editorial_1797142797058,
                         onClick = { triggerSignIn(ClothingCategory.SNEAKERS) },
                         modifier = Modifier.weight(1f)
                     )
                     LandingPhotoDepartmentCard(
-                        title = "قسم الشنط",
-                        subtitle = "شنط يد • كروس • ظهر",
-                        imageRes = R.drawable.img_bags_editorial_1797142797796,
-                        onClick = { triggerSignIn(ClothingCategory.HANDBAGS) },
+                        title = "ملابس نسائية",
+                        subtitle = "فساتين • بلوزات • كاجوال",
+                        imageRes = null,
+                        category = ClothingCategory.WOMENS_CLOTHING,
+                        onClick = { triggerSignIn(ClothingCategory.WOMENS_CLOTHING) },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -622,14 +624,14 @@ fun AuthScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "شوزات وشنط فقط",
+                            text = "شوزات وملابس نسائية فقط",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.secondary,
                             fontWeight = FontWeight.Bold
                         )
                     }
 
-                    ClothingCategory.entries.chunked(2).forEach { pair ->
+                    listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.MEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING).chunked(2).forEach { pair ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -656,24 +658,24 @@ fun AuthScreen(
                     AuthFeatureRow(
                         icon = Icons.Filled.Shield,
                         title = "حماية الطلبات بكود استلام ٦ أرقام",
-                        subtitle = "كود سري خاص بالمشتري فقط — لا يتم تأكيد البيع أو التحصيل إلا بعد فحص الشوز أو الشنطة"
+                        subtitle = "كود سري خاص بالمشتري — لا يتم تأكيد البيع إلا بعد استلام القطعة وفحصها"
                     )
                     AuthFeatureRow(
                         icon = Icons.Filled.LocalShipping,
-                        title = "الاستخدام والتسليم داخل أسيوط وديروط فقط",
-                        subtitle = "اعرض حاجاتك المستعملة أو اشتري من جيرانك في أسيوط وديروط فقط بدون تعامل خارج النطاق"
+                        title = "تسليم محلي في منطقتك",
+                        subtitle = "اعرضي القطع أو اشتري من بائعات قريبات منك بسهولة"
                     )
                     AuthFeatureRow(
                         icon = Icons.Filled.Checkroom,
                         title = "نزّل منتجاتك في ثوانٍ",
-                        subtitle = "صوّر الشوز أو الشنطة وانشرها مجاناً أو ميّز إعلانك في صدارة المنصة"
+                        subtitle = "صوّري الشوز أو قطعة الملابس وانشريها بسهولة"
                     )
                 }
 
                 // Obsidian Global Platform Footer
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFF111111),
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -683,13 +685,13 @@ fun AuthScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "دولاب أسيوط وديروط",
+                                text = "مستعملك",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "الاستخدام مخصص لأهالي أسيوط وديروط فقط",
+                                text = "مساحتك لبيع وشراء الشوزات والملابس النسائية",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.White.copy(alpha = 0.78f)
                             )
@@ -780,10 +782,10 @@ private fun LandingCategoryCard(
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(8.dp),
-        color = if (selected) Color(0xFF111111) else Color.White,
+        color = if (selected) MaterialTheme.colorScheme.primary else Color.White,
         border = BorderStroke(
             width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) Color(0xFF111111) else MaterialTheme.colorScheme.outlineVariant
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Row(
@@ -804,7 +806,7 @@ private fun LandingCategoryCard(
                 Icon(
                     imageVector = categoryIcon(category),
                     contentDescription = category.labelAr,
-                    tint = if (selected) Color.White else Color(0xFF111111),
+                    tint = if (selected) Color.White else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -812,7 +814,7 @@ private fun LandingCategoryCard(
                 Text(
                     text = category.labelAr,
                     style = MaterialTheme.typography.titleSmall,
-                    color = if (selected) Color.White else Color(0xFF111111),
+                    color = if (selected) Color.White else MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
