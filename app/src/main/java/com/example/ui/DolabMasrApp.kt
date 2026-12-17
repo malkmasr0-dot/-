@@ -313,6 +313,7 @@ private fun AuthenticatedPlatformShell(
                 defaultBuyerName = viewModel.effectiveUserName(),
                 defaultBuyerPhone = viewModel.effectivePhone(),
                 defaultGovernorate = viewModel.effectiveGovernorate(),
+                platformConfig = platformConfig,
                 boostFeeEgp = platformConfig.boostFeeEgp,
                 sellerAverageRating = sellerAvgRating,
                 sellerReviewsCount = sellerReviews.size,
