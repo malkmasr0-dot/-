@@ -342,7 +342,38 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
     charlieDb.collection("orders").doc("order_pin_1").collection("protection").doc("pin").get()
   );
 
-  // Order-only confirmation is forbidden: the listing must be reserved atomically.
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
+    email: ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+
+  // Neither buyer nor seller can mark a payment as received or progress before admin confirmation.
+  await assertFails(
+    bobDb.collection("orders").doc("order_pin_1").update({
+      paymentStatus: "CONFIRMED",
+      paymentConfirmedBy: BOB_UID,
+      paymentConfirmedAt: pastDate(4000),
+      updatedAt: pastDate(4000),
+    })
+  );
+  await assertFails(
+    aliceDb.collection("orders").doc("order_pin_1").update({
+      status: "CONFIRMED",
+      updatedAt: pastDate(3000),
+    })
+  );
+
+  // Only the verified administrator can record actual receipt of the transfer.
+  await assertSucceeds(
+    adminDb.collection("orders").doc("order_pin_1").update({
+      paymentStatus: "CONFIRMED",
+      paymentConfirmedBy: ADMIN_UID,
+      paymentConfirmedAt: pastDate(3500),
+      updatedAt: pastDate(3500),
+    })
+  );
+
+  // Order-only confirmation is still forbidden: listing reservation must be atomic.
   await assertFails(
     aliceDb.collection("orders").doc("order_pin_1").update({
       status: "CONFIRMED",
@@ -389,6 +420,26 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
     updatedAt: pastDate(1000),
   });
   await assertSucceeds(deliveryBatch.commit());
+
+  // Seller cannot mark their own payout as paid. Admin records the manual transfer.
+  await assertFails(
+    aliceDb.collection("orders").doc("order_pin_1").update({
+      sellerPayoutStatus: "PAID",
+      sellerPayoutReference: "BANK-12345",
+      sellerPayoutBy: ALICE_UID,
+      sellerPayoutAt: pastDate(900),
+      updatedAt: pastDate(900),
+    })
+  );
+  await assertSucceeds(
+    adminDb.collection("orders").doc("order_pin_1").update({
+      sellerPayoutStatus: "PAID",
+      sellerPayoutReference: "BANK-12345",
+      sellerPayoutBy: ADMIN_UID,
+      sellerPayoutAt: pastDate(900),
+      updatedAt: pastDate(900),
+    })
+  );
 
   // Terminal state lock after DELIVERED
   await assertFails(
