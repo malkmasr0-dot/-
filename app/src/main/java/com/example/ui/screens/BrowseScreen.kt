@@ -148,9 +148,9 @@ fun BrowseScreen(
             modifier = Modifier
                 .widthIn(max = 1120.dp)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Website Search + Quick Department Filter Bar
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -176,7 +176,7 @@ fun BrowseScreen(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
@@ -194,7 +194,7 @@ fun BrowseScreen(
                             FilterChip(
                                 selected = filters.selectedDepartment == dept,
                                 onClick = { onDepartmentSelect(dept) },
-                                shape = RoundedCornerShape(6.dp),
+                                shape = RoundedCornerShape(10.dp),
                                 label = { Text(dept.labelAr, fontWeight = FontWeight.SemiBold) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primary,

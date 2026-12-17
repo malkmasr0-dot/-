@@ -56,6 +56,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -108,7 +111,11 @@ private enum class PlatformSection(
 }
 
 @Composable
-fun DolabMasrApp(auth: FirebaseAuth = Firebase.auth) {
+fun DolabMasrApp(
+    auth: FirebaseAuth = Firebase.auth,
+    themeId: String = "rose",
+    onThemeChange: (String) -> Unit = {}
+) {
     var currentUser by remember { mutableStateOf(auth.currentUser) }
     var pendingLandingCategory by remember { mutableStateOf<ClothingCategory?>(null) }
 
@@ -132,7 +139,9 @@ fun DolabMasrApp(auth: FirebaseAuth = Firebase.auth) {
         key(user.uid) {
             AuthenticatedPlatformShell(
                 currentUser = user,
-                initialCategory = pendingLandingCategory
+                initialCategory = pendingLandingCategory,
+                themeId = themeId,
+                onThemeChange = onThemeChange
             )
         }
     }
@@ -141,7 +150,9 @@ fun DolabMasrApp(auth: FirebaseAuth = Firebase.auth) {
 @Composable
 private fun AuthenticatedPlatformShell(
     currentUser: FirebaseUser,
-    initialCategory: ClothingCategory? = null
+    initialCategory: ClothingCategory? = null,
+    themeId: String = "rose",
+    onThemeChange: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -368,6 +379,11 @@ private fun AuthenticatedPlatformShell(
         BackHandler { currentSection = PlatformSection.STOREFRONT }
     }
 
+    val backdropBase = MaterialTheme.colorScheme.background
+    val backdropSurface = MaterialTheme.colorScheme.surfaceContainerLow
+    val backdropPrimary = MaterialTheme.colorScheme.primary
+    val backdropSecondary = MaterialTheme.colorScheme.secondary
+
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -394,6 +410,37 @@ private fun AuthenticatedPlatformShell(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .drawBehind {
+                    val base = backdropBase
+                    val tint = backdropPrimary
+                    val soft = backdropSecondary
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                base,
+                                backdropSurface,
+                                base
+                            ),
+                            start = Offset.Zero,
+                            end = Offset(size.width, size.height)
+                        )
+                    )
+                    drawCircle(
+                        color = tint.copy(alpha = 0.055f),
+                        radius = size.minDimension * 0.48f,
+                        center = Offset(size.width * 1.02f, size.height * 0.08f)
+                    )
+                    drawCircle(
+                        color = soft.copy(alpha = 0.045f),
+                        radius = size.minDimension * 0.36f,
+                        center = Offset(size.width * -0.08f, size.height * 0.58f)
+                    )
+                    drawCircle(
+                        color = tint.copy(alpha = 0.035f),
+                        radius = size.minDimension * 0.27f,
+                        center = Offset(size.width * 0.92f, size.height * 0.92f)
+                    )
+                }
         ) {
             when (currentSection) {
                 PlatformSection.STOREFRONT -> BrowseScreen(
@@ -528,6 +575,8 @@ private fun AuthenticatedPlatformShell(
             myPurchasesCount = myPurchasesCount,
             isAdminUser = isAdminUser,
             isSubmitting = isSubmitting,
+            themeId = themeId,
+            onThemeChange = onThemeChange,
             onDismiss = { showProfileSheet = false },
             onOpenAdminDashboard = {
                 showProfileSheet = false
@@ -561,13 +610,13 @@ private fun PlatformWebHeader(
     onOpenProfile: () -> Unit
 ) {
     Surface(
-        color = Color(0xFFFFF8FC),
+        color = MaterialTheme.colorScheme.surface,
         shadowElevation = 3.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -577,14 +626,14 @@ private fun PlatformWebHeader(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = "مستعملك",
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFFC51C83)
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     text = "بيع • اشتري • بكل سهولة",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF76516B)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -611,13 +660,13 @@ private fun PlatformBottomNavigation(
     onOpenProfile: () -> Unit
 ) {
     Surface(
-        color = Color(0xFFFFFCFE),
+        color = MaterialTheme.colorScheme.surface,
         shadowElevation = 12.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 5.dp),
+                .padding(horizontal = 8.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
@@ -634,8 +683,8 @@ private fun PlatformBottomNavigation(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Icon(icon, contentDescription = label, tint = if (selected) Color(0xFFC51C83) else Color(0xFF927B8C), modifier = Modifier.size(21.dp))
-                    Text(label, style = MaterialTheme.typography.labelSmall, color = if (selected) Color(0xFFC51C83) else Color(0xFF806D7B), fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                    Icon(icon, contentDescription = label, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(21.dp))
+                    Text(label, style = MaterialTheme.typography.labelSmall, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                 }
             }
             NavItem(PlatformSection.STOREFRONT, "الرئيسية", Icons.Filled.Storefront)
@@ -650,7 +699,7 @@ private fun PlatformBottomNavigation(
                         .clip(CircleShape)
                         .clickable { onSelectSection(PlatformSection.SELL) }
                         .testTag("nav_sell"),
-                    color = Color(0xFFD91B8B),
+                    color = MaterialTheme.colorScheme.primary,
                     shadowElevation = 5.dp,
                     shape = CircleShape
                 ) {
@@ -670,8 +719,8 @@ private fun PlatformBottomNavigation(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Icon(Icons.Filled.AccountCircle, contentDescription = "حسابي", tint = Color(0xFF927B8C), modifier = Modifier.size(21.dp))
-                Text("حسابي", style = MaterialTheme.typography.labelSmall, color = Color(0xFF806D7B))
+                Icon(Icons.Filled.AccountCircle, contentDescription = "حسابي", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(21.dp))
+                Text("حسابي", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

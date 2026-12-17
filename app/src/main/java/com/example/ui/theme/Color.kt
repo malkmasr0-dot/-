@@ -13,10 +13,11 @@ val OnNileTeal = Color(0xFFFFFFFF)
 val NileTealContainer = Color(0xFFEEDFF0)
 val OnNileTealContainer = Color(0xFF3E2345)
 
-val AmberGoldTertiary = Color(0xFFB77A48)
+// Tertiary actions now stay within the mauve family; no legacy amber/green accent.
+val AmberGoldTertiary = Color(0xFF87508F)
 val OnAmberGold = Color(0xFFFFFFFF)
-val AmberGoldContainer = Color(0xFFF7E8D8)
-val OnAmberGoldContainer = Color(0xFF4C2D1B)
+val AmberGoldContainer = Color(0xFFEEDFF0)
+val OnAmberGoldContainer = Color(0xFF3E2345)
 
 val WarmLinenBackground = Color(0xFFFFF8FB)
 val EspressoOnBackground = Color(0xFF352333)
@@ -36,7 +37,7 @@ val OnErrorRed = Color(0xFFFFFFFF)
 val ErrorRedContainer = Color(0xFFF9DEDC)
 val OnErrorRedContainer = Color(0xFF410E0B)
 
-// Dark theme keeps the same brand identity with accessible contrast.
+// Dark mode uses warm plum surfaces and the same rose/mauve brand accents.
 val DarkTerracottaPrimary = Color(0xFFFFB1D5)
 val DarkOnTerracotta = Color(0xFF5B173D)
 val DarkTerracottaContainer = Color(0xFF78345B)
@@ -47,10 +48,10 @@ val DarkOnNileTeal = Color(0xFF45204D)
 val DarkNileTealContainer = Color(0xFF603768)
 val DarkOnNileTealContainer = Color(0xFFF5DDF7)
 
-val DarkAmberGoldTertiary = Color(0xFFE9B98F)
-val DarkOnAmberGold = Color(0xFF49290F)
-val DarkAmberGoldContainer = Color(0xFF684326)
-val DarkOnAmberGoldContainer = Color(0xFFFFDCC0)
+val DarkAmberGoldTertiary = Color(0xFFDDB5E2)
+val DarkOnAmberGold = Color(0xFF45204D)
+val DarkAmberGoldContainer = Color(0xFF603768)
+val DarkOnAmberGoldContainer = Color(0xFFF5DDF7)
 
 val DarkEspressoBackground = Color(0xFF1D151C)
 val DarkLinenOnBackground = Color(0xFFF5EAF1)

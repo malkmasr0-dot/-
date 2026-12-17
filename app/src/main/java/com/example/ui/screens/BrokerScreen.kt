@@ -170,7 +170,7 @@ fun BrokerScreen(
                         item {
                             Surface(
                                 shape = RoundedCornerShape(18.dp),
-                                color = Color(0xFF111111),
+                                color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
@@ -186,7 +186,7 @@ fun BrokerScreen(
                                             Icon(
                                                 imageVector = Icons.Filled.Handshake,
                                                 contentDescription = null,
-                                                tint = Color(0xFF5CD6B0),
+                                                tint = MaterialTheme.colorScheme.secondary,
                                                 modifier = Modifier.size(22.dp)
                                             )
                                             Spacer(Modifier.width(8.dp))
@@ -200,7 +200,7 @@ fun BrokerScreen(
                                                 Text(
                                                     text = "${broker.zone} • عمولتك ${broker.commissionPercent}٪",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = Color(0xFFD0D5DD)
+                                                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f)
                                                 )
                                             }
                                         }
@@ -213,8 +213,8 @@ fun BrokerScreen(
 
                                     Surface(
                                         shape = RoundedCornerShape(12.dp),
-                                        color = Color(0xFF1F2422),
-                                        border = BorderStroke(1.dp, Color(0xFF5CD6B0).copy(alpha = 0.4f)),
+                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Row(
@@ -226,7 +226,7 @@ fun BrokerScreen(
                                                 Text(
                                                     text = "كود الوسيط الخاص بك",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = Color(0xFF5CD6B0)
+                                                    color = MaterialTheme.colorScheme.secondary
                                                 )
                                                 Text(
                                                     text = broker.code,
@@ -263,8 +263,8 @@ fun BrokerScreen(
                                                         context.startActivity(Intent.createChooser(intent, "مشاركة كود الوسيط"))
                                                     },
                                                     colors = ButtonDefaults.buttonColors(
-                                                        containerColor = Color(0xFF5CD6B0),
-                                                        contentColor = Color(0xFF0A241C)
+                                                        containerColor = MaterialTheme.colorScheme.secondary,
+                                                        contentColor = MaterialTheme.colorScheme.onSecondary
                                                     ),
                                                     shape = RoundedCornerShape(10.dp),
                                                     modifier = Modifier.testTag("share_broker_code_button")
@@ -289,18 +289,18 @@ fun BrokerScreen(
                                                 "الكود متوقف مؤقتاً — فعّله لاستقبال عمولات جديدة"
                                             },
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = Color(0xFFD0D5DD),
+                                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f),
                                             modifier = Modifier.weight(1f)
                                         )
                                         TextButton(onClick = { showEditDialog = true }) {
                                             Icon(
                                                 Icons.Filled.Edit,
                                                 contentDescription = null,
-                                                tint = Color(0xFF5CD6B0),
+                                                tint = MaterialTheme.colorScheme.secondary,
                                                 modifier = Modifier.size(15.dp)
                                             )
                                             Spacer(Modifier.width(4.dp))
-                                            Text("تعديل", color = Color(0xFF5CD6B0))
+                                            Text("تعديل", color = MaterialTheme.colorScheme.secondary)
                                         }
                                     }
                                 }
@@ -635,7 +635,7 @@ private fun BrokerOnboardingContent(
             item {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    color = Color(0xFF111111),
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -646,7 +646,7 @@ private fun BrokerOnboardingContent(
                             Icon(
                                 imageVector = Icons.Filled.Handshake,
                                 contentDescription = null,
-                                tint = Color(0xFF5CD6B0),
+                                tint = MaterialTheme.colorScheme.secondary,
                                 modifier = Modifier.size(26.dp)
                             )
                             Spacer(Modifier.width(10.dp))
@@ -802,7 +802,7 @@ private fun BrokerPerkRow(text: String) {
         Icon(
             imageVector = Icons.Filled.Verified,
             contentDescription = null,
-            tint = Color(0xFF5CD6B0),
+            tint = MaterialTheme.colorScheme.secondary,
             modifier = Modifier.size(16.dp)
         )
         Spacer(Modifier.width(8.dp))
