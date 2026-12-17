@@ -64,7 +64,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.model.ASSIUT_DAIRUT_LOCATIONS
-import com.example.model.BAG_SIZES
 import com.example.model.ClothingCategory
 import com.example.model.ItemCondition
 import com.example.model.Listing
@@ -111,7 +110,7 @@ fun SellItemScreen(
     var title by remember(existingListing?.id) { mutableStateOf(existingListing?.title ?: "") }
     var description by remember(existingListing?.id) { mutableStateOf(existingListing?.description ?: "") }
     var category by remember(existingListing?.id) {
-        mutableStateOf(existingListing?.categoryEnum()?.takeIf { it in setOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.MEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING) } ?: ClothingCategory.SNEAKERS)
+        mutableStateOf(existingListing?.categoryEnum()?.takeIf { it in setOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING) } ?: ClothingCategory.SNEAKERS)
     }
     var size by remember(existingListing?.id) {
         mutableStateOf(
@@ -291,7 +290,7 @@ fun SellItemScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.MEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING).forEach { cat ->
+                    listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING).forEach { cat ->
                         FilterChip(
                             selected = category == cat,
                             onClick = {
@@ -344,7 +343,6 @@ fun SellItemScreen(
                 ) {
                     val availableSizes = when {
                         category.isShoeCategory -> SHOE_SIZES
-                        category.isBagCategory -> BAG_SIZES
                         category.isFoodCategory -> listOf("عبوة صغيرة", "عبوة متوسطة", "عبوة كبيرة", "متعدد العبوات")
                         category == ClothingCategory.WATCHES -> listOf("رجالي", "حريمي", "أطفال", "مقاس موحد")
                         category == ClothingCategory.ACCESSORIES -> listOf("صغير", "متوسط", "كبير", "مقاس موحد")
