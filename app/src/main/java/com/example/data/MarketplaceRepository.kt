@@ -635,6 +635,7 @@ class MarketplaceRepository(
 
             require(cleanTitle.length in 3..100) { "عنوان القطعة يجب أن يكون بين ٣ و١٠٠ حرف" }
             require(priceEgp in 10..500000) { "السعر يجب أن يكون بين ١٠ و٥٠٠,٠٠٠ ج.م" }
+            if (cleanImage != null) require(cleanImage.length <= 200000) { "حجم الصورة كبير جداً" }
             if (category != ClothingCategory.KUWAITI_PRODUCTS) {
                 require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
                 require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
@@ -665,10 +666,10 @@ class MarketplaceRepository(
                     put("governorate", cleanGov)
                     if (cleanArea != null) put("area", cleanArea)
                     if (originalPriceEgp != null) put("originalPriceEgp", originalPriceEgp)
-                    if (cleanImage != null) put("imageBase64", cleanImage)
                     put("featuredTier", effectiveTier.name)
                     put("boostFeePaidEgp", effectiveBoostFee)
                 }
+                if (cleanImage != null) put("imageBase64", cleanImage)
                 put("status", ListingStatus.AVAILABLE.name)
                 put("createdAt", FieldValue.serverTimestamp())
                 put("updatedAt", FieldValue.serverTimestamp())
@@ -731,6 +732,7 @@ class MarketplaceRepository(
                     "title" to cleanTitle,
                     "category" to category.name,
                     "priceEgp" to priceEgp,
+                    "imageBase64" to (cleanImage ?: FieldValue.delete()),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             } else {
