@@ -44,6 +44,31 @@ class GrowthEngineTest {
     }
 
     @Test
+    fun recommendedFirstPageDiversifiesSellersWithoutDroppingListings() {
+        val listings = listOf(
+            listing("a1", sellerId = "seller-a"),
+            listing("a2", sellerId = "seller-a"),
+            listing("a3", sellerId = "seller-a"),
+            listing("a4", sellerId = "seller-a"),
+            listing("a5", sellerId = "seller-a"),
+            listing("b1", sellerId = "seller-b"),
+            listing("b2", sellerId = "seller-b"),
+            listing("b3", sellerId = "seller-b"),
+            listing("c1", sellerId = "seller-c"),
+            listing("c2", sellerId = "seller-c"),
+            listing("c3", sellerId = "seller-c")
+        )
+        val result = DiscoveryEngine.rank(
+            listings,
+            RecommendationContext(nowEpochMillis = 1_800_000_000_000L)
+        )
+
+        assertEquals(listings.size, result.size)
+        assertEquals(listings.map { it.id }.toSet(), result.map { it.listing.id }.toSet())
+        assertTrue(result.take(10).count { it.listing.sellerId == "seller-a" } <= 2)
+    }
+
+    @Test
     fun priceIntelligenceRequiresEnoughComparableListings() {
         val result = PriceIntelligence.evaluate(1_000, listOf(900, 1_000, 1_100, 950))
         assertEquals(PricePosition.INSUFFICIENT_DATA, result.position)
@@ -132,10 +157,11 @@ class GrowthEngineTest {
         size: String = "42",
         governorate: String = "أسيوط",
         price: Long = 1_000,
-        status: String = "AVAILABLE"
+        status: String = "AVAILABLE",
+        sellerId: String = "seller"
     ) = Listing(
         id = id,
-        sellerId = "seller",
+        sellerId = sellerId,
         sellerName = "Seller",
         title = "حذاء رياضي",
         description = "حالة ممتازة",
