@@ -26,6 +26,25 @@ class MarketplaceAnalyticsTest {
     }
 
     @Test
+    fun minimalKuwaitiProductSchemaCountsAsComplete() {
+        val result = MarketplaceAnalytics.from(
+            listOf(
+                Listing(
+                    id = "food-1",
+                    sellerId = "seller",
+                    sellerName = "Seller",
+                    title = "منتج كويتي",
+                    category = "KUWAITI_PRODUCTS",
+                    priceEgp = 250,
+                    status = "AVAILABLE"
+                )
+            )
+        )
+
+        assertEquals(100, result.dataCompletenessPercent)
+    }
+
+    @Test
     fun detectsDuplicateListingsWithoutCountingThemAsEngagement() {
         val result = MarketplaceAnalytics.from(
             listOf(
