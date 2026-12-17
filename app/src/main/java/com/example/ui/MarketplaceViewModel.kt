@@ -22,7 +22,7 @@ import com.example.model.ReportStatus
 import com.example.model.SellerReview
 import com.example.model.SortOption
 import com.example.model.UserProfile
-import com.example.model.isAssiutDairutLocation
+import com.example.model.isMelawiLocation
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -91,7 +91,7 @@ class MarketplaceViewModel(
 
     val availableListingsState: StateFlow<UiState<List<Listing>>> =
         repository.observeAvailableListings()
-            .map { listings -> listings.filter { isAssiutDairutLocation(it.governorate) } }
+            .map { listings -> listings.filter { isMelawiLocation(it.governorate) } }
             .toUiStateFlow("available_listings")
 
     val myListingsState: StateFlow<UiState<List<Listing>>> =
@@ -371,12 +371,12 @@ class MarketplaceViewModel(
         val profileName = (profileState.value as? UiState.Success)?.data?.displayName
         return profileName?.takeIf { it.isNotBlank() }
             ?: currentUserDisplayName.takeIf { it.isNotBlank() }
-            ?: "عضو أسيوط وديروط"
+            ?: "عضو ملوي"
     }
 
     fun effectiveGovernorate(): String {
         val profileGov = (profileState.value as? UiState.Success)?.data?.governorate
-        return profileGov?.takeIf { it.isNotBlank() } ?: "أسيوط - المدينة"
+        return profileGov?.takeIf { it.isNotBlank() } ?: "ملوي - المدينة"
     }
 
     fun effectivePhone(): String {
