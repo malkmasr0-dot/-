@@ -128,7 +128,7 @@ service cloud.firestore {
              (!('buyerNote' in data) || (data.buyerNote is string && data.buyerNote.size() <= 200)) &&
              isValidId(data.sellerId) &&
              data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
-             data.paymentMethod == 'CASH_ON_DELIVERY' &&
+             data.paymentMethod in ['INSTAPAY', 'VODAFONE_CASH'] &&
              (!('promoCode' in data) || (data.promoCode is string && data.promoCode.matches('^[A-Z0-9]{3,16}$'))) &&
              (!('discountEgp' in data) || (data.discountEgp is int && data.discountEgp >= 0 && data.discountEgp < data.listingPriceEgp)) &&
              (!('brokerId' in data) || isValidId(data.brokerId)) &&
@@ -229,7 +229,7 @@ service cloud.firestore {
         !('reservedOrderId' in incoming()) &&
         existsAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)) &&
         getAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)).data.listingId == listingId &&
-        getAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)).data.status == 'DECLINED'
+        getAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)).data.status in ['DECLINED', 'CANCELLED']
       ) || (
         existing().status == 'RESERVED' &&
         existing().reservedOrderId is string &&
@@ -381,9 +381,12 @@ service cloud.firestore {
                        incoming().sellerId != request.auth.uid &&
                        (!('brokerId' in incoming()) || incoming().brokerId != request.auth.uid) &&
                        incoming().status == 'PENDING' &&
+                       incoming().paymentStatus == 'AWAITING_PAYMENT' &&
+                       incoming().sellerPayoutStatus == 'NOT_READY' &&
+                       incoming().refundStatus == 'NONE' &&
                        !('submittedPin' in incoming()) &&
-                       incoming().keys().hasAll(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'sellerId', 'sellerName', 'paymentMethod', 'status', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'listingImageBase64', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'buyerNote', 'sellerId', 'sellerName', 'paymentMethod', 'promoCode', 'discountEgp', 'brokerId', 'brokerCode', 'brokerName', 'brokerCommissionEgp', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasAll(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'sellerId', 'sellerName', 'paymentMethod', 'paymentStatus', 'sellerPayoutStatus', 'refundStatus', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'listingImageBase64', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'buyerNote', 'sellerId', 'sellerName', 'paymentMethod', 'paymentStatus', 'paymentConfirmedBy', 'paymentConfirmedAt', 'sellerPayoutStatus', 'sellerPayoutReference', 'sellerPayoutBy', 'sellerPayoutAt', 'refundStatus', 'refundReference', 'refundBy', 'refundAt', 'promoCode', 'discountEgp', 'brokerId', 'brokerCode', 'brokerName', 'brokerCommissionEgp', 'status', 'createdAt', 'updatedAt']) &&
                        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
                        existsAfter(/databases/$(database)/documents/orders/$(orderId)/protection/pin) &&
@@ -417,24 +420,80 @@ service cloud.firestore {
                        incoming().createdAt == existing().createdAt &&
                        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
                        (
-                         isAdmin() ||
                          (
-                           !(existing().status in ['DELIVERED', 'CANCELLED', 'DECLINED']) &&
+                           isAdmin() &&
                            (
-                             // Action: Buyer cancels a pending order
+                             // Only the administrator can confirm real incoming payment.
+                             (existing().status == 'PENDING' &&
+                              existing().paymentStatus == 'AWAITING_PAYMENT' &&
+                              incoming().status == existing().status &&
+                              incoming().paymentStatus == 'CONFIRMED' &&
+                              incoming().paymentConfirmedBy == request.auth.uid &&
+                              incoming().paymentConfirmedAt is timestamp &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'paymentConfirmedBy', 'paymentConfirmedAt', 'updatedAt'])) ||
+                             // Seller payout is recorded only after the buyer's PIN-confirmed delivery.
+                             (existing().status == 'DELIVERED' &&
+                              existing().paymentStatus == 'CONFIRMED' &&
+                              existing().sellerPayoutStatus != 'PAID' &&
+                              incoming().sellerPayoutStatus == 'PAID' &&
+                              incoming().sellerPayoutReference is string &&
+                              incoming().sellerPayoutReference.size() >= 3 &&
+                              incoming().sellerPayoutReference.size() <= 80 &&
+                              incoming().sellerPayoutBy == request.auth.uid &&
+                              incoming().sellerPayoutAt is timestamp &&
+                              incoming().status == existing().status &&
+                              incoming().paymentStatus == existing().paymentStatus &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['sellerPayoutStatus', 'sellerPayoutReference', 'sellerPayoutBy', 'sellerPayoutAt', 'updatedAt'])) ||
+                             // Refunds are admin-only and require a confirmed incoming payment.
+                             (existing().paymentStatus == 'CONFIRMED' &&
+                              existing().status in ['PENDING', 'CONFIRMED', 'DECLINED'] &&
+                              incoming().status == 'CANCELLED' &&
+                              incoming().paymentStatus == 'REFUNDED' &&
+                              incoming().refundStatus == 'COMPLETED' &&
+                              incoming().refundReference is string &&
+                              incoming().refundReference.size() >= 3 &&
+                              incoming().refundReference.size() <= 80 &&
+                              incoming().refundBy == request.auth.uid &&
+                              incoming().refundAt is timestamp &&
+                              incoming().sellerPayoutStatus == existing().sellerPayoutStatus &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'refundStatus', 'refundReference', 'refundBy', 'refundAt', 'updatedAt']) &&
+                              (existing().status != 'CONFIRMED' ||
+                               (existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
+                                getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'AVAILABLE' &&
+                                !('reservedOrderId' in getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data))))
+                           )
+                         ) ||
+                         (
+                           !isAdmin() &&
+                           !(existing().status in ['DELIVERED', 'CANCELLED', 'DECLINED']) &&
+                           incoming().paymentStatus == existing().paymentStatus &&
+                           incoming().paymentConfirmedBy == existing().paymentConfirmedBy &&
+                           incoming().paymentConfirmedAt == existing().paymentConfirmedAt &&
+                           incoming().sellerPayoutStatus == existing().sellerPayoutStatus &&
+                           incoming().sellerPayoutReference == existing().sellerPayoutReference &&
+                           incoming().sellerPayoutBy == existing().sellerPayoutBy &&
+                           incoming().sellerPayoutAt == existing().sellerPayoutAt &&
+                           incoming().refundStatus == existing().refundStatus &&
+                           incoming().refundReference == existing().refundReference &&
+                           incoming().refundBy == existing().refundBy &&
+                           incoming().refundAt == existing().refundAt &&
+                           (
+                             // Buyer may cancel only before admin confirms payment.
                              (request.auth.uid == existing().buyerId &&
                               existing().status == 'PENDING' &&
+                              existing().paymentStatus == 'AWAITING_PAYMENT' &&
                               incoming().status == 'CANCELLED' &&
                               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
-                             // Action: Seller confirms a pending order
+                             // Seller confirms only after the administrator confirms payment.
                              (request.auth.uid == existing().sellerId &&
                               existing().status == 'PENDING' &&
+                              existing().paymentStatus == 'CONFIRMED' &&
                               incoming().status == 'CONFIRMED' &&
                               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
                                existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
                                getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'RESERVED' &&
                                getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.reservedOrderId == orderId) ||
-                             // Action: Seller declines a pending or confirmed order
+                             // Seller declines an order; confirmed payments remain for admin refund.
                              (request.auth.uid == existing().sellerId &&
                               existing().status in ['PENDING', 'CONFIRMED'] &&
                               incoming().status == 'DECLINED' &&
@@ -443,9 +502,10 @@ service cloud.firestore {
                                 (existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
                                  getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'AVAILABLE' &&
                                  !('reservedOrderId' in getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data)))) ||
-                             // Action: Seller marks confirmed order delivered ONLY with buyer's 6-digit protection PIN
+                             // Seller completes delivery only with buyer PIN after payment confirmation.
                              (request.auth.uid == existing().sellerId &&
                               existing().status == 'CONFIRMED' &&
+                              existing().paymentStatus == 'CONFIRMED' &&
                               incoming().status == 'DELIVERED' &&
                               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'submittedPin', 'updatedAt']) &&
                               incoming().submittedPin is string &&
