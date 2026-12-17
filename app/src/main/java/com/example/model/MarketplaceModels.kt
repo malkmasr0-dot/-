@@ -14,7 +14,7 @@ enum class ClothingCategory(
 ) {
     WOMEN_SHOES("شوزات حريمي", true),
     MEN_SHOES("شوزات رجالي", true),
-    SNEAKERS("كوتشي وسنيكرز", true),
+    SNEAKERS("كوتشي حريمي", true),
     HANDBAGS("شنط يد وكتف", false, true),
     BACKPACKS("شنط ظهر وسفر", false, true),
     CROSSBODY("شنط كروس", false, true),
@@ -117,7 +117,7 @@ val REPORT_REASONS = listOf(
     "محتوى غير لائق أو مسيء"
 )
 
-val ASSIUT_DAIRUT_ZONES = listOf("مركز ملوي")
+val ASSIUT_DAIRUT_ZONES = listOf("ملوي")
 
 val ASSIUT_DAIRUT_LOCATIONS = listOf(
     "ملوي - المدينة",
