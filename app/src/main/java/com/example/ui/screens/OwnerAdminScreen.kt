@@ -235,7 +235,8 @@ fun OwnerAdminScreen(
                             ) {
                                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(order.listingTitle, fontWeight = FontWeight.Bold)
-                                    Text("طلب ${order.trackingCode()} • ${order.listingPriceEgp} ج.م • عمولة ${order.platformFeeEgp} ج.م")
+                                    Text("طلب ${order.trackingCode()} • المطلوب من المشتري: ${order.effectiveFinalPriceEgp()} ج.م")
+                                    Text("سعر الإعلان: ${order.listingPriceEgp} • الخصم: ${order.discountEgp} • عمولة المنصة: ${order.platformFeeEgp} • مستحق البائع: ${order.sellerNetEgp} ج.م", style = MaterialTheme.typography.bodySmall)
                                     Text("المشتري: ${order.buyerName} (${order.buyerPhone})")
                                     Text("مرجع تحويل المشتري: ${order.buyerPaymentReference ?: "غير مسجل"}")
                                     Text("البائع: ${order.sellerName} • الوسيلة: ${if (order.paymentMethod == "INSTAPAY") "InstaPay" else "فودافون كاش"}")
