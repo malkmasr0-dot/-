@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.MarketplaceRepository
 import com.example.data.UiState
+import com.example.analytics.DiscoveryEngine
+import com.example.analytics.RecommendationContext
 import com.example.model.BrokerProfile
 import com.example.model.ClothingCategory
 import com.example.model.FavoriteItem
@@ -212,7 +214,7 @@ class MarketplaceViewModel(
     val filters: StateFlow<BrowseFilters> = _filters.asStateFlow()
 
     val filteredListingsState: StateFlow<UiState<List<Listing>>> =
-        combine(availableListingsState, _filters) { state, filter ->
+        combine(availableListingsState, _filters, favoritesState) { state, filter, favorites ->
             when (state) {
                 is UiState.Loading -> UiState.Loading
                 is UiState.Error -> state
@@ -250,8 +252,33 @@ class MarketplaceViewModel(
                         val matchesMaxPrice = filter.maxPriceEgp == null || item.priceEgp <= filter.maxPriceEgp
                         matchesQuery && matchesDept && matchesCategory && matchesSize && matchesGov && matchesCond && matchesSeller && matchesFeatured && matchesMaxPrice
                     }
+                    val favoriteIds = (favorites as? UiState.Success)?.data
+                        ?.map { it.listingId }
+                        ?.toSet()
+                        .orEmpty()
+                    val favoriteListings = state.data.filter { it.id in favoriteIds }
+                    fun favoritePreference(selector: (Listing) -> String): String? =
+                        favoriteListings.map(selector)
+                            .filter { it.isNotBlank() }
+                            .groupingBy { it }
+                            .eachCount()
+                            .maxByOrNull { it.value }
+                            ?.key
+                    val recommendationContext = RecommendationContext(
+                        category = filter.selectedCategory?.name ?: favoritePreference { it.category },
+                        size = filter.selectedSize ?: favoritePreference { it.size },
+                        governorate = filter.selectedGovernorate ?: favoritePreference { it.governorate },
+                        preferredCondition = filter.selectedCondition?.name
+                            ?: favoritePreference { it.condition },
+                        maxBudgetEgp = filter.maxPriceEgp,
+                        nowEpochMillis = System.currentTimeMillis()
+                    )
                     val sorted = when (filter.sortOption) {
-                        SortOption.NEWEST -> filtered
+                        SortOption.RECOMMENDED -> DiscoveryEngine.rank(filtered, recommendationContext)
+                            .map { it.listing }
+                        SortOption.NEWEST -> filtered.sortedByDescending {
+                            it.createdAt?.toDate()?.time ?: 0L
+                        }
                         SortOption.PRICE_LOW_HIGH -> filtered.sortedWith(
                             compareByDescending<Listing> { it.isFeatured() }.thenBy { it.priceEgp }
                         )
