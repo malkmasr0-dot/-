@@ -878,6 +878,7 @@ class MarketplaceRepository(
         deliveryGovernorate: String,
         deliveryAddress: String,
         buyerNote: String?,
+        paymentMethod: String,
         commissionPercent: Long,
         promoCode: PromoCode? = null,
         brokerProfile: BrokerProfile? = null
