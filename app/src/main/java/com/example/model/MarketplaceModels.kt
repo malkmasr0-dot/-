@@ -338,6 +338,7 @@ data class Order(
     val sellerId: String = "",
     val sellerName: String = "",
     val paymentMethod: String = "INSTAPAY",
+    val buyerPaymentReference: String? = null,
     val paymentStatus: String = "AWAITING_PAYMENT",
     val paymentConfirmedBy: String? = null,
     @ServerTimestamp val paymentConfirmedAt: Timestamp? = null,
