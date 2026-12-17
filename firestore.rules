@@ -395,7 +395,7 @@ service cloud.firestore {
       allow update: if isSignedIn() &&
                        isValidId(orderId) &&
                        incoming().status in ['PENDING', 'CONFIRMED', 'DELIVERED', 'CANCELLED', 'DECLINED'] &&
-                       (!('submittedPin' in incoming()) || (incoming().submittedPin is string && incoming().submittedPin.matches('^[0-9]{6}                       incoming().listingTitle == existing().listingTitle &&
+                       (!('submittedPin' in incoming()) || (incoming().submittedPin is string && incoming().submittedPin.matches('^[0-9]{6}' + '$'))) &&
                        incoming().listingSize == existing().listingSize &&
                        incoming().listingPriceEgp == existing().listingPriceEgp &&
                        incoming().platformFeeEgp == existing().platformFeeEgp &&
