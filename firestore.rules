@@ -129,6 +129,7 @@ service cloud.firestore {
              isValidId(data.sellerId) &&
              data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
              data.paymentMethod in ['INSTAPAY', 'VODAFONE_CASH'] &&
+             data.buyerPaymentReference is string && data.buyerPaymentReference.size() >= 3 && data.buyerPaymentReference.size() <= 80 &&
              (!('promoCode' in data) || (data.promoCode is string && data.promoCode.matches('^[A-Z0-9]{3,16}$'))) &&
              (!('discountEgp' in data) || (data.discountEgp is int && data.discountEgp >= 0 && data.discountEgp < data.listingPriceEgp)) &&
              (!('brokerId' in data) || isValidId(data.brokerId)) &&
