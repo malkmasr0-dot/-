@@ -879,6 +879,7 @@ class MarketplaceRepository(
         deliveryAddress: String,
         buyerNote: String?,
         paymentMethod: String,
+        buyerPaymentReference: String,
         commissionPercent: Long,
         promoCode: PromoCode? = null,
         brokerProfile: BrokerProfile? = null
@@ -893,7 +894,9 @@ class MarketplaceRepository(
             val cleanGov = deliveryGovernorate.trim()
             val cleanAddress = deliveryAddress.trim()
             val cleanNote = buyerNote?.trim()?.takeIf { it.isNotEmpty() }
+            val cleanPaymentReference = buyerPaymentReference.trim().take(80)
 
+            require(cleanPaymentReference.length in 3..80) { "أدخل رقم مرجع التحويل الظاهر في إيصال الدفع" }
             require(cleanPhone.length in 8..20) { "يرجى إدخال رقم هاتف صحيح للتواصل (٨ أرقام على الأقل)" }
             require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
                 "التوصيل والاستلام متاحان داخل أسيوط ومراكزها وملوي وديرمواس"
@@ -946,6 +949,7 @@ class MarketplaceRepository(
                 put("sellerName", listing.sellerName.take(60))
                 require(paymentMethod in setOf("INSTAPAY", "VODAFONE_CASH")) { "اختر InstaPay أو فودافون كاش" }
                 put("paymentMethod", paymentMethod)
+                put("buyerPaymentReference", cleanPaymentReference)
                 put("paymentStatus", "AWAITING_PAYMENT")
                 put("sellerPayoutStatus", "NOT_READY")
                 put("refundStatus", "NONE")
