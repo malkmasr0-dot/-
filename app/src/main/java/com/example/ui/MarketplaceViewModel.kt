@@ -602,6 +602,7 @@ class MarketplaceViewModel(
         governorate: String,
         address: String,
         note: String?,
+        paymentMethod: String,
         promoCode: PromoCode? = null,
         brokerProfile: BrokerProfile? = null,
         onSuccess: () -> Unit = {}
@@ -615,6 +616,7 @@ class MarketplaceViewModel(
                 deliveryGovernorate = governorate,
                 deliveryAddress = address,
                 buyerNote = note,
+                paymentMethod = paymentMethod,
                 commissionPercent = platformConfig.value.commissionPercent,
                 promoCode = promoCode,
                 brokerProfile = brokerProfile
@@ -936,6 +938,39 @@ class MarketplaceViewModel(
         }
     }
 
+
+    fun confirmOrderPayment(orderId: String) {
+        if (!isAdminUser) return
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.confirmOrderPaymentAsAdmin(orderId)
+            _isSubmitting.value = false
+            result.onSuccess { _messages.trySend("تم تأكيد وصول المبلغ؛ أصبح الطلب متاحاً للبائع") }
+                .onFailure { err -> _messages.trySend(userFacingErrorMessage(err, "تعذر تأكيد الدفع")) }
+        }
+    }
+
+    fun markSellerPayout(orderId: String, reference: String) {
+        if (!isAdminUser) return
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.markSellerPayoutAsAdmin(orderId, reference)
+            _isSubmitting.value = false
+            result.onSuccess { _messages.trySend("تم تسجيل تحويل مستحقات البائع") }
+                .onFailure { err -> _messages.trySend(userFacingErrorMessage(err, "تعذر تسجيل التحويل")) }
+        }
+    }
+
+    fun refundOrder(orderId: String, reference: String) {
+        if (!isAdminUser) return
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.refundOrderAsAdmin(orderId, reference)
+            _isSubmitting.value = false
+            result.onSuccess { _messages.trySend("تم تسجيل رد المبلغ وإلغاء الطلب") }
+                .onFailure { err -> _messages.trySend(userFacingErrorMessage(err, "تعذر تسجيل رد المبلغ")) }
+        }
+    }
 
     fun updateOrderDisputeStatus(disputeId: String, status: String) {
         if (!isAdminUser) return
