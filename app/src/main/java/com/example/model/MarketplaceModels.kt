@@ -59,8 +59,8 @@ enum class ListingStatus(val labelAr: String) {
 }
 
 enum class OrderStatus(val labelAr: String) {
-    PENDING("بانتظار التأكيد"),
-    CONFIRMED("تم التأكيد"),
+    PENDING("بانتظار تأكيد الدفع"),
+    CONFIRMED("تم تأكيد الدفع والحجز"),
     DELIVERED("تم التسليم"),
     CANCELLED("ملغي"),
     DECLINED("مرفوض");
@@ -69,6 +69,18 @@ enum class OrderStatus(val labelAr: String) {
         fun fromRaw(raw: String?): OrderStatus =
             entries.firstOrNull { it.name == raw } ?: PENDING
     }
+}
+
+enum class PaymentStatus(val labelAr: String) {
+    AWAITING_PAYMENT("بانتظار الدفع"),
+    CONFIRMED("الدفع مؤكد من الإدارة"),
+    REFUNDED("تم رد المبلغ")
+}
+
+enum class SellerPayoutStatus(val labelAr: String) {
+    NOT_READY("لم يحن موعد التحويل"),
+    PENDING("مستحق التحويل"),
+    PAID("تم تحويل مستحق البائع")
 }
 
 enum class FeaturedTier(val labelAr: String) {
@@ -325,7 +337,18 @@ data class Order(
     val buyerNote: String? = null,
     val sellerId: String = "",
     val sellerName: String = "",
-    val paymentMethod: String = "CASH_ON_DELIVERY",
+    val paymentMethod: String = "INSTAPAY",
+    val paymentStatus: String = "AWAITING_PAYMENT",
+    val paymentConfirmedBy: String? = null,
+    @ServerTimestamp val paymentConfirmedAt: Timestamp? = null,
+    val sellerPayoutStatus: String = "NOT_READY",
+    val sellerPayoutReference: String? = null,
+    val sellerPayoutBy: String? = null,
+    @ServerTimestamp val sellerPayoutAt: Timestamp? = null,
+    val refundStatus: String = "NONE",
+    val refundReference: String? = null,
+    val refundBy: String? = null,
+    @ServerTimestamp val refundAt: Timestamp? = null,
     val promoCode: String? = null,
     val discountEgp: Long = 0L,
     val brokerId: String? = null,
