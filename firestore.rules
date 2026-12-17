@@ -467,16 +467,16 @@ service cloud.firestore {
                            !isAdmin() &&
                            !(existing().status in ['DELIVERED', 'CANCELLED', 'DECLINED']) &&
                            incoming().paymentStatus == existing().paymentStatus &&
-                           incoming().paymentConfirmedBy == existing().paymentConfirmedBy &&
-                           incoming().paymentConfirmedAt == existing().paymentConfirmedAt &&
+                           incoming().get('paymentConfirmedBy', '') == existing().get('paymentConfirmedBy', '') &&
+                           incoming().get('paymentConfirmedAt', null) == existing().get('paymentConfirmedAt', null) &&
                            incoming().sellerPayoutStatus == existing().sellerPayoutStatus &&
-                           incoming().sellerPayoutReference == existing().sellerPayoutReference &&
-                           incoming().sellerPayoutBy == existing().sellerPayoutBy &&
-                           incoming().sellerPayoutAt == existing().sellerPayoutAt &&
+                           incoming().get('sellerPayoutReference', '') == existing().get('sellerPayoutReference', '') &&
+                           incoming().get('sellerPayoutBy', '') == existing().get('sellerPayoutBy', '') &&
+                           incoming().get('sellerPayoutAt', null) == existing().get('sellerPayoutAt', null) &&
                            incoming().refundStatus == existing().refundStatus &&
-                           incoming().refundReference == existing().refundReference &&
-                           incoming().refundBy == existing().refundBy &&
-                           incoming().refundAt == existing().refundAt &&
+                           incoming().get('refundReference', '') == existing().get('refundReference', '') &&
+                           incoming().get('refundBy', '') == existing().get('refundBy', '') &&
+                           incoming().get('refundAt', null) == existing().get('refundAt', null) &&
                            (
                              // Buyer may cancel only before admin confirms payment.
                              (request.auth.uid == existing().buyerId &&
