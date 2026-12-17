@@ -387,6 +387,14 @@ service cloud.firestore {
                        incoming().paymentStatus == 'AWAITING_PAYMENT' &&
                        incoming().sellerPayoutStatus == 'NOT_READY' &&
                        incoming().refundStatus == 'NONE' &&
+                       !('paymentConfirmedBy' in incoming()) &&
+                       !('paymentConfirmedAt' in incoming()) &&
+                       !('sellerPayoutReference' in incoming()) &&
+                       !('sellerPayoutBy' in incoming()) &&
+                       !('sellerPayoutAt' in incoming()) &&
+                       !('refundReference' in incoming()) &&
+                       !('refundBy' in incoming()) &&
+                       !('refundAt' in incoming()) &&
                        !('submittedPin' in incoming()) &&
                        incoming().keys().hasAll(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'sellerId', 'sellerName', 'paymentMethod', 'paymentStatus', 'sellerPayoutStatus', 'refundStatus', 'status', 'createdAt', 'updatedAt']) &&
                        incoming().keys().hasOnly(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'listingImageBase64', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'buyerNote', 'sellerId', 'sellerName', 'paymentMethod', 'buyerPaymentReference', 'paymentStatus', 'paymentConfirmedBy', 'paymentConfirmedAt', 'sellerPayoutStatus', 'sellerPayoutReference', 'sellerPayoutBy', 'sellerPayoutAt', 'refundStatus', 'refundReference', 'refundBy', 'refundAt', 'promoCode', 'discountEgp', 'brokerId', 'brokerCode', 'brokerName', 'brokerCommissionEgp', 'status', 'createdAt', 'updatedAt']) &&
