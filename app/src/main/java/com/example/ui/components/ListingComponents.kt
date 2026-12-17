@@ -245,13 +245,13 @@ fun PlatformHeroShowcase(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(22.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(225.dp)
+                .height(238.dp)
         ) {
             AsyncImage(
                 model = R.drawable.img_shoes_editorial_1797142797058,
@@ -296,7 +296,7 @@ fun PlatformHeroShowcase(
                         )
                     }
                     Text(
-                        text = "أهلاً بكم يا أهالي أسيوط وديروط",
+                        text = "اختاري قطعة جديدة تحبيها",
                         style = MaterialTheme.typography.headlineMedium,
                         color = Color.White,
                         fontWeight = FontWeight.Bold
@@ -393,9 +393,9 @@ private fun DepartmentPhotoCard(
 ) {
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
@@ -403,7 +403,7 @@ private fun DepartmentPhotoCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(112.dp)
+                    .height(132.dp)
             ) {
                 if (imageRes != null) {
                     AsyncImage(
@@ -581,7 +581,7 @@ fun ActiveMerchantsStrip(
             .map { (sellerId, items) ->
                 Triple(
                     sellerId,
-                    items.first().sellerName.ifBlank { "متجر أسيوط وديروط" },
+                    items.first().sellerName.ifBlank { "متجر مستعملك" },
                     items.size to items.first().governorate
                 )
             }
@@ -842,7 +842,7 @@ fun ListingGridCard(
             .fillMaxWidth()
             .clickable(onClick = onCardClick)
             .testTag("listing_card_${listing.id}"),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(18.dp),
         border = BorderStroke(
             width = if (isFeatured) 1.5.dp else 1.dp,
             color = if (isFeatured) {
@@ -860,8 +860,8 @@ fun ListingGridCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1.0f)
-                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                    .aspectRatio(0.88f)
+                    .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
             ) {
                 GarmentArtwork(
                     imageBase64 = listing.imageBase64,
