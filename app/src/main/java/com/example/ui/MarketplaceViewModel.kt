@@ -371,12 +371,12 @@ class MarketplaceViewModel(
         val profileName = (profileState.value as? UiState.Success)?.data?.displayName
         return profileName?.takeIf { it.isNotBlank() }
             ?: currentUserDisplayName.takeIf { it.isNotBlank() }
-            ?: "عضو أسيوط وديروط"
+            ?: "عضو مستعملك"
     }
 
     fun effectiveGovernorate(): String {
         val profileGov = (profileState.value as? UiState.Success)?.data?.governorate
-        return profileGov?.takeIf { it.isNotBlank() } ?: "أسيوط - المدينة"
+        return profileGov?.takeIf { it.isNotBlank() } ?: "ملوي - المدينة"
     }
 
     fun effectivePhone(): String {
