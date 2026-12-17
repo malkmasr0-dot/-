@@ -12,6 +12,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 
 private val LightColorScheme = lightColorScheme(
     primary = TerracottaPrimary,
@@ -85,9 +86,10 @@ val AppShapes = Shapes(
 fun DolabMasrTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
+    themeId: String = "rose",
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
+    val baseScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -95,6 +97,27 @@ fun DolabMasrTheme(
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
+
+    val accent = when (themeId) {
+        "violet" -> Color(0xFF7654A8)
+        "ocean" -> Color(0xFF247A91)
+        "sage" -> Color(0xFF527B68)
+        else -> Color(0xFFC51C83)
+    }
+    val accentContainer = when (themeId) {
+        "violet" -> Color(0xFFEDE4F8)
+        "ocean" -> Color(0xFFDCEFF3)
+        "sage" -> Color(0xFFE2EFE6)
+        else -> Color(0xFFF8E2EF)
+    }
+    val colorScheme = baseScheme.copy(
+        primary = accent,
+        secondary = accent,
+        tertiary = accent,
+        primaryContainer = accentContainer,
+        secondaryContainer = accentContainer,
+        tertiaryContainer = accentContainer
+    )
 
     MaterialTheme(
         colorScheme = colorScheme,
