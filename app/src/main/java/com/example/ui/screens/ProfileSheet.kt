@@ -35,6 +35,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,8 @@ fun ProfileBottomSheet(
     myPurchasesCount: Int,
     isAdminUser: Boolean = false,
     isSubmitting: Boolean,
+    themeId: String = "rose",
+    onThemeChange: (String) -> Unit = {},
     onDismiss: () -> Unit,
     onOpenAdminDashboard: () -> Unit = {},
     onOpenBrokerDashboard: () -> Unit = {},
@@ -112,6 +115,14 @@ fun ProfileBottomSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
+            }
+
+            Text("مظهر التطبيق", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            Text("اختار اللون اللي يناسبك، والتغيير هيتطبق على كل الشاشات.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf("rose" to "وردي", "violet" to "موف", "ocean" to "أزرق", "sage" to "أخضر هادئ").forEach { (id, label) ->
+                    FilterChip(selected = themeId == id, onClick = { onThemeChange(id) }, label = { Text(label) })
                 }
             }
 
