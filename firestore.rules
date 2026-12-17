@@ -185,7 +185,517 @@ service cloud.firestore {
 
     function isValidPlatformConfig(data) {
       return data.commissionPercent is int && data.commissionPercent >= 1 && data.commissionPercent <= 25 &&
-             data.boostFeeEgp is int && data.boostFeeEgp >= 10 && data.boostFeeEgp <= 5000;
+             data.boostFeeEgp is int && data.boostFeeEgp >= 10 && data.boostFeeEgp <= 5000 &&
+             (!('instapayHandle' in data) || (data.instapayHandle is string && data.instapayHandle.size() <= 100)) &&
+             (!('vodafoneCashNumber' in data) || (data.vodafoneCashNumber is string && data.vodafoneCashNumber.matches('^[0-9]{0,20}
+    }
+
+    function isValidReport(data) {
+      return isValidId(data.listingId) &&
+             data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 100 &&
+             isValidId(data.sellerId) &&
+             data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
+             data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 80 &&
+             (!('details' in data) || (data.details is string && data.details.size() <= 300)) &&
+             data.status in ['OPEN', 'RESOLVED', 'DISMISSED'];
+    }
+
+
+
+    // Bind each reserved listing to exactly one order. Status changes must be atomic.
+    function validListingStatusTransition(listingId) {
+      return (
+        existing().status == 'AVAILABLE' &&
+        incoming().status == 'RESERVED' &&
+        ('reservedOrderId' in incoming()) &&
+        isValidId(incoming().reservedOrderId) &&
+        existsAfter(/databases/$(database)/documents/orders/$(incoming().reservedOrderId)) &&
+        getAfter(/databases/$(database)/documents/orders/$(incoming().reservedOrderId)).data.listingId == listingId &&
+        getAfter(/databases/$(database)/documents/orders/$(incoming().reservedOrderId)).data.sellerId == existing().sellerId &&
+        getAfter(/databases/$(database)/documents/orders/$(incoming().reservedOrderId)).data.status == 'CONFIRMED'
+      ) || (
+        existing().status == 'AVAILABLE' &&
+        incoming().status == 'SOLD' &&
+        !('reservedOrderId' in existing()) &&
+        !('reservedOrderId' in incoming())
+      ) || (
+        existing().status == 'SOLD' &&
+        !('reservedOrderId' in existing()) &&
+        incoming().status == 'AVAILABLE' &&
+        !('reservedOrderId' in incoming())
+      ) || (
+        existing().status == 'RESERVED' &&
+        existing().reservedOrderId is string &&
+        isValidId(existing().reservedOrderId) &&
+        incoming().status == 'AVAILABLE' &&
+        !('reservedOrderId' in incoming()) &&
+        existsAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)) &&
+        getAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)).data.listingId == listingId &&
+        getAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)).data.status in ['DECLINED', 'CANCELLED']
+      ) || (
+        existing().status == 'RESERVED' &&
+        existing().reservedOrderId is string &&
+        isValidId(existing().reservedOrderId) &&
+        incoming().status == 'SOLD' &&
+        incoming().reservedOrderId == existing().reservedOrderId &&
+        existsAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)) &&
+        getAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)).data.listingId == listingId &&
+        getAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)).data.status == 'DELIVERED'
+      );
+    }
+
+    // --- COLLECTIONS ---
+    match /platform_config/{docId} {
+      allow get: if isSignedIn() && docId == 'settings';
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+                               docId == 'settings' &&
+                               isValidPlatformConfig(incoming()) &&
+                               incoming().keys().hasAll(['commissionPercent', 'boostFeeEgp', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['commissionPercent', 'boostFeeEgp', 'instapayHandle', 'vodafoneCashNumber', 'updatedAt']) &&
+                               incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'governorate', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'governorate', 'phone', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'governorate', 'phone', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /favorites/{listingId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(listingId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(listingId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().listingId == listingId &&
+                         incoming().keys().hasAll(['userId', 'listingId', 'title', 'priceEgp', 'size', 'governorate', 'category', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'listingId', 'title', 'priceEgp', 'size', 'governorate', 'category', 'imageBase64', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidFavoriteItem(incoming());
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(listingId) && request.auth.uid == userId;
+      }
+    }
+
+    match /listings/{listingId} {
+      allow get: if isSignedIn() &&
+                    isValidId(listingId) &&
+                    (existing().status == 'AVAILABLE' || existing().sellerId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn() &&
+                     (existing().status == 'AVAILABLE' || existing().sellerId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       isValidListing(incoming()) &&
+                       incoming().sellerId == request.auth.uid &&
+                       incoming().status == 'AVAILABLE' &&
+                       (
+                         incoming().category == 'KUWAITI_PRODUCTS'
+                           ? incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'category', 'priceEgp', 'imageBase64', 'status', 'createdAt', 'updatedAt'])
+                           : (
+                               ((incoming().featuredTier == 'STANDARD' && incoming().boostFeePaidEgp == 0) ||
+                                (incoming().featuredTier == 'FEATURED' && incoming().boostFeePaidEgp >= 10)) &&
+                               incoming().keys().hasAll(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'governorate', 'priceEgp', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt'])
+                             )
+                       ) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       isValidListing(incoming()) &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           existing().sellerId == request.auth.uid &&
+                           (existing().status != 'SOLD' || !('reservedOrderId' in existing())) &&
+                           (
+                             (existing().category == 'KUWAITI_PRODUCTS' &&
+                              incoming().category == 'KUWAITI_PRODUCTS' &&
+                              (
+                                incoming().diff(existing()).affectedKeys().hasOnly(['title', 'priceEgp', 'imageBase64', 'updatedAt']) ||
+                                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reservedOrderId', 'updatedAt']) && validListingStatusTransition(listingId)
+                              )) ||
+                             (existing().category != 'KUWAITI_PRODUCTS' &&
+                              (
+                                // Action: Edit listing details (preserves status & boost fields)
+                                (incoming().status == existing().status &&
+                                 incoming().featuredTier == existing().featuredTier &&
+                                 incoming().boostFeePaidEgp == existing().boostFeePaidEgp &&
+                                 incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'updatedAt'])) ||
+                                // Action: Upgrade listing to FEATURED
+                                (existing().featuredTier == 'STANDARD' &&
+                                 incoming().featuredTier == 'FEATURED' &&
+                                 incoming().boostFeePaidEgp >= 10 &&
+                                 incoming().diff(existing()).affectedKeys().hasOnly(['featuredTier', 'boostFeePaidEgp', 'updatedAt'])) ||
+                                // Action: Transition listing status
+                                (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reservedOrderId', 'updatedAt']) && validListingStatusTransition(listingId))
+                              ))
+                           )
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(listingId) && (existing().sellerId == request.auth.uid || isAdmin());
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() &&
+                    isValidId(orderId) &&
+                    (existing().buyerId == request.auth.uid || existing().sellerId == request.auth.uid || (('brokerId' in existing()) && existing().brokerId == request.auth.uid) || isAdmin());
+
+      allow list: if isSignedIn() &&
+                     (existing().buyerId == request.auth.uid || existing().sellerId == request.auth.uid || (('brokerId' in existing()) && existing().brokerId == request.auth.uid) || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidOrder(incoming()) &&
+                       incoming().buyerId == request.auth.uid &&
+                       incoming().sellerId != request.auth.uid &&
+                       (!('brokerId' in incoming()) || incoming().brokerId != request.auth.uid) &&
+                       incoming().status == 'PENDING' &&
+                       incoming().paymentStatus == 'AWAITING_PAYMENT' &&
+                       incoming().sellerPayoutStatus == 'NOT_READY' &&
+                       incoming().refundStatus == 'NONE' &&
+                       !('submittedPin' in incoming()) &&
+                       incoming().keys().hasAll(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'sellerId', 'sellerName', 'paymentMethod', 'paymentStatus', 'sellerPayoutStatus', 'refundStatus', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'listingImageBase64', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'buyerNote', 'sellerId', 'sellerName', 'paymentMethod', 'paymentStatus', 'paymentConfirmedBy', 'paymentConfirmedAt', 'sellerPayoutStatus', 'sellerPayoutReference', 'sellerPayoutBy', 'sellerPayoutAt', 'refundStatus', 'refundReference', 'refundBy', 'refundAt', 'promoCode', 'discountEgp', 'brokerId', 'brokerCode', 'brokerName', 'brokerCommissionEgp', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       existsAfter(/databases/$(database)/documents/orders/$(orderId)/protection/pin) &&
+                       exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'AVAILABLE' &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId &&
+                       incoming().listingPriceEgp == get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.priceEgp;
+
+      allow update: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       incoming().status in ['PENDING', 'CONFIRMED', 'DELIVERED', 'CANCELLED', 'DECLINED'] &&
+                       (!('submittedPin' in incoming()) || (incoming().submittedPin is string && incoming().submittedPin.matches('^[0-9]{6}' + '$'))) &&
+                       incoming().listingSize == existing().listingSize &&
+                       incoming().listingPriceEgp == existing().listingPriceEgp &&
+                       incoming().platformFeeEgp == existing().platformFeeEgp &&
+                       incoming().sellerNetEgp == existing().sellerNetEgp &&
+                       incoming().get('brokerCommissionEgp', 0) == existing().get('brokerCommissionEgp', 0) &&
+                       incoming().get('brokerId', '') == existing().get('brokerId', '') &&
+                       incoming().get('brokerCode', '') == existing().get('brokerCode', '') &&
+                       incoming().get('brokerName', '') == existing().get('brokerName', '') &&
+                       incoming().get('promoCode', '') == existing().get('promoCode', '') &&
+                       incoming().get('discountEgp', 0) == existing().get('discountEgp', 0) &&
+                       incoming().buyerId == existing().buyerId &&
+                       incoming().buyerName == existing().buyerName &&
+                       incoming().buyerPhone == existing().buyerPhone &&
+                       incoming().deliveryGovernorate == existing().deliveryGovernorate &&
+                       incoming().deliveryAddress == existing().deliveryAddress &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().sellerName == existing().sellerName &&
+                       incoming().paymentMethod == existing().paymentMethod &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         (
+                           isAdmin() &&
+                           (
+                             // Only the administrator can confirm real incoming payment.
+                             (existing().status == 'PENDING' &&
+                              existing().paymentStatus == 'AWAITING_PAYMENT' &&
+                              incoming().status == existing().status &&
+                              incoming().paymentStatus == 'CONFIRMED' &&
+                              incoming().paymentConfirmedBy == request.auth.uid &&
+                              incoming().paymentConfirmedAt is timestamp &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'paymentConfirmedBy', 'paymentConfirmedAt', 'updatedAt'])) ||
+                             // Seller payout is recorded only after the buyer's PIN-confirmed delivery.
+                             (existing().status == 'DELIVERED' &&
+                              existing().paymentStatus == 'CONFIRMED' &&
+                              existing().sellerPayoutStatus != 'PAID' &&
+                              incoming().sellerPayoutStatus == 'PAID' &&
+                              incoming().sellerPayoutReference is string &&
+                              incoming().sellerPayoutReference.size() >= 3 &&
+                              incoming().sellerPayoutReference.size() <= 80 &&
+                              incoming().sellerPayoutBy == request.auth.uid &&
+                              incoming().sellerPayoutAt is timestamp &&
+                              incoming().status == existing().status &&
+                              incoming().paymentStatus == existing().paymentStatus &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['sellerPayoutStatus', 'sellerPayoutReference', 'sellerPayoutBy', 'sellerPayoutAt', 'updatedAt'])) ||
+                             // Refunds are admin-only and require a confirmed incoming payment.
+                             (existing().paymentStatus == 'CONFIRMED' &&
+                              existing().status in ['PENDING', 'CONFIRMED', 'DECLINED'] &&
+                              incoming().status == 'CANCELLED' &&
+                              incoming().paymentStatus == 'REFUNDED' &&
+                              incoming().refundStatus == 'COMPLETED' &&
+                              incoming().refundReference is string &&
+                              incoming().refundReference.size() >= 3 &&
+                              incoming().refundReference.size() <= 80 &&
+                              incoming().refundBy == request.auth.uid &&
+                              incoming().refundAt is timestamp &&
+                              incoming().sellerPayoutStatus == existing().sellerPayoutStatus &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'refundStatus', 'refundReference', 'refundBy', 'refundAt', 'updatedAt']) &&
+                              (existing().status != 'CONFIRMED' ||
+                               (existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
+                                getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'AVAILABLE' &&
+                                !('reservedOrderId' in getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data))))
+                           )
+                         ) ||
+                         (
+                           !isAdmin() &&
+                           !(existing().status in ['DELIVERED', 'CANCELLED', 'DECLINED']) &&
+                           incoming().paymentStatus == existing().paymentStatus &&
+                           incoming().get('paymentConfirmedBy', '') == existing().get('paymentConfirmedBy', '') &&
+                           incoming().get('paymentConfirmedAt', null) == existing().get('paymentConfirmedAt', null) &&
+                           incoming().sellerPayoutStatus == existing().sellerPayoutStatus &&
+                           incoming().get('sellerPayoutReference', '') == existing().get('sellerPayoutReference', '') &&
+                           incoming().get('sellerPayoutBy', '') == existing().get('sellerPayoutBy', '') &&
+                           incoming().get('sellerPayoutAt', null) == existing().get('sellerPayoutAt', null) &&
+                           incoming().refundStatus == existing().refundStatus &&
+                           incoming().get('refundReference', '') == existing().get('refundReference', '') &&
+                           incoming().get('refundBy', '') == existing().get('refundBy', '') &&
+                           incoming().get('refundAt', null) == existing().get('refundAt', null) &&
+                           (
+                             // Buyer may cancel only before admin confirms payment.
+                             (request.auth.uid == existing().buyerId &&
+                              existing().status == 'PENDING' &&
+                              existing().paymentStatus == 'AWAITING_PAYMENT' &&
+                              incoming().status == 'CANCELLED' &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                             // Seller confirms only after the administrator confirms payment.
+                             (request.auth.uid == existing().sellerId &&
+                              existing().status == 'PENDING' &&
+                              existing().paymentStatus == 'CONFIRMED' &&
+                              incoming().status == 'CONFIRMED' &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                               existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
+                               getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'RESERVED' &&
+                               getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.reservedOrderId == orderId) ||
+                             // Seller declines an order; confirmed payments remain for admin refund.
+                             (request.auth.uid == existing().sellerId &&
+                              existing().status in ['PENDING', 'CONFIRMED'] &&
+                              incoming().status == 'DECLINED' &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                               (existing().status == 'PENDING' ||
+                                (existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
+                                 getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'AVAILABLE' &&
+                                 !('reservedOrderId' in getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data)))) ||
+                             // Seller completes delivery only with buyer PIN after payment confirmation.
+                             (request.auth.uid == existing().sellerId &&
+                              existing().status == 'CONFIRMED' &&
+                              existing().paymentStatus == 'CONFIRMED' &&
+                              incoming().status == 'DELIVERED' &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'submittedPin', 'updatedAt']) &&
+                              incoming().submittedPin is string &&
+                              get(/databases/$(database)/documents/orders/$(orderId)/protection/pin).data.pin == incoming().submittedPin &&
+                               existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
+                               getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'SOLD' &&
+                               getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.reservedOrderId == orderId)
+                           )
+                         )
+                       );
+
+      allow delete: if false;
+
+      match /protection/{docId} {
+        allow get: if isSignedIn() && isValidId(orderId) && docId == 'pin' && (existing().buyerId == request.auth.uid || isAdmin());
+        allow list: if isAdmin();
+        allow create: if isSignedIn() &&
+                         isValidId(orderId) &&
+                         docId == 'pin' &&
+                         incoming().buyerId == request.auth.uid &&
+                         incoming().orderId == orderId &&
+                         isValidId(incoming().sellerId) &&
+                         incoming().sellerId != request.auth.uid &&
+                         incoming().pin is string &&
+                         incoming().pin.matches('^[0-9]{6}$') &&
+                         incoming().keys().hasAll(['orderId', 'buyerId', 'sellerId', 'pin', 'createdAt']) &&
+                         incoming().keys().hasOnly(['orderId', 'buyerId', 'sellerId', 'pin', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    match /reports/{reportId} {
+      allow get, list: if isSignedIn() && (existing().reporterId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().reporterId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       isValidReport(incoming()) &&
+                       incoming().keys().hasAll(['listingId', 'listingTitle', 'sellerId', 'reporterId', 'reason', 'status', 'createdAt']) &&
+                       incoming().keys().hasOnly(['listingId', 'listingTitle', 'sellerId', 'reporterId', 'reason', 'details', 'status', 'createdAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+      allow update: if isAdmin() &&
+                       isValidId(reportId) &&
+                       isValidReport(incoming()) &&
+                       incoming().listingId == existing().listingId &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().reporterId == existing().reporterId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+
+    match /promo_codes/{code} {
+      allow get: if isSignedIn() && isValidPromoCodeId(code);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidPromoCodeId(code) &&
+                       incoming().code == code &&
+                       isValidPromoCode(incoming()) &&
+                       incoming().keys().hasAll(['code', 'discountPercent', 'isActive', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['code', 'discountPercent', 'isActive', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow update: if isAdmin() &&
+                       isValidPromoCodeId(code) &&
+                       incoming().code == existing().code &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidPromoCode(incoming()) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['discountPercent', 'isActive', 'updatedAt']);
+      allow delete: if isAdmin() && isValidPromoCodeId(code);
+    }
+
+    match /price_offers/{offerId} {
+      allow get, list: if isSignedIn() && (existing().buyerId == request.auth.uid || existing().sellerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(offerId) &&
+                       isValidPriceOffer(incoming()) &&
+                       incoming().buyerId == request.auth.uid &&
+                       incoming().sellerId != request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll(['listingId', 'listingTitle', 'listingPriceEgp', 'offeredPriceEgp', 'buyerId', 'buyerName', 'sellerId', 'sellerName', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['listingId', 'listingTitle', 'listingPriceEgp', 'offeredPriceEgp', 'listingImageBase64', 'buyerId', 'buyerName', 'sellerId', 'sellerName', 'note', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'AVAILABLE' &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId;
+      allow update: if isSignedIn() &&
+                       isValidId(offerId) &&
+                       isValidPriceOffer(incoming()) &&
+                       existing().status == 'PENDING' &&
+                       incoming().sellerId == request.auth.uid &&
+                       incoming().status in ['ACCEPTED', 'DECLINED'] &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isSignedIn() &&
+                       isValidId(offerId) &&
+                       existing().buyerId == request.auth.uid &&
+                       existing().status == 'PENDING';
+    }
+
+    match /reviews/{orderId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidReview(incoming()) &&
+                       incoming().buyerId == request.auth.uid &&
+                       incoming().orderId == orderId &&
+                       incoming().keys().hasAll(['orderId', 'listingId', 'listingTitle', 'sellerId', 'buyerId', 'buyerName', 'rating', 'createdAt']) &&
+                       incoming().keys().hasOnly(['orderId', 'listingId', 'listingTitle', 'sellerId', 'buyerId', 'buyerName', 'rating', 'comment', 'createdAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       exists(/databases/$(database)/documents/orders/$(orderId)) &&
+                       get(/databases/$(database)/documents/orders/$(orderId)).data.buyerId == request.auth.uid &&
+                       get(/databases/$(database)/documents/orders/$(orderId)).data.sellerId == incoming().sellerId &&
+                       get(/databases/$(database)/documents/orders/$(orderId)).data.status == 'DELIVERED';
+      allow update, delete: if false;
+    }
+
+    match /broker_codes/{code} {
+      allow get: if isSignedIn() && isValidPromoCodeId(code);
+      allow list: if isSignedIn() && (existing().brokerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidPromoCodeId(code) &&
+                       incoming().code == code &&
+                       incoming().brokerId == request.auth.uid &&
+                       incoming().isActive == true &&
+                       isValidBrokerProfile(incoming()) &&
+                       incoming().keys().hasAll(['code', 'brokerId', 'brokerName', 'phone', 'zone', 'commissionPercent', 'isActive', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['code', 'brokerId', 'brokerName', 'phone', 'zone', 'commissionPercent', 'isActive', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow update: if isSignedIn() &&
+                       isValidPromoCodeId(code) &&
+                       incoming().code == existing().code &&
+                       incoming().brokerId == existing().brokerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidBrokerProfile(incoming()) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         (existing().brokerId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['brokerName', 'phone', 'zone', 'commissionPercent', 'isActive', 'updatedAt'])) ||
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['commissionPercent', 'isActive', 'updatedAt']))
+                       );
+      allow delete: if isAdmin() && isValidPromoCodeId(code);
+    }
+
+    match /order_disputes/{disputeId} {
+      function linkedOrder() {
+        return get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data;
+      }
+      allow get, list: if isSignedIn() &&
+        (resource.data.reporterId == request.auth.uid ||
+         resource.data.otherPartyId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        isValidId(disputeId) &&
+        request.resource.data.keys().hasAll(['orderId', 'reporterId', 'otherPartyId', 'reason', 'details', 'status', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['orderId', 'reporterId', 'otherPartyId', 'reason', 'details', 'status', 'createdAt']) &&
+        isValidId(request.resource.data.orderId) &&
+        request.resource.data.reporterId == request.auth.uid &&
+        request.resource.data.otherPartyId is string &&
+        request.resource.data.reason is string && request.resource.data.reason.size() >= 3 && request.resource.data.reason.size() <= 80 &&
+        request.resource.data.details is string && request.resource.data.details.size() >= 10 && request.resource.data.details.size() <= 500 &&
+        request.resource.data.status == 'OPEN' &&
+        request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
+        exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId)) &&
+        (linkedOrder().buyerId == request.auth.uid || linkedOrder().sellerId == request.auth.uid) &&
+        request.resource.data.otherPartyId ==
+          (linkedOrder().buyerId == request.auth.uid ? linkedOrder().sellerId : linkedOrder().buyerId) &&
+        linkedOrder().status in ['PENDING', 'CONFIRMED', 'DELIVERED'];
+      allow update: if isAdmin() &&
+        isValidId(disputeId) &&
+        request.resource.data.orderId == resource.data.orderId &&
+        request.resource.data.reporterId == resource.data.reporterId &&
+        request.resource.data.otherPartyId == resource.data.otherPartyId &&
+        request.resource.data.reason == resource.data.reason &&
+        request.resource.data.details == resource.data.details &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.status in ['OPEN', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED'] &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if false;
+    }
+  }
+}
+)));
     }
 
     function isValidReport(data) {
