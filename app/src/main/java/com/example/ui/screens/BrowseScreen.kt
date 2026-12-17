@@ -159,9 +159,9 @@ fun BrowseScreen(
             modifier = Modifier
                 .widthIn(max = 1120.dp)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Website Search + Quick Department Filter Bar
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -391,14 +391,24 @@ fun BrowseScreen(
                     }
 
                     if (filters.selectedCategory == null) {
-                        visibleCategories.forEach { category ->
-                            CategoryShowcaseCard(
-                                category = category,
-                                itemCount = categoryCounts[category] ?: 0,
-                                selected = false,
-                                onClick = { onCategorySelect(category) },
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                        visibleCategories.chunked(2).forEach { categoryRow ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                categoryRow.forEach { category ->
+                                    CategoryShowcaseCard(
+                                        category = category,
+                                        itemCount = categoryCounts[category] ?: 0,
+                                        selected = false,
+                                        onClick = { onCategorySelect(category) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                if (categoryRow.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
                         }
                     } else {
                         CategoryShowcaseCard(
