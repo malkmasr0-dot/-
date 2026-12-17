@@ -186,7 +186,7 @@ fun SellItemScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = if (isKuwaitiProduct) "أدخل اسم المنتج وسعره فقط" else "الاستخدام والنشر لأهالي ملوي فقط — اختار القسم المناسب واعرض منتجك في دولاب مصر",
+                        text = if (isKuwaitiProduct) "أدخل اسم المنتج وسعره فقط" else "الاستخدام والنشر لأهالي ملوي فقط — اختار القسم المناسب واعرض منتجك في لقطة ماركت",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
