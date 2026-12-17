@@ -372,7 +372,7 @@ data class BrokerProfile(
     val brokerId: String = "",
     val brokerName: String = "",
     val phone: String = "",
-    val zone: String = "أسيوط وديروط",
+    val zone: String = "أسيوط والمنيا",
     val commissionPercent: Long = 5L,
     val isActive: Boolean = true,
     @ServerTimestamp val createdAt: Timestamp? = null,
