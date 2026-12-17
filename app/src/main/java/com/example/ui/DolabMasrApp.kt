@@ -56,6 +56,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -402,6 +405,37 @@ private fun AuthenticatedPlatformShell(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .drawBehind {
+                    val base = MaterialTheme.colorScheme.background
+                    val tint = MaterialTheme.colorScheme.primary
+                    val soft = MaterialTheme.colorScheme.secondary
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                base,
+                                MaterialTheme.colorScheme.surfaceContainerLow,
+                                base
+                            ),
+                            start = Offset.Zero,
+                            end = Offset(size.width, size.height)
+                        )
+                    )
+                    drawCircle(
+                        color = tint.copy(alpha = 0.055f),
+                        radius = size.minDimension * 0.48f,
+                        center = Offset(size.width * 1.02f, size.height * 0.08f)
+                    )
+                    drawCircle(
+                        color = soft.copy(alpha = 0.045f),
+                        radius = size.minDimension * 0.36f,
+                        center = Offset(size.width * -0.08f, size.height * 0.58f)
+                    )
+                    drawCircle(
+                        color = tint.copy(alpha = 0.035f),
+                        radius = size.minDimension * 0.27f,
+                        center = Offset(size.width * 0.92f, size.height * 0.92f)
+                    )
+                }
         ) {
             when (currentSection) {
                 PlatformSection.STOREFRONT -> BrowseScreen(
