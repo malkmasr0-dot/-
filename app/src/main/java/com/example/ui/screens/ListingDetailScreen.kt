@@ -318,8 +318,8 @@ fun ListingDetailScreen(
                     .widthIn(max = 640.dp)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (!isKuwaitiProduct) {
                 // Hero Garment Image
@@ -329,8 +329,8 @@ fun ListingDetailScreen(
                     contentDescription = listing.title,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(310.dp)
-                        .clip(RoundedCornerShape(22.dp))
+                        .height(260.dp)
+                        .clip(RoundedCornerShape(18.dp))
                 )
                 }
 
@@ -442,7 +442,7 @@ fun ListingDetailScreen(
                 if (!isKuwaitiProduct) {
                 // Key Specs Grid Card
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    .shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     tonalElevation = 1.dp,
                     modifier = Modifier.fillMaxWidth()
