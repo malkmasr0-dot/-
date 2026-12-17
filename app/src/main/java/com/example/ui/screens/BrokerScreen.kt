@@ -253,7 +253,7 @@ fun BrokerScreen(
                                                 }
                                                 Button(
                                                     onClick = {
-                                                        val text = "🤝 أنا وسيط معتمد في منصة دولاب ملوي للشوزات والشنط!\n" +
+                                                        val text = "🤝 أنا وسيط معتمد في منصة مستعملك للملابس والأحذية!\n" +
                                                             "⭐ استخدم كود الوسيط (${broker.code}) عند الطلب لضمان المتابعة وأفضل عروض ملوي.\n" +
                                                             "📞 للتواصل: ${broker.phone}"
                                                         val intent = Intent(Intent.ACTION_SEND).apply {
@@ -359,7 +359,7 @@ fun BrokerScreen(
                                 item {
                                     EmptyMarketplaceState(
                                         title = "لا توجد منتجات متاحة للتسويق حالياً",
-                                        subtitle = "بمجرد نشر أعضاء ملوي لشوزات أو شنط جديدة ستظهر هنا لحساب عمولتك عليها",
+                                        subtitle = "بمجرد نشر أعضاء ملوي لملابس أو أحذية جديدة ستظهر هنا لحساب عمولتك عليها",
                                         modifier = Modifier.padding(vertical = 24.dp)
                                     )
                                 }
@@ -658,7 +658,7 @@ private fun BrokerOnboardingContent(
                             )
                         }
                         Text(
-                            text = "اكسب عمولة فورية على كل شوز أو شنطة تبيعها أو تتوسط فيها لأهالي ملوي بدون رأس مال.",
+                            text = "اكسب عمولة فورية على كل قطعة ملابس أو حذاء تبيعها أو تتوسط فيها لأهالي ملوي بدون رأس مال.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color(0xFFE4E7EC)
                         )
