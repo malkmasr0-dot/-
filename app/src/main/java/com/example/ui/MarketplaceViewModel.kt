@@ -603,6 +603,7 @@ class MarketplaceViewModel(
         address: String,
         note: String?,
         paymentMethod: String,
+        buyerPaymentReference: String,
         promoCode: PromoCode? = null,
         brokerProfile: BrokerProfile? = null,
         onSuccess: () -> Unit = {}
@@ -617,6 +618,7 @@ class MarketplaceViewModel(
                 deliveryAddress = address,
                 buyerNote = note,
                 paymentMethod = paymentMethod,
+                buyerPaymentReference = buyerPaymentReference,
                 commissionPercent = platformConfig.value.commissionPercent,
                 promoCode = promoCode,
                 brokerProfile = brokerProfile
