@@ -645,7 +645,6 @@ class MarketplaceRepository(
                 if (cleanBrand != null) require(cleanBrand.length <= 50) { "اسم الماركة طويل جداً" }
                 if (cleanArea != null) require(cleanArea.length <= 50) { "اسم المنطقة طويل جداً" }
                 if (originalPriceEgp != null) require(originalPriceEgp in 10..1000000) { "السعر الأصلي غير صالح" }
-                if (cleanImage != null) require(cleanImage.length <= 200000) { "حجم الصورة كبير جداً" }
             }
             val effectiveTier = if (isFeatured && category != ClothingCategory.KUWAITI_PRODUCTS) FeaturedTier.FEATURED else FeaturedTier.STANDARD
             val effectiveBoostFee = if (effectiveTier == FeaturedTier.FEATURED) boostFeeEgp.coerceIn(10L, 10000L) else 0L
@@ -713,6 +712,7 @@ class MarketplaceRepository(
 
             require(cleanTitle.length in 3..100) { "عنوان القطعة يجب أن يكون بين ٣ و١٠٠ حرف" }
             require(priceEgp in 10..500000) { "السعر يجب أن يكون بين ١٠ و٥٠٠,٠٠٠ ج.م" }
+            if (cleanImage != null) require(cleanImage.length <= 200000) { "حجم الصورة كبير جداً" }
             if (category != ClothingCategory.KUWAITI_PRODUCTS) {
                 require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
                 require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
