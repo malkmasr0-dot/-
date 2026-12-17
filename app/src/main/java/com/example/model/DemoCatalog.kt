@@ -11,7 +11,7 @@ data class DemoCatalogItem(
     val brand: String,
     val priceEgp: Long,
     val originalPriceEgp: Long,
-    val governorate: String = "أسيوط - المدينة"
+    val governorate: String = "ملوي - المدينة"
 )
 
 val DEMO_CATALOG_ITEMS = listOf(
