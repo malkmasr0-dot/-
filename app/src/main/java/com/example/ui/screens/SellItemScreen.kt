@@ -63,7 +63,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.model.ASSIUT_DAIRUT_LOCATIONS
+import com.example.model.MELAWI_LOCATIONS
 import com.example.model.BAG_SIZES
 import com.example.model.ClothingCategory
 import com.example.model.ItemCondition
@@ -124,9 +124,9 @@ fun SellItemScreen(
     var brand by remember(existingListing?.id) { mutableStateOf(existingListing?.brand ?: "") }
     var governorate by remember(existingListing?.id) {
         mutableStateOf(
-            existingListing?.governorate?.takeIf { it.contains("أسيوط") || it.contains("ديروط") }
-                ?: defaultGovernorate.takeIf { it.contains("أسيوط") || it.contains("ديروط") }
-                ?: "أسيوط - المدينة"
+            existingListing?.governorate?.takeIf { it.contains("ملوي") || it.contains("ملوي") }
+                ?: defaultGovernorate.takeIf { it.contains("ملوي") || it.contains("ملوي") }
+                ?: "ملوي - المدينة"
         )
     }
     var area by remember(existingListing?.id) { mutableStateOf(existingListing?.area ?: "") }
@@ -186,7 +186,7 @@ fun SellItemScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = if (isKuwaitiProduct) "أدخل اسم المنتج وسعره فقط" else "الاستخدام والنشر لأهالي أسيوط وديروط فقط — اختار القسم المناسب واعرض منتجك في دولاب مصر",
+                        text = if (isKuwaitiProduct) "أدخل اسم المنتج وسعره فقط" else "الاستخدام والنشر لأهالي ملوي فقط — اختار القسم المناسب واعرض منتجك في دولاب مصر",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -422,7 +422,7 @@ fun SellItemScreen(
                             value = governorate,
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("المنطقة (أسيوط / ديروط)") },
+                            label = { Text("المنطقة (ملوي)") },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = govExpanded) },
                             modifier = Modifier
                                 .menuAnchor(MenuAnchorType.PrimaryNotEditable)
@@ -432,7 +432,7 @@ fun SellItemScreen(
                             expanded = govExpanded,
                             onDismissRequest = { govExpanded = false }
                         ) {
-                            ASSIUT_DAIRUT_LOCATIONS.forEach { gov ->
+                            MELAWI_LOCATIONS.forEach { gov ->
                                 DropdownMenuItem(
                                     text = { Text(gov) },
                                     onClick = {
