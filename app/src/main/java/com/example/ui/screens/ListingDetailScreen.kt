@@ -86,6 +86,7 @@ import com.example.model.ASSIUT_DAIRUT_MEETING_SPOTS
 import com.example.model.BrokerProfile
 import com.example.model.Listing
 import com.example.model.ListingStatus
+import com.example.model.PlatformConfig
 import com.example.model.PromoCode
 import com.example.model.REPORT_REASONS
 import com.example.ui.components.GarmentArtwork
@@ -101,6 +102,7 @@ fun ListingDetailScreen(
     defaultBuyerName: String,
     defaultBuyerPhone: String,
     defaultGovernorate: String,
+    platformConfig: PlatformConfig,
     boostFeeEgp: Long = 35L,
     sellerAverageRating: Double? = null,
     sellerReviewsCount: Int = 0,
@@ -699,6 +701,7 @@ fun ListingDetailScreen(
             defaultBuyerName = defaultBuyerName,
             defaultBuyerPhone = defaultBuyerPhone,
             defaultGovernorate = defaultGovernorate,
+            platformConfig = platformConfig,
             isKuwaitiProduct = isKuwaitiProduct,
             isSubmitting = isSubmitting,
             onVerifyPromoCode = onVerifyPromoCode,
@@ -900,6 +903,7 @@ private fun CheckoutBottomSheet(
     defaultBuyerName: String,
     defaultBuyerPhone: String,
     defaultGovernorate: String,
+    platformConfig: PlatformConfig,
     isKuwaitiProduct: Boolean,
     isSubmitting: Boolean,
     onVerifyPromoCode: (rawCode: String, onResult: (PromoCode?, String?) -> Unit) -> Unit,
@@ -1062,7 +1066,18 @@ private fun CheckoutBottomSheet(
                 )
             }
             Text(
-                text = "حوّل قيمة الطلب إلى حساب المنصة الرسمي، واحتفظ بإثبات التحويل. لن يبدأ البائع التجهيز إلا بعد تأكيد الإدارة وصول المبلغ.",
+                text = if (paymentMethod == "INSTAPAY") {
+                    if (platformConfig.instapayHandle.isBlank()) "بيانات InstaPay لم تُضف بعد. تواصل مع الإدارة قبل التحويل."
+                    else "حوّل إلى حساب المنصة: ${platformConfig.instapayHandle}"
+                } else {
+                    if (platformConfig.vodafoneCashNumber.isBlank()) "رقم فودافون كاش لم يُضف بعد. تواصل مع الإدارة قبل التحويل."
+                    else "حوّل إلى رقم المنصة: ${platformConfig.vodafoneCashNumber}"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "احتفظ بإثبات التحويل. لن يبدأ البائع التجهيز إلا بعد تأكيد الإدارة وصول المبلغ فعلياً.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
