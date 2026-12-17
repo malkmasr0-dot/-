@@ -39,10 +39,10 @@ jobs:
             echo "::error::Missing app/google-services.json."
             exit 1
           }
-          jq -e '.project_info.project_id == "effective-bird-38spf" and .project_info.project_number == "239606946349" and .project_info.storage_bucket == "effective-bird-38spf.firebasestorage.app"' app/google-services.json >/dev/null
-          jq -e --arg package "com.mosta3mlak.app" --arg appId "1:239606946349:android:177a0fb6382722802eb6a4" '.client | any(.client_info.android_client_info.package_name == $package and .client_info.mobilesdk_app_id == $appId)' app/google-services.json >/dev/null
+          jq -e '.project_info.project_id == "gen-lang-client-0472662070" and .project_info.project_number == "708529681695" and .project_info.storage_bucket == "gen-lang-client-0472662070.firebasestorage.app"' app/google-services.json >/dev/null
+          jq -e --arg package "com.mosta3mlak.app" --arg appId "1:708529681695:android:ce056a88c35ea58f006c2a" '.client | any(.client_info.android_client_info.package_name == $package and .client_info.mobilesdk_app_id == $appId)' app/google-services.json >/dev/null
           jq -e '[.client[]?.oauth_client[]? | select(.client_type == 3)] | length > 0' app/google-services.json >/dev/null
-          if ! jq -e --arg package "com.mosta3mlak.app" --arg sha1 "20e321aee6db82b1132299643d41bd78fdcf950d" '[.client[]?.oauth_client[]? | select(.client_type == 1 and .android_info.package_name == $package and .android_info.certificate_hash == $sha1)] | length > 0' app/google-services.json >/dev/null; then
+          if ! jq -e --arg package "com.mosta3mlak.app" --arg sha1 "c913dd744f7192229190053cf11520b3ec3fcd4b" '[.client[]?.oauth_client[]? | select(.client_type == 1 and .android_info.package_name == $package and .android_info.certificate_hash == $sha1)] | length > 0' app/google-services.json >/dev/null; then
             echo "::warning::Firebase Android OAuth client SHA-1 is not present in google-services.json. APK build will continue, but Google sign-in must be verified after confirming the SHA-1 is registered in the correct Firebase project."
           fi
           echo "مستعملك Firebase config validated."
@@ -99,7 +99,7 @@ jobs:
           fi
           "$apksigner_path" verify --verbose --print-certs "$apk" | tee /tmp/mosta3mlak-apk-signature.txt
           actual_sha1="$(awk -F': ' '/certificate SHA-1 digest/ {print $2; exit}' /tmp/mosta3mlak-apk-signature.txt | tr -d ':' | tr '[:lower:]' '[:upper:]')"
-          expected_sha1="20E321AEE6DB82B1132299643D41BD78FDCF950D"
+          expected_sha1="C913DD744F7192229190053CF11520B3EC3FCD4B"
           if [ "$actual_sha1" != "$expected_sha1" ]; then
             echo "::error::Release APK signing certificate does not match the Firebase Android SHA-1."
             exit 1
