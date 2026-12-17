@@ -388,7 +388,7 @@ service cloud.firestore {
                        incoming().refundStatus == 'NONE' &&
                        !('submittedPin' in incoming()) &&
                        incoming().keys().hasAll(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'sellerId', 'sellerName', 'paymentMethod', 'paymentStatus', 'sellerPayoutStatus', 'refundStatus', 'status', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'listingImageBase64', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'buyerNote', 'sellerId', 'sellerName', 'paymentMethod', 'paymentStatus', 'paymentConfirmedBy', 'paymentConfirmedAt', 'sellerPayoutStatus', 'sellerPayoutReference', 'sellerPayoutBy', 'sellerPayoutAt', 'refundStatus', 'refundReference', 'refundBy', 'refundAt', 'promoCode', 'discountEgp', 'brokerId', 'brokerCode', 'brokerName', 'brokerCommissionEgp', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'listingImageBase64', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'buyerNote', 'sellerId', 'sellerName', 'paymentMethod', 'buyerPaymentReference', 'paymentStatus', 'paymentConfirmedBy', 'paymentConfirmedAt', 'sellerPayoutStatus', 'sellerPayoutReference', 'sellerPayoutBy', 'sellerPayoutAt', 'refundStatus', 'refundReference', 'refundBy', 'refundAt', 'promoCode', 'discountEgp', 'brokerId', 'brokerCode', 'brokerName', 'brokerCommissionEgp', 'status', 'createdAt', 'updatedAt']) &&
                        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
                        existsAfter(/databases/$(database)/documents/orders/$(orderId)/protection/pin) &&
@@ -419,6 +419,7 @@ service cloud.firestore {
                        incoming().sellerId == existing().sellerId &&
                        incoming().sellerName == existing().sellerName &&
                        incoming().paymentMethod == existing().paymentMethod &&
+                        incoming().get('buyerPaymentReference', '') == existing().get('buyerPaymentReference', '') &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
                        (
