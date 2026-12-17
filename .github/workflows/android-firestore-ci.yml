@@ -34,81 +34,81 @@ jobs:
           sdkmanager "platforms;android-36.1" "build-tools;36.0.0"
       - name: Restore and validate real Firebase Android config
         env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          LO2TA_MARKET_GOOGLE_SERVICES_JSON: ${{ secrets.LO2TA_MARKET_GOOGLE_SERVICES_JSON }}
+          FIREBASE_LO2TA_MARKET_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_LO2TA_MARKET_GOOGLE_SERVICES_JSON }}
+          LO2TA_MARKET_LO2TA_MARKET_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.LO2TA_MARKET_LO2TA_MARKET_GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
           set -euo pipefail
           if [ -s app/google-services.json ]; then
             echo "Using the checked-in Firebase Android config for this build."
-          elif [ -n "${GOOGLE_SERVICES_JSON:-}" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-          elif [ -n "${FIREBASE_GOOGLE_SERVICES_JSON:-}" ]; then
-            printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" > app/google-services.json
-          elif [ -n "${GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
+          elif [ -n "${LO2TA_MARKET_GOOGLE_SERVICES_JSON:-}" ]; then
+            printf '%s' "$LO2TA_MARKET_GOOGLE_SERVICES_JSON" > app/google-services.json
+          elif [ -n "${FIREBASE_LO2TA_MARKET_GOOGLE_SERVICES_JSON:-}" ]; then
+            printf '%s' "$FIREBASE_LO2TA_MARKET_GOOGLE_SERVICES_JSON" > app/google-services.json
+          elif [ -n "${LO2TA_MARKET_LO2TA_MARKET_GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
+            printf '%s' "$LO2TA_MARKET_LO2TA_MARKET_GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
           else
-            echo "::error::Missing Firebase config. Add the complete Android google-services.json as a GitHub Actions repository secret named GOOGLE_SERVICES_JSON. No placeholder APK will be produced."
+            echo "::error::Missing Firebase config. Add the complete Android google-services.json as a GitHub Actions repository secret named LO2TA_MARKET_GOOGLE_SERVICES_JSON. No placeholder APK will be produced."
             exit 1
           fi
 
           jq -e '.project_info.project_id == "gen-lang-client-0472662070"' app/google-services.json >/dev/null || {
-            echo "::error::Firebase project_id does not match the DolabMasr project (gen-lang-client-0472662070)."
+            echo "::error::Firebase project_id does not match the lo2ta-market project (gen-lang-client-0472662070)."
             exit 1
           }
-          jq -e --arg package "com.aistudio.dolabmasr.k7m2xp" '.client | any(.client_info.android_client_info.package_name == $package)' app/google-services.json >/dev/null || {
-            echo "::error::Firebase config does not contain the DolabMasr Android package com.aistudio.dolabmasr.k7m2xp."
+          jq -e --arg package "com.lo2tamarket.app" '.client | any(.client_info.android_client_info.package_name == $package)' app/google-services.json >/dev/null || {
+            echo "::error::Firebase config does not contain the lo2ta-market Android package com.lo2tamarket.app."
             exit 1
           }
           jq -e '[.client[]?.oauth_client[]? | select(.client_type == 3)] | length > 0' app/google-services.json >/dev/null || {
             echo "::error::Firebase config is missing the Web OAuth client required for Google Sign-In."
             exit 1
           }
-          jq -e --arg package "com.aistudio.dolabmasr.k7m2xp" --arg sha1 "2a161a06f0bc01cd32f327201c6012280eaef3e0" '[.client[]?.oauth_client[]? | select(.client_type == 1 and .android_info.package_name == $package and .android_info.certificate_hash == $sha1)] | length > 0' app/google-services.json >/dev/null || {
+          jq -e --arg package "com.lo2tamarket.app" --arg sha1 "25dcd56db605e102a102fd5f88083769bbadc30b" '[.client[]?.oauth_client[]? | select(.client_type == 1 and .android_info.package_name == $package and .android_info.certificate_hash == $sha1)] | length > 0' app/google-services.json >/dev/null || {
             echo "::error::Firebase config is missing the current Android SHA-1 fingerprint."
             exit 1
           }
-          echo "Real DolabMasr Firebase config validated (project/package/OAuth); values were not printed."
+          echo "Real lo2ta-market Firebase config validated (project/package/OAuth); values were not printed."
       - name: Run Android unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
       - name: Restore stable Android signing key
         env:
-          ANDROID_SIGNING_KEY_BASE64: ${{ secrets.ANDROID_SIGNING_KEY_BASE64 }}
-          ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
-          ANDROID_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
-          ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
+          LO2TA_MARKET_ANDROID_SIGNING_KEY_BASE64: ${{ secrets.LO2TA_MARKET_ANDROID_SIGNING_KEY_BASE64 }}
+          LO2TA_MARKET_ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.LO2TA_MARKET_ANDROID_SIGNING_STORE_PASSWORD }}
+          LO2TA_MARKET_ANDROID_SIGNING_KEY_ALIAS: ${{ secrets.LO2TA_MARKET_ANDROID_SIGNING_KEY_ALIAS }}
+          LO2TA_MARKET_ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.LO2TA_MARKET_ANDROID_SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          for name in ANDROID_SIGNING_KEY_BASE64 ANDROID_SIGNING_STORE_PASSWORD ANDROID_SIGNING_KEY_ALIAS ANDROID_SIGNING_KEY_PASSWORD; do
+          for name in LO2TA_MARKET_ANDROID_SIGNING_KEY_BASE64 LO2TA_MARKET_ANDROID_SIGNING_STORE_PASSWORD LO2TA_MARKET_ANDROID_SIGNING_KEY_ALIAS LO2TA_MARKET_ANDROID_SIGNING_KEY_PASSWORD; do
             if [ -z "${!name:-}" ]; then
               echo "::error::Missing ${name}. Configure the stable Android signing secrets before building an installable update."
               exit 1
             fi
           done
-          printf '%s' "$ANDROID_SIGNING_KEY_BASE64" | base64 --decode > app/release.keystore
-          keytool -list -keystore app/release.keystore -storepass "$ANDROID_SIGNING_STORE_PASSWORD" -alias "$ANDROID_SIGNING_KEY_ALIAS" >/dev/null
+          printf '%s' "$LO2TA_MARKET_ANDROID_SIGNING_KEY_BASE64" | base64 --decode > app/release.keystore
+          keytool -list -keystore app/release.keystore -storepass "$LO2TA_MARKET_ANDROID_SIGNING_STORE_PASSWORD" -alias "$LO2TA_MARKET_ANDROID_SIGNING_KEY_ALIAS" >/dev/null
           echo "Stable Android signing key loaded and validated."
       - name: Build signed debug APK
         env:
           ANDROID_KEYSTORE_PATH: release.keystore
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.LO2TA_MARKET_ANDROID_SIGNING_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.LO2TA_MARKET_ANDROID_SIGNING_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.LO2TA_MARKET_ANDROID_SIGNING_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleDebug
       - name: Upload signed debug APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: dolab-masr-v1.1-signed-debug-apk
+          name: lo2ta-market-v1.1-signed-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
       - name: Build signed release APK
         env:
           ANDROID_KEYSTORE_PATH: release.keystore
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.LO2TA_MARKET_ANDROID_SIGNING_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.LO2TA_MARKET_ANDROID_SIGNING_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.LO2TA_MARKET_ANDROID_SIGNING_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease
       - name: Verify release APK signature and Firebase SHA-1
         shell: bash
@@ -132,7 +132,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: dolab-masr-v1.1-release-apk
+          name: lo2ta-market-v1.1-release-apk
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
