@@ -237,6 +237,7 @@ fun OwnerAdminScreen(
                                     Text(order.listingTitle, fontWeight = FontWeight.Bold)
                                     Text("طلب ${order.trackingCode()} • ${order.listingPriceEgp} ج.م • عمولة ${order.platformFeeEgp} ج.م")
                                     Text("المشتري: ${order.buyerName} (${order.buyerPhone})")
+                                    Text("مرجع تحويل المشتري: ${order.buyerPaymentReference ?: "غير مسجل"}")
                                     Text("البائع: ${order.sellerName} • الوسيلة: ${if (order.paymentMethod == "INSTAPAY") "InstaPay" else "فودافون كاش"}")
                                     Text("الدفع: ${order.paymentStatus} • الطلب: ${order.status} • مستحق البائع: ${order.sellerPayoutStatus}")
                                     if (order.paymentStatus == "AWAITING_PAYMENT" && order.status == OrderStatus.PENDING.name) {
