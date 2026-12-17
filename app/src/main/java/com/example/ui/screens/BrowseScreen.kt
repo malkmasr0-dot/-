@@ -132,10 +132,10 @@ fun BrowseScreen(
 
     val visibleCategories = remember(filters.selectedDepartment) {
         when (filters.selectedDepartment) {
-            DepartmentFilter.ALL -> ClothingCategory.entries
+            DepartmentFilter.ALL -> listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.MEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING)
             DepartmentFilter.SHOES -> ClothingCategory.entries.filter { it.isShoeCategory }
             DepartmentFilter.BAGS -> ClothingCategory.entries.filter { it.isBagCategory }
-            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> ClothingCategory.entries.filter { it in setOf(ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING, ClothingCategory.ACCESSORIES, ClothingCategory.WATCHES) }
+            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> listOf(ClothingCategory.WOMENS_CLOTHING)
             DepartmentFilter.KIDS -> ClothingCategory.entries.filter { it == ClothingCategory.KIDS_CLOTHING || it == ClothingCategory.KIDS_TOYS }
             DepartmentFilter.FOOD -> ClothingCategory.entries.filter { it.isFoodCategory }
         }
@@ -192,7 +192,7 @@ fun BrowseScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        items(DepartmentFilter.entries) { dept ->
+                        items(listOf(DepartmentFilter.ALL, DepartmentFilter.SHOES, DepartmentFilter.CLOTHING_AND_ACCESSORIES)) { dept ->
                             FilterChip(
                                 selected = filters.selectedDepartment == dept,
                                 onClick = { onDepartmentSelect(dept) },
@@ -299,7 +299,7 @@ fun BrowseScreen(
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
                                     Text(
-                                        text = "تصفح كل الشوزات والشنط المعروضة في هذا المتجر",
+                                        text = "تصفح كل الشوزات والملابس النسائية المعروضة في هذا المتجر",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
@@ -319,7 +319,7 @@ fun BrowseScreen(
                     PlatformHeroShowcase(
                         availableCount = allAvailableListings.size,
                         onShopShoesClick = { onDepartmentSelect(DepartmentFilter.SHOES) },
-                        onShopBagsClick = { onDepartmentSelect(DepartmentFilter.BAGS) },
+                        onShopBagsClick = { onDepartmentSelect(DepartmentFilter.CLOTHING_AND_ACCESSORIES) },
                         onSellClick = onSellClick
                     )
                 }
@@ -442,7 +442,7 @@ fun BrowseScreen(
                             filters.onlyFeatured -> "إعلانات مميزة ومختارة"
                             filters.maxPriceEgp == 1000L -> "عروض اقتصادية تحت ١٠٠٠ ج.م"
                             filters.selectedDepartment == DepartmentFilter.SHOES -> "كتالوج الشوزات المستعملة"
-                            filters.selectedDepartment == DepartmentFilter.BAGS -> "كتالوج الشنط المستعملة"
+                            filters.selectedDepartment == DepartmentFilter.CLOTHING_AND_ACCESSORIES -> "كتالوج الملابس النسائية"
                             else -> "كتالوج المنصة"
                         }
                         Text(
