@@ -571,7 +571,7 @@ private fun PlatformWebHeader(
     onOpenProfile: () -> Unit
 ) {
     Surface(
-        color = Color(0xFFFFF8FC),
+        color = MaterialTheme.colorScheme.surface,
         shadowElevation = 3.dp
     ) {
         Row(
@@ -589,12 +589,12 @@ private fun PlatformWebHeader(
                     text = "مستعملك",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFFC51C83)
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     text = "بيع • اشتري • بكل سهولة",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF76516B)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -621,7 +621,7 @@ private fun PlatformBottomNavigation(
     onOpenProfile: () -> Unit
 ) {
     Surface(
-        color = Color(0xFFFFFCFE),
+        color = MaterialTheme.colorScheme.surface,
         shadowElevation = 12.dp
     ) {
         Row(
@@ -644,8 +644,8 @@ private fun PlatformBottomNavigation(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Icon(icon, contentDescription = label, tint = if (selected) Color(0xFFC51C83) else Color(0xFF927B8C), modifier = Modifier.size(21.dp))
-                    Text(label, style = MaterialTheme.typography.labelSmall, color = if (selected) Color(0xFFC51C83) else Color(0xFF806D7B), fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                    Icon(icon, contentDescription = label, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(21.dp))
+                    Text(label, style = MaterialTheme.typography.labelSmall, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                 }
             }
             NavItem(PlatformSection.STOREFRONT, "الرئيسية", Icons.Filled.Storefront)
@@ -660,7 +660,7 @@ private fun PlatformBottomNavigation(
                         .clip(CircleShape)
                         .clickable { onSelectSection(PlatformSection.SELL) }
                         .testTag("nav_sell"),
-                    color = Color(0xFFD91B8B),
+                    color = MaterialTheme.colorScheme.primary,
                     shadowElevation = 5.dp,
                     shape = CircleShape
                 ) {
@@ -680,8 +680,8 @@ private fun PlatformBottomNavigation(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Icon(Icons.Filled.AccountCircle, contentDescription = "حسابي", tint = Color(0xFF927B8C), modifier = Modifier.size(21.dp))
-                Text("حسابي", style = MaterialTheme.typography.labelSmall, color = Color(0xFF806D7B))
+                Icon(Icons.Filled.AccountCircle, contentDescription = "حسابي", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(21.dp))
+                Text("حسابي", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
