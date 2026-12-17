@@ -192,7 +192,6 @@ fun SellItemScreen(
                     )
                 }
 
-                if (!isKuwaitiProduct) {
                 // Zero-Permission Photo Picker Card
                 val previewBitmap = rememberAsyncBase64Image(imageBase64)
                 Surface(
@@ -269,8 +268,6 @@ fun SellItemScreen(
                         }
                     }
                 }
-                }
-
 
                 OutlinedTextField(
                     value = title,
@@ -584,7 +581,7 @@ fun SellItemScreen(
                                 if (isKuwaitiProduct) null else area.trim().takeIf { it.isNotEmpty() },
                                 parsedPrice,
                                 if (isKuwaitiProduct) null else parsedOriginal,
-                                if (isKuwaitiProduct) null else imageBase64,
+                                imageBase64,
                                 isFeatured && !isKuwaitiProduct
                             )
                         }
