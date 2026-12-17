@@ -144,13 +144,13 @@ fun BrowseScreen(
         contentAlignment = Alignment.TopCenter
     ) {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 148.dp),
+            columns = GridCells.Adaptive(minSize = 156.dp),
             modifier = Modifier
                 .widthIn(max = 1120.dp)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Website Search + Quick Department Filter Bar
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -176,7 +176,7 @@ fun BrowseScreen(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(22.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
