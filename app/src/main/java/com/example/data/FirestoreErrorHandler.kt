@@ -1,11 +1,8 @@
 package com.example.data
 
 import android.util.Log
-import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
-import org.json.JSONArray
-import org.json.JSONObject
 
 sealed interface UiState<out T> {
     data object Loading : UiState<Nothing>
@@ -22,42 +19,55 @@ enum class OperationType(val value: String) {
     WRITE("write"),
 }
 
+/**
+ * Keep Firebase diagnostics in Logcat without exposing account identifiers,
+ * provider details, document contents, or raw backend messages to customers.
+ */
 fun handleFirestoreError(
     exception: Throwable,
     operationType: OperationType,
     path: String?
 ): String {
-    val causes = generateSequence(exception) { it.cause }
-    val rootError = causes.firstOrNull { it is FirebaseFirestoreException }
-        ?: causes.firstOrNull { it !is CancellationException }
+    val rootError = generateSequence(exception) { it.cause }
+        .firstOrNull { it is FirebaseFirestoreException }
         ?: exception
 
-    val auth = FirebaseAuth.getInstance()
-    val currentUser = auth.currentUser
+    val code = (rootError as? FirebaseFirestoreException)?.code?.name ?: "NON_FIRESTORE"
+    Log.e(
+        "FirestoreError",
+        "operation=${operationType.value}, code=$code, path=${path ?: "unknown"}"
+    )
+    return userFacingErrorMessage(rootError, "تعذر تنفيذ العملية حالياً. حاول مرة أخرى.")
+}
 
-    val providerInfoList = currentUser?.providerData?.map { provider ->
-        JSONObject().apply {
-            put("providerId", provider.providerId)
-            put("email", provider.email)
-        }
-    } ?: emptyList()
+/** Converts backend failures into short Arabic messages suitable for customer UI. */
+fun userFacingErrorMessage(error: Throwable, fallback: String): String {
+    val rootError = generateSequence(error) { it.cause }
+        .firstOrNull { it is FirebaseFirestoreException }
+        ?: error
 
-    val authInfoJson = JSONObject().apply {
-        put("userId", currentUser?.uid)
-        put("email", currentUser?.email)
-        put("emailVerified", currentUser?.isEmailVerified)
-        put("tenantId", currentUser?.tenantId)
-        put("providerInfo", JSONArray(providerInfoList))
+    if (rootError is IllegalArgumentException || rootError is IllegalStateException) {
+        return rootError.message?.trim()?.takeIf { it.isNotEmpty() } ?: fallback
     }
 
-    val errorInfoJson = JSONObject().apply {
-        put("error", rootError.message ?: rootError.toString())
-        put("operationType", operationType.value)
-        put("path", path)
-        put("authInfo", authInfoJson)
+    val firestoreError = rootError as? FirebaseFirestoreException ?: return fallback
+    return when (firestoreError.code) {
+        FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+            "تعذر تنفيذ العملية بسبب صلاحيات الحساب أو إعدادات الخدمة. حاول تسجيل الدخول مرة أخرى."
+        FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+            "انتهت جلسة الدخول. سجّل الدخول مرة أخرى ثم حاول."
+        FirebaseFirestoreException.Code.UNAVAILABLE,
+        FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ->
+            "الاتصال بالخدمة غير مستقر. تحقق من الإنترنت وحاول مرة أخرى."
+        FirebaseFirestoreException.Code.RESOURCE_EXHAUSTED ->
+            "الخدمة مشغولة حالياً. انتظر قليلاً ثم حاول مرة أخرى."
+        FirebaseFirestoreException.Code.ALREADY_EXISTS ->
+            "هذا العنصر موجود بالفعل."
+        FirebaseFirestoreException.Code.NOT_FOUND ->
+            "العنصر المطلوب لم يعد موجوداً. حدّث الصفحة وحاول مرة أخرى."
+        FirebaseFirestoreException.Code.INVALID_ARGUMENT,
+        FirebaseFirestoreException.Code.FAILED_PRECONDITION ->
+            "البيانات غير مكتملة أو لم تعد صالحة. راجع البيانات وحاول مرة أخرى."
+        else -> fallback
     }
-
-    val jsonString = errorInfoJson.toString()
-    Log.e("FirestoreError", "Firestore Error: $jsonString")
-    return jsonString
 }
