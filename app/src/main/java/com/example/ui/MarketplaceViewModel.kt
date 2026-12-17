@@ -710,11 +710,11 @@ class MarketplaceViewModel(
         }
     }
 
-    fun updatePlatformConfig(commissionPercent: Long, boostFeeEgp: Long) {
+    fun updatePlatformConfig(commissionPercent: Long, boostFeeEgp: Long, instapayHandle: String, vodafoneCashNumber: String) {
         if (!isAdminUser) return
         viewModelScope.launch {
             _isSubmitting.value = true
-            val result = repository.updatePlatformConfig(commissionPercent, boostFeeEgp)
+            val result = repository.updatePlatformConfig(commissionPercent, boostFeeEgp, instapayHandle, vodafoneCashNumber)
             _isSubmitting.value = false
             result.onSuccess {
                 _messages.trySend("تم تحديث إعدادات الأرباح والعمولة بنجاح")
