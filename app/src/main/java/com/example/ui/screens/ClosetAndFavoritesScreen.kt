@@ -117,7 +117,7 @@ fun ClosetAndFavoritesScreen(
                     if (items.isEmpty()) {
                         EmptyMarketplaceState(
                             title = "متجرك جاهز لعرض المنتجات",
-                            subtitle = "أضف الشوزات والشنط الخاصة بك وسوّقها لآلاف المشترين عبر المنصة",
+                            subtitle = "أضف الشوزات والملابس النسائية الخاصة بك وسوّقها لآلاف المشترين عبر المنصة",
                             actionLabel = "أضف أول منتج للبيع",
                             onActionClick = onGoToSell,
                             modifier = Modifier.fillMaxSize()

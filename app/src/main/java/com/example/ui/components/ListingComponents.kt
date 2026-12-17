@@ -285,9 +285,9 @@ fun PlatformHeroShowcase(
                     ) {
                         Text(
                             text = if (availableCount > 0) {
-                                "أسيوط وديروط فقط • $availableCount قطعة مستعملة متاحة"
+                                "مركز ملوي فقط • $availableCount قطعة مستعملة متاحة"
                             } else {
-                                "دولاب أسيوط وديروط • لأهالي أسيوط وديروط فقط"
+                                "مستعملك في ملوي • لأهالي مركز ملوي فقط"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White,
@@ -692,7 +692,7 @@ fun PlatformTrustStrip(modifier: Modifier = Modifier) {
         )
         TrustPillarCard(
             icon = Icons.Filled.LocalShipping,
-            title = "أسيوط وديروط",
+            title = "مركز ملوي",
             subtitle = "تسليم محلي ودفع كاش",
             modifier = Modifier.weight(1f)
         )
@@ -1083,7 +1083,7 @@ fun PlatformFooter(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "دولاب أسيوط وديروط",
+                    text = "مستعملك في ملوي",
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
                     fontWeight = FontWeight.Bold
@@ -1093,7 +1093,7 @@ fun PlatformFooter(
                     color = MaterialTheme.colorScheme.primary
                 ) {
                     Text(
-                        text = "أسيوط وديروط فقط",
+                        text = "مركز ملوي فقط",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFFFFDFB5),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)

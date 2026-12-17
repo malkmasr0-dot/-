@@ -109,12 +109,12 @@ test("Listings: shoes/bags enforcement, featured upgrade, and cross-user isolati
       sellerName: "نور علي",
       title: "شوز كاجوال جلد أصلي مقاس 42",
       description: "شوز بحالة ممتازة استخدام مرتين فقط بدون أي عيوب",
-      category: "MEN_SHOES",
+      category: "WOMEN_SHOES",
       size: "42",
       condition: "LIKE_NEW",
       brand: "Zara",
-      governorate: "القاهرة",
-      area: "المعادي",
+      governorate: "ملوي - المدينة",
+      area: "شارع المجيدي",
       priceEgp: 550,
       originalPriceEgp: 1200,
       featuredTier: "STANDARD",
@@ -125,17 +125,17 @@ test("Listings: shoes/bags enforcement, featured upgrade, and cross-user isolati
     })
   );
 
-  // Reject non-shoe/bag category
+  // Reject men's category outside Malawy launch
   await assertFails(
     aliceDb.collection("listings").doc("listing_bad_cat").set({
       sellerId: ALICE_UID,
       sellerName: "نور",
       title: "جاكيت شتوي",
       description: "جاكيت قطن مريح جداً",
-      category: "WOMEN",
+      category: "MEN_SHOES",
       size: "L",
       condition: "GOOD",
-      governorate: "الجيزة",
+      governorate: "ملوي - المدينة",
       priceEgp: 350,
       featuredTier: "STANDARD",
       boostFeePaidEgp: 0,
@@ -169,7 +169,7 @@ test("Listings: shoes/bags enforcement, featured upgrade, and cross-user isolati
   await assertFails(bobDb.collection("listings").get());
 });
 
-test("Kuwaiti products accept only internal seller metadata, product name and price", async () => {
+test("Kuwaiti products are not enabled in the Malawy launch", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const created = pastDate(10000);
   const minimalListing = {
@@ -183,7 +183,7 @@ test("Kuwaiti products accept only internal seller metadata, product name and pr
     updatedAt: created,
   };
 
-  await assertSucceeds(
+  await assertFails(
     aliceDb.collection("listings").doc("kuwaiti_product_minimal").set(minimalListing)
   );
 
@@ -214,12 +214,12 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
     aliceDb.collection("listings").doc("listing_bag_1").set({
       sellerId: ALICE_UID,
       sellerName: "نور علي",
-      title: "شنطة يد جلد طبيعي",
+      title: "بلوزة نسائية بحالة ممتازة",
       description: "حقيبة يد جلد طبيعي لون جملي حالة ممتازة",
-      category: "HANDBAGS",
+      category: "WOMENS_CLOTHING",
       size: "متوسط",
       condition: "LIKE_NEW",
-      governorate: "الإسكندرية",
+      governorate: "ملوي - المدينة",
       priceEgp: 600,
       featuredTier: "STANDARD",
       boostFeePaidEgp: 0,
@@ -233,7 +233,7 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
   await assertFails(
     bobDb.collection("orders").doc("order_no_pin").set({
       listingId: "listing_bag_1",
-      listingTitle: "شنطة يد جلد طبيعي",
+      listingTitle: "بلوزة نسائية بحالة ممتازة",
       listingSize: "متوسط",
       listingPriceEgp: 600,
       platformFeeEgp: 30,
@@ -241,7 +241,7 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
       buyerId: BOB_UID,
       buyerName: "كريم حسن",
       buyerPhone: "01198765432",
-      deliveryGovernorate: "القاهرة",
+      deliveryGovernorate: "ملوي - المدينة",
       deliveryAddress: "مدينة نصر شارع عباس العقاد",
       sellerId: ALICE_UID,
       sellerName: "نور علي",
@@ -258,7 +258,7 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
   const pinRef = orderRef.collection("protection").doc("pin");
   batch.set(orderRef, {
     listingId: "listing_bag_1",
-    listingTitle: "شنطة يد جلد طبيعي",
+    listingTitle: "بلوزة نسائية بحالة ممتازة",
     listingSize: "متوسط",
     listingPriceEgp: 600,
     platformFeeEgp: 30,
@@ -266,7 +266,7 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
     buyerId: BOB_UID,
     buyerName: "كريم حسن",
     buyerPhone: "01198765432",
-    deliveryGovernorate: "القاهرة",
+    deliveryGovernorate: "ملوي - المدينة",
     deliveryAddress: "مدينة نصر شارع عباس العقاد عمارة 12",
     sellerId: ALICE_UID,
     sellerName: "نور علي",

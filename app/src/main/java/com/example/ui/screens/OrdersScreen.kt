@@ -172,11 +172,11 @@ fun OrdersScreen(
                         EmptyMarketplaceState(
                             title = if (selectedTab == 0) "لم تقم بأي طلبات شراء بعد" else "لا توجد طلبات واردة على إعلاناتك",
                             subtitle = if (selectedTab == 0) {
-                                "تصفح الشوزات والشنط المعروضة واطلب ما يعجبك والدفع عند الاستلام"
+                                "تصفح الشوزات والملابس النسائية المعروضة واطلب ما يعجبك والدفع عند الاستلام"
                             } else {
                                 "عندما يطلب أحد المشترين قطعة من دولابك ستظهر تفاصيل التوصيل هنا"
                             },
-                            actionLabel = if (selectedTab == 0) "تصفح الشوزات والشنط" else null,
+                            actionLabel = if (selectedTab == 0) "تصفح الشوزات والملابس النسائية" else null,
                             onActionClick = if (selectedTab == 0) onGoToBrowse else null,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -803,7 +803,7 @@ private fun OffersTabContent(
         EmptyMarketplaceState(
             title = "لا توجد عروض أسعار ومفاوضات حالياً",
             subtitle = "يمكنك الضغط على «اعرض سعرك» في أي قطعة معروضة للتفاوض مباشرة مع البائع",
-            actionLabel = "تصفح الشوزات والشنط",
+            actionLabel = "تصفح الشوزات والملابس النسائية",
             onActionClick = onGoToBrowse,
             modifier = Modifier.fillMaxSize()
         )

@@ -420,7 +420,7 @@ fun SellItemScreen(
                             value = governorate,
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("المنطقة (أسيوط / ديروط)") },
+                            label = { Text("المنطقة (مركز ملوي)") },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = govExpanded) },
                             modifier = Modifier
                                 .menuAnchor(MenuAnchorType.PrimaryNotEditable)

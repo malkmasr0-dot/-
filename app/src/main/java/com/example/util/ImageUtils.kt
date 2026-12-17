@@ -112,14 +112,14 @@ fun shareListingMarketingPost(context: Context, listing: Listing) {
     val brandLine = listing.brand?.takeIf { it.isNotBlank() }?.let { "🏷️ الماركة: $it\n" } ?: ""
     val areaSuffix = listing.area?.takeIf { it.isNotBlank() }?.let { " - $it" } ?: ""
     val shareText = buildString {
-        append("✨ متاح الآن على منصة دولاب أسيوط وديروط\n\n")
+        append("✨ متاح الآن على منصة مستعملك في ملوي\n\n")
         append("🛍️ ${listing.title}\n")
         append("🔖 كود التوثيق: ${listing.verificationCode()}\n")
         append(brandLine)
         append("📂 القسم: ${listing.categoryEnum().labelAr}\n")
         append("📏 المقاس: ${listing.size} • الحالة: ${listing.conditionEnum().labelAr}\n")
         append("💰 السعر: ${formatEgp(listing.priceEgp)}\n")
-        append("📍 لأهالي أسيوط وديروط فقط • المنطقة: ${listing.governorate}$areaSuffix\n")
+        append("📍 لأهالي مركز ملوي فقط • المنطقة: ${listing.governorate}$areaSuffix\n")
         append("🛡️ الدفع عند الاستلام مع كود حماية ٦ أرقام بعد الفحص\n")
         append("👤 البائع: ${listing.sellerName}")
     }
@@ -135,13 +135,13 @@ fun shareListingAsBrokerPost(context: Context, listing: Listing, broker: BrokerP
     val brandLine = listing.brand?.takeIf { it.isNotBlank() }?.let { "🏷️ الماركة: $it\n" } ?: ""
     val areaSuffix = listing.area?.takeIf { it.isNotBlank() }?.let { " - $it" } ?: ""
     val shareText = buildString {
-        append("🤝 عرض حصري عبر الوسيط المعتمد (${broker.brokerName}) في دولاب أسيوط وديروط\n\n")
+        append("🤝 عرض حصري عبر الوسيط المعتمد (${broker.brokerName}) في مستعملك في ملوي\n\n")
         append("🛍️ ${listing.title}\n")
         append("🔖 كود التوثيق: ${listing.verificationCode()}\n")
         append(brandLine)
         append("📂 القسم: ${listing.categoryEnum().labelAr} • المقاس: ${listing.size}\n")
         append("💰 السعر: ${formatEgp(listing.priceEgp)}\n")
-        append("📍 لأهالي أسيوط وديروط فقط • المنطقة: ${listing.governorate}$areaSuffix\n")
+        append("📍 لأهالي مركز ملوي فقط • المنطقة: ${listing.governorate}$areaSuffix\n")
         append("⭐ أدخل كود الوسيط عند الطلب: ${broker.code}\n")
         append("📞 للتواصل مع الوسيط: ${broker.phone}\n")
         append("🛡️ الدفع عند الاستلام بكود حماية ٦ أرقام بعد المعاينة")

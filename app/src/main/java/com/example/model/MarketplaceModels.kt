@@ -117,12 +117,7 @@ val REPORT_REASONS = listOf(
     "محتوى غير لائق أو مسيء"
 )
 
-val ASSIUT_DAIRUT_ZONES = listOf(
-    "ملوي",
-    "ديروط",
-    "أسيوط",
-    "ديرمواس"
-)
+val ASSIUT_DAIRUT_ZONES = listOf("مركز ملوي")
 
 val ASSIUT_DAIRUT_LOCATIONS = listOf(
     "ملوي - المدينة",
@@ -130,39 +125,17 @@ val ASSIUT_DAIRUT_LOCATIONS = listOf(
     "ملوي - المحطة",
     "ملوي - السوق",
     "ملوي - إبشادات",
-    "ملوي - تندة",
-    "ديروط - المدينة",
-    "ديروط - المحطة",
-    "ديروط - صنبو",
-    "ديروط - دشلوط",
-    "ديروط - مسارة",
-    "أسيوط - المدينة",
-    "أسيوط - الوليدية",
-    "أسيوط - فريال والنميس",
-    "أسيوط - الجامعة والأزهر",
-    "أسيوط - الحمراء",
-    "أسيوط الجديدة",
-    "ديرمواس - المدينة",
-    "ديرمواس - دلجا",
-    "ديرمواس - بني حرام",
-    "ديرمواس - نزلة البدرمان"
+    "ملوي - تندة"
 )
 
-fun isAssiutDairutLocation(location: String): Boolean {
-    val trimmed = location.trim()
-    return listOf("ملوي", "ديروط", "أسيوط", "ديرمواس").any { trimmed.contains(it) }
-}
+// Retain the legacy helper name for source compatibility; launch is Malawy-only.
+fun isAssiutDairutLocation(location: String): Boolean =
+    location.trim().contains("ملوي")
 
 val ASSIUT_DAIRUT_MEETING_SPOTS = listOf(
     "ميدان الساعة - ملوي",
     "محطة قطار ملوي",
-    "موقف ملوي العمومي",
-    "ميدان المحطة - ديروط",
-    "موقف ديروط العمومي",
-    "ميدان أسماء الله الحسنى - أسيوط",
-    "محطة قطار أسيوط",
-    "موقف ديرمواس العمومي",
-    "محطة قطار ديرمواس"
+    "موقف ملوي العمومي"
 )
 
 val SHOE_SIZES = listOf(
@@ -179,7 +152,7 @@ data class UserProfile(
     @DocumentId val id: String = "",
     val userId: String = "",
     val displayName: String = "",
-    val governorate: String = "أسيوط - المدينة",
+    val governorate: String = "ملوي - المدينة",
     val phone: String? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
@@ -214,7 +187,7 @@ data class Listing(
     val size: String = "",
     val condition: String = ItemCondition.GOOD.name,
     val brand: String? = null,
-    val governorate: String = "أسيوط - المدينة",
+    val governorate: String = "ملوي - المدينة",
     val area: String? = null,
     val priceEgp: Long = 0L,
     val originalPriceEgp: Long? = null,
@@ -308,7 +281,7 @@ data class BrokerProfile(
     val brokerId: String = "",
     val brokerName: String = "",
     val phone: String = "",
-    val zone: String = "أسيوط وديروط",
+    val zone: String = "مركز ملوي",
     val commissionPercent: Long = 5L,
     val isActive: Boolean = true,
     @ServerTimestamp val createdAt: Timestamp? = null,

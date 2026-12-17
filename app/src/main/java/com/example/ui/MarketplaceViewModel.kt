@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
 enum class DepartmentFilter(val labelAr: String) {
     ALL("الكل"),
     SHOES("الشوزات المستعملة"),
-    BAGS("الشنط"),
+    BAGS("الملابس النسائية"),
     CLOTHING_AND_ACCESSORIES("الملابس النسائية"),
     KIDS("الأطفال"),
     FOOD("منتجات كويتية")
@@ -94,7 +94,6 @@ class MarketplaceViewModel(
             .map { listings -> listings.filter { listing ->
                 isAssiutDairutLocation(listing.governorate) && listing.categoryEnum() in setOf(
                     ClothingCategory.WOMEN_SHOES,
-                    ClothingCategory.MEN_SHOES,
                     ClothingCategory.SNEAKERS,
                     ClothingCategory.WOMENS_CLOTHING
                 )
@@ -237,7 +236,7 @@ class MarketplaceViewModel(
                         val matchesDept = when (filter.selectedDepartment) {
                             DepartmentFilter.ALL -> true
                             DepartmentFilter.SHOES -> catEnum.isShoeCategory
-                            DepartmentFilter.BAGS -> catEnum.isBagCategory
+                            DepartmentFilter.BAGS -> catEnum == ClothingCategory.WOMENS_CLOTHING
                             DepartmentFilter.CLOTHING_AND_ACCESSORIES -> catEnum == ClothingCategory.WOMENS_CLOTHING
                             DepartmentFilter.KIDS -> catEnum == ClothingCategory.KIDS_CLOTHING || catEnum == ClothingCategory.KIDS_TOYS
                             DepartmentFilter.FOOD -> catEnum.isFoodCategory
@@ -320,7 +319,7 @@ class MarketplaceViewModel(
         val dept = when {
             category == null -> _filters.value.selectedDepartment
             category.isShoeCategory -> DepartmentFilter.SHOES
-            category.isBagCategory -> DepartmentFilter.BAGS
+            category.isBagCategory -> DepartmentFilter.CLOTHING_AND_ACCESSORIES
             category.isFoodCategory -> DepartmentFilter.FOOD
             category != null && category in setOf(
                 ClothingCategory.WOMENS_CLOTHING

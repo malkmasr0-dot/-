@@ -67,7 +67,7 @@ fun ProfileBottomSheet(
     var displayName by remember(currentName) { mutableStateOf(currentName) }
     var governorate by remember(currentGovernorate) {
         mutableStateOf(
-            currentGovernorate.takeIf { listOf("ملوي", "ديروط", "أسيوط", "ديرمواس").any(it::contains) }
+            currentGovernorate.takeIf { it.contains("ملوي") }
                 ?: "ملوي - المدينة"
         )
     }

@@ -517,13 +517,13 @@ fun ListingDetailScreen(
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "حماية دولاب أسيوط وديروط: كود استلام آمن",
+                                text = "حماية مستعملك في ملوي: كود استلام آمن",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "يصلك كود حماية سري من ٦ أرقام عند الطلب — لا تسلمه للبائع إلا بعد فحص الشوز أو الشنطة واستلامها.",
+                                text = "يصلك كود حماية سري من ٦ أرقام عند الطلب — لا تسلمه للبائع إلا بعد فحص الشوز أو قطعة الملابس واستلامها.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
@@ -820,7 +820,7 @@ fun ListingDetailScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "اختر سبب البلاغ لحماية مجتمع أسيوط وديروط:",
+                        text = "اختر سبب البلاغ لحماية مجتمع ملوي:",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -918,8 +918,8 @@ private fun CheckoutBottomSheet(
     var buyerPhone by remember { mutableStateOf(defaultBuyerPhone) }
     var governorate by remember {
         mutableStateOf(
-            defaultGovernorate.takeIf { it.contains("أسيوط") || it.contains("ديروط") }
-                ?: "أسيوط - المدينة"
+            defaultGovernorate.takeIf { it.contains("ملوي") }
+                ?: "ملوي - المدينة"
         )
     }
     var address by remember { mutableStateOf("") }
@@ -967,7 +967,7 @@ private fun CheckoutBottomSheet(
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        text = "التوصيل والاستلام متاحان داخل أسيوط وديروط فقط",
+                        text = "التوصيل والاستلام متاحان داخل مركز ملوي فقط",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -1068,7 +1068,7 @@ private fun CheckoutBottomSheet(
                     value = governorate,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("منطقة الاستلام (أسيوط / ديروط)") },
+                    label = { Text("منطقة الاستلام (مركز ملوي)") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = govExpanded) },
                     modifier = Modifier
                         .menuAnchor(MenuAnchorType.PrimaryNotEditable)
@@ -1092,7 +1092,7 @@ private fun CheckoutBottomSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "نقاط تلاقي آمنة مقترحة في أسيوط وديروط:",
+                    text = "نقاط تلاقي آمنة مقترحة في مركز ملوي:",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1106,11 +1106,7 @@ private fun CheckoutBottomSheet(
                             onClick = {
                                 address = spot
                                 validationError = null
-                                if (spot.contains("ديروط") && !governorate.contains("ديروط")) {
-                                    governorate = "ديروط - المدينة"
-                                } else if (!spot.contains("ديروط") && governorate.contains("ديروط")) {
-                                    governorate = "أسيوط - المدينة"
-                                }
+                                governorate = "ملوي - المدينة"
                             },
                             label = { Text(spot, style = MaterialTheme.typography.labelSmall) }
                         )
@@ -1121,7 +1117,7 @@ private fun CheckoutBottomSheet(
             OutlinedTextField(
                 value = address,
                 onValueChange = { address = it; validationError = null },
-                label = { Text("العنوان بالتفصيل أو نقطة التلاقي في أسيوط / ديروط") },
+                label = { Text("العنوان بالتفصيل أو نقطة التلاقي في ملوي") },
                 minLines = 2,
                 maxLines = 3,
                 modifier = Modifier
