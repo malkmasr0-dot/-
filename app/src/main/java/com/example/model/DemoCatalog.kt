@@ -16,7 +16,6 @@ data class DemoCatalogItem(
 
 val DEMO_CATALOG_ITEMS = listOf(
     DemoCatalogItem("demo-nike-air", "Nike Air Max — أبيض وأسود", "تصميم يومي مريح، نموذج عرض لتوضيح شكل الإعلان.", ClothingCategory.SNEAKERS, "42", ItemCondition.LIKE_NEW, "Nike", 1450, 2100),
-    DemoCatalogItem("demo-adidas-run", "Adidas Runfalcon — رمادي", "كوتشي رياضي خفيف، نموذج عرض غير متاح للشراء.", ClothingCategory.MEN_SHOES, "43", ItemCondition.GOOD, "Adidas", 1100, 1650),
     DemoCatalogItem("demo-puma-women", "Puma Carina — أبيض", "ستايل كاجوال بسيط، نموذج عرض توضيحي.", ClothingCategory.WOMEN_SHOES, "38", ItemCondition.LIKE_NEW, "Puma", 1250, 1850),
     DemoCatalogItem("demo-newbalance", "New Balance 574 — كحلي", "سنيكرز كلاسيك، نموذج عرض لتجربة واجهة السوق.", ClothingCategory.SNEAKERS, "41", ItemCondition.GOOD, "New Balance", 1750, 2400),
     DemoCatalogItem("demo-women-dress", "فستان نسائي أنيق", "قطعة ملابس نسائية مستعملة بحالة ممتازة، نموذج عرض.", ClothingCategory.WOMENS_CLOTHING, "متوسط", ItemCondition.GOOD, "بدون ماركة", 650, 950),
