@@ -66,13 +66,20 @@ data class MarketplaceAnalytics(
                     }
                 }
 
-            val completeCount = listings.count {
-                it.title.isNotBlank() &&
-                    it.description.isNotBlank() &&
-                    it.category.isNotBlank() &&
-                    it.size.isNotBlank() &&
-                    it.governorate.isNotBlank() &&
-                    it.priceEgp > 0L
+            val completeCount = listings.count { listing ->
+                if (listing.categoryEnum().name == "KUWAITI_PRODUCTS") {
+                    // Kuwaiti product listings intentionally use a minimal schema.
+                    listing.title.isNotBlank() &&
+                        listing.category.isNotBlank() &&
+                        listing.priceEgp > 0L
+                } else {
+                    listing.title.isNotBlank() &&
+                        listing.description.isNotBlank() &&
+                        listing.category.isNotBlank() &&
+                        listing.size.isNotBlank() &&
+                        listing.governorate.isNotBlank() &&
+                        listing.priceEgp > 0L
+                }
             }
             val completeness = if (listings.isEmpty()) 100
                 else ((completeCount * 100.0) / listings.size).roundToLong().toInt()
