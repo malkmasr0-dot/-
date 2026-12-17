@@ -199,7 +199,7 @@ fun BrowseScreen(
                                 shape = RoundedCornerShape(6.dp),
                                 label = { Text(dept.labelAr, fontWeight = FontWeight.SemiBold) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Color(0xFF111111),
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
                                     selectedLabelColor = Color.White
                                 )
                             )
