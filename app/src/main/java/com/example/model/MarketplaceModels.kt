@@ -14,7 +14,7 @@ enum class ClothingCategory(
 ) {
     WOMEN_SHOES("شوزات حريمي", true),
     MEN_SHOES("شوزات رجالي", true),
-    SNEAKERS("كوتشي حريمي", true),
+    SNEAKERS("كوتشي وسنيكرز", true),
     HANDBAGS("شنط يد وكتف", false, true),
     BACKPACKS("شنط ظهر وسفر", false, true),
     CROSSBODY("شنط كروس", false, true),

@@ -165,6 +165,26 @@ test("Listings: Malawy women's categories, featured upgrade, and cross-user isol
     })
   );
 
+  // Generic legacy sneakers are not accepted as a women's-only launch category.
+  await assertFails(
+    aliceDb.collection("listings").doc("listing_generic_sneaker").set({
+      sellerId: ALICE_UID,
+      sellerName: "نور",
+      title: "سنيكرز",
+      description: "سنيكرز مستعمل",
+      category: "SNEAKERS",
+      size: "38",
+      condition: "LIKE_NEW",
+      governorate: "ملوي - المدينة",
+      priceEgp: 350,
+      featuredTier: "STANDARD",
+      boostFeePaidEgp: 0,
+      status: "AVAILABLE",
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
   // Seller upgrades listing to FEATURED
   await assertSucceeds(
     aliceDb.collection("listings").doc("listing_1").update({

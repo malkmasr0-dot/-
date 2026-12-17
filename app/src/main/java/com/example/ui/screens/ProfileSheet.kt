@@ -44,6 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import com.example.BuildConfig
 import androidx.compose.ui.unit.dp
 import com.example.model.ASSIUT_DAIRUT_LOCATIONS
 
@@ -297,6 +299,14 @@ fun ProfileBottomSheet(
                 Spacer(Modifier.width(8.dp))
                 Text("تسجيل الخروج")
             }
+
+            Text(
+                text = "مستعملك • الإصدار ${BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

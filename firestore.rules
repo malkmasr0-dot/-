@@ -42,7 +42,7 @@ service cloud.firestore {
     }
 
     function isLaunchCategory(cat) {
-      return cat in ['WOMEN_SHOES', 'SNEAKERS', 'WOMENS_CLOTHING'];
+      return cat in ['WOMEN_SHOES', 'WOMENS_CLOTHING'];
     }
 
     function isMalawyLocation(location) {
@@ -473,7 +473,9 @@ service cloud.firestore {
                        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
                        exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
                        get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'AVAILABLE' &&
-                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId;
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId &&
+                       isLaunchCategory(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.category) &&
+                       isMalawyLocation(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.governorate);
       allow update: if isSignedIn() &&
                        isValidId(offerId) &&
                        isValidPriceOffer(incoming()) &&

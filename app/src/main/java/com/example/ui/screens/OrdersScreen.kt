@@ -384,7 +384,7 @@ private fun OrderCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GarmentArtwork(
                     imageBase64 = order.listingImageBase64,
-                    category = ClothingCategory.HANDBAGS,
+                    category = ClothingCategory.WOMENS_CLOTHING,
                     contentDescription = order.listingTitle,
                     modifier = Modifier
                         .size(72.dp)

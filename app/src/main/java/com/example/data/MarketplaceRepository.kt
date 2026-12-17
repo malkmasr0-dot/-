@@ -635,7 +635,6 @@ class MarketplaceRepository(
             require(
                 category in setOf(
                     ClothingCategory.WOMEN_SHOES,
-                    ClothingCategory.SNEAKERS,
                     ClothingCategory.WOMENS_CLOTHING
                 )
             ) { "النشر حالياً متاح للشوزات والملابس النسائية فقط" }
@@ -719,7 +718,6 @@ class MarketplaceRepository(
             require(
                 category in setOf(
                     ClothingCategory.WOMEN_SHOES,
-                    ClothingCategory.SNEAKERS,
                     ClothingCategory.WOMENS_CLOTHING
                 )
             ) { "النشر حالياً متاح للشوزات والملابس النسائية فقط" }

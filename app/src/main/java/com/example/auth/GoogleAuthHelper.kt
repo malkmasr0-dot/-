@@ -651,7 +651,7 @@ fun AuthScreen(
                         )
                     }
 
-                    listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING).chunked(2).forEach { pair ->
+                    listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.WOMENS_CLOTHING).chunked(2).forEach { pair ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)

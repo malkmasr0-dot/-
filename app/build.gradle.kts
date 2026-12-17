@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.dolabmasr.k7m2xp"
     minSdk = 24
     targetSdk = 36
-    versionCode = 2
-    versionName = "1.1"
+    versionCode = 17
+    versionName = "17"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

@@ -132,8 +132,8 @@ fun BrowseScreen(
 
     val visibleCategories = remember(filters.selectedDepartment) {
         when (filters.selectedDepartment) {
-            DepartmentFilter.ALL -> listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING)
-            DepartmentFilter.SHOES -> ClothingCategory.entries.filter { it.isShoeCategory && it != ClothingCategory.MEN_SHOES }
+            DepartmentFilter.ALL -> listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.WOMENS_CLOTHING)
+            DepartmentFilter.SHOES -> listOf(ClothingCategory.WOMEN_SHOES)
             DepartmentFilter.BAGS, DepartmentFilter.CLOTHING_AND_ACCESSORIES -> listOf(ClothingCategory.WOMENS_CLOTHING)
             DepartmentFilter.KIDS, DepartmentFilter.FOOD -> emptyList()
         }

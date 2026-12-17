@@ -94,7 +94,6 @@ class MarketplaceViewModel(
             .map { listings -> listings.filter { listing ->
                 isAssiutDairutLocation(listing.governorate) && listing.categoryEnum() in setOf(
                     ClothingCategory.WOMEN_SHOES,
-                    ClothingCategory.SNEAKERS,
                     ClothingCategory.WOMENS_CLOTHING
                 )
             } }
