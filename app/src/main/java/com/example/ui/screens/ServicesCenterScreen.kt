@@ -72,7 +72,7 @@ fun ServicesCenterScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("مركز خدمات دولاب مصر", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text("مركز خدمات مستعملك", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(
             "أدوات عملية للمشتري والبائع والتاجر، مبنية على بيانات المنتجات والطلبات الموجودة بالفعل.",
             style = MaterialTheme.typography.bodyMedium,
