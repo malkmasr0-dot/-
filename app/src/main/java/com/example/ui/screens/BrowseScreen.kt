@@ -120,9 +120,13 @@ fun BrowseScreen(
             filters.selectedCategory?.isFoodCategory == true || filters.selectedDepartment == DepartmentFilter.FOOD -> emptyList()
             filters.selectedCategory?.isShoeCategory == true -> SHOE_SIZES
             filters.selectedCategory?.isBagCategory == true -> BAG_SIZES
-            filters.selectedCategory in setOf(ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING, ClothingCategory.KIDS_CLOTHING) ->
+            filters.selectedCategory == ClothingCategory.WOMENS_CLOTHING ||
+                filters.selectedCategory == ClothingCategory.MENS_CLOTHING ||
+                filters.selectedCategory == ClothingCategory.KIDS_CLOTHING ->
                 listOf("XS", "S", "M", "L", "XL", "XXL", "مقاس موحد")
-            filters.selectedCategory in setOf(ClothingCategory.ACCESSORIES, ClothingCategory.WATCHES, ClothingCategory.KIDS_TOYS) -> emptyList()
+            filters.selectedCategory == ClothingCategory.ACCESSORIES ||
+                filters.selectedCategory == ClothingCategory.WATCHES ||
+                filters.selectedCategory == ClothingCategory.KIDS_TOYS -> emptyList()
             filters.selectedDepartment == DepartmentFilter.SHOES -> SHOE_SIZES
             filters.selectedDepartment == DepartmentFilter.BAGS -> BAG_SIZES
             filters.selectedDepartment == DepartmentFilter.CLOTHING_AND_ACCESSORIES || filters.selectedDepartment == DepartmentFilter.KIDS ->
