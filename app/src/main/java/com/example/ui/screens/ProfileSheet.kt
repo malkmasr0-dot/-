@@ -101,7 +101,7 @@ fun ProfileBottomSheet(
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "حسابي في دولاب أسيوط وديروط",
+                        text = "حسابي في دولاب أسيوط وديروط وملوي وديرمواس",
                         style = MaterialTheme.typography.titleLarge
                     )
                     if (!userEmail.isNullOrBlank()) {
@@ -210,7 +210,7 @@ fun ProfileBottomSheet(
                     value = governorate,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("المنطقة الافتراضية (أسيوط / ديروط)") },
+                    label = { Text("المنطقة الافتراضية (أسيوط / ديروط / ملوي / ديرمواس)") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = govExpanded) },
                     modifier = Modifier
                         .menuAnchor(MenuAnchorType.PrimaryNotEditable)
