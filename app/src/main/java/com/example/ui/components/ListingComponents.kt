@@ -362,7 +362,7 @@ fun PlatformDepartmentSpotlight(
     ) {
         DepartmentPhotoCard(
             title = "قسم الشوزات",
-            subtitle = "سنيكرز • حريمي • رجالي",
+            subtitle = "سنيكرز • كاجوال • رياضي",
             imageRes = R.drawable.img_shoes_editorial_1797142797058,
             onClick = onShopShoesClick,
             modifier = Modifier
@@ -810,7 +810,7 @@ fun CategoryShowcaseCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (itemCount > 0) "$itemCount قطعة متاحة" else if (category.isShoeCategory) "قسم الشوزات" else "قسم الشنط",
+                    text = if (itemCount > 0) "$itemCount قطعة متاحة" else if (category.isShoeCategory) "قسم الشوزات" else "قسم الملابس النسائية",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (selected) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
