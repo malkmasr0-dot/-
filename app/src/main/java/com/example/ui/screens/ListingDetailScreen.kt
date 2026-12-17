@@ -588,7 +588,7 @@ fun ListingDetailScreen(
                                             Icon(
                                                 imageVector = Icons.Filled.Star,
                                                 contentDescription = null,
-                                                tint = Color(0xFFE6A100),
+                                                tint = MaterialTheme.colorScheme.tertiary,
                                                 modifier = Modifier.size(13.dp)
                                             )
                                             Spacer(Modifier.width(3.dp))
