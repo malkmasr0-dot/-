@@ -292,10 +292,18 @@ fun SellItemScreen(
                         FilterChip(
                             selected = category == cat,
                             onClick = {
-                                val wasShoe = category.isShoeCategory
                                 category = cat
-                                if (wasShoe != cat.isShoeCategory) {
-                                    size = if (cat.isShoeCategory) "42" else "متوسط"
+                                // Reset category-specific size so a value from the previous
+                                // category cannot leak into the newly selected listing type.
+                                size = when {
+                                    cat.isShoeCategory -> "42"
+                                    cat.isBagCategory -> BAG_SIZES.first()
+                                    cat.isFoodCategory -> "عبوة صغيرة"
+                                    cat == ClothingCategory.WATCHES -> "رجالي"
+                                    cat == ClothingCategory.ACCESSORIES -> "صغير"
+                                    cat == ClothingCategory.KIDS_TOYS -> "صغير"
+                                    cat == ClothingCategory.KUWAITI_PRODUCTS -> "غير مطلوب"
+                                    else -> "M"
                                 }
                             },
                             label = { Text(cat.labelAr) }
