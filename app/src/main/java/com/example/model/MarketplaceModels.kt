@@ -382,6 +382,8 @@ data class PlatformConfig(
     @DocumentId val id: String = "settings",
     val commissionPercent: Long = 5L,
     val boostFeeEgp: Long = 35L,
+    val instapayHandle: String = "",
+    val vodafoneCashNumber: String = "",
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
