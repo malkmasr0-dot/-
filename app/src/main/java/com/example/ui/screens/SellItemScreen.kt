@@ -64,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.model.ASSIUT_DAIRUT_LOCATIONS
+import com.example.model.isAssiutDairutLocation
 import com.example.model.ClothingCategory
 import com.example.model.ItemCondition
 import com.example.model.Listing
@@ -123,8 +124,8 @@ fun SellItemScreen(
     var brand by remember(existingListing?.id) { mutableStateOf(existingListing?.brand ?: "") }
     var governorate by remember(existingListing?.id) {
         mutableStateOf(
-            existingListing?.governorate?.takeIf { it.contains("ملوي") }
-                ?: defaultGovernorate.takeIf { it.contains("ملوي") }
+            existingListing?.governorate?.takeIf { isAssiutDairutLocation(it) }
+                ?: defaultGovernorate.takeIf { isAssiutDairutLocation(it) }
                 ?: "المنيا - ملوي"
         )
     }
@@ -185,7 +186,7 @@ fun SellItemScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = if (isKuwaitiProduct) "أدخل اسم المنتج وسعره فقط" else "النشر متاح لأهالي مركز ملوي — اختاري القسم المناسب واعرضي قطعتك على مستعملك",
+                        text = if (isKuwaitiProduct) "أدخل اسم المنتج وسعره فقط" else "النشر متاح في ملوي ومراكز محافظة أسيوط — اختاري منطقتك واعرضي قطعتك على مستعملك",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -420,7 +421,7 @@ fun SellItemScreen(
                             value = governorate,
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("المنطقة (مركز ملوي)") },
+                            label = { Text("المنطقة / المركز / القرية") },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = govExpanded) },
                             modifier = Modifier
                                 .menuAnchor(MenuAnchorType.PrimaryNotEditable)

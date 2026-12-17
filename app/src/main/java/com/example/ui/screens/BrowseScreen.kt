@@ -664,7 +664,7 @@ fun BrowseScreen(
                             } else {
                                 EmptyMarketplaceState(
                                     title = "سوق مستعملك بانتظار أول إعلان!",
-                                    subtitle = "كن أول من يضيف إعلانك لأهالي مركز ملوي",
+                                    subtitle = "كن أول من يضيف إعلانك في منطقتك",
                                     actionLabel = "نزّل حاجتك المستعملة الآن",
                                     onActionClick = onSellClick
                                 )

@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import com.example.BuildConfig
 import androidx.compose.ui.unit.dp
 import com.example.model.ASSIUT_DAIRUT_LOCATIONS
+import com.example.model.isAssiutDairutLocation
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,7 +74,7 @@ fun ProfileBottomSheet(
     var displayName by remember(currentName) { mutableStateOf(currentName) }
     var governorate by remember(currentGovernorate) {
         mutableStateOf(
-            currentGovernorate.takeIf { it.contains("ملوي") }
+            currentGovernorate.takeIf { isAssiutDairutLocation(it) }
                 ?: "ملوي - المدينة"
         )
     }
