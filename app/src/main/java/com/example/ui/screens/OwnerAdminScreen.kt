@@ -540,7 +540,7 @@ fun OwnerAdminScreen(
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = "الوسطاء بالعمولة في أسيوط وديروط (${brokers.size})",
+                                    text = "الوسطاء بالعمولة في أسيوط وديروط وملوي وديرمواس (${brokers.size})",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
