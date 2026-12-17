@@ -517,7 +517,7 @@ fun ListingDetailScreen(
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "حماية دولاب أسيوط وديروط: كود استلام آمن",
+                                text = "حماية دولاب أسيوط وديروط وملوي وديرمواس: كود استلام آمن",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 fontWeight = FontWeight.Bold
@@ -820,7 +820,7 @@ fun ListingDetailScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "اختر سبب البلاغ لحماية مجتمع أسيوط وديروط:",
+                        text = "اختر سبب البلاغ لحماية مجتمع أسيوط وديروط وملوي وديرمواس:",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -967,7 +967,7 @@ private fun CheckoutBottomSheet(
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        text = "التوصيل والاستلام متاحان داخل أسيوط وديروط فقط",
+                        text = "التوصيل والاستلام متاحان داخل أسيوط وديروط وملوي وديرمواس فقط",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -1068,7 +1068,7 @@ private fun CheckoutBottomSheet(
                     value = governorate,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("منطقة الاستلام (أسيوط / ديروط)") },
+                    label = { Text("منطقة الاستلام (أسيوط / ديروط / ملوي / ديرمواس)") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = govExpanded) },
                     modifier = Modifier
                         .menuAnchor(MenuAnchorType.PrimaryNotEditable)
@@ -1092,7 +1092,7 @@ private fun CheckoutBottomSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "نقاط تلاقي آمنة مقترحة في أسيوط وديروط:",
+                    text = "نقاط تلاقي آمنة مقترحة في أسيوط وديروط وملوي وديرمواس:",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1121,7 +1121,7 @@ private fun CheckoutBottomSheet(
             OutlinedTextField(
                 value = address,
                 onValueChange = { address = it; validationError = null },
-                label = { Text("العنوان بالتفصيل أو نقطة التلاقي في أسيوط / ديروط") },
+                label = { Text("العنوان بالتفصيل أو نقطة التلاقي في أسيوط / ديروط / ملوي / ديرمواس") },
                 minLines = 2,
                 maxLines = 3,
                 modifier = Modifier
