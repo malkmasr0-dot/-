@@ -98,7 +98,7 @@ test("Platform Config: verified admin can update; spoofed unverified email & reg
 
 // --- 2. LISTINGS WITH FEATURED BOOST ---
 
-test("Listings: shoes/bags enforcement, featured upgrade, and cross-user isolation", async () => {
+test("Listings: Malawy women's categories, featured upgrade, and cross-user isolation", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
   const created = pastDate(10000);
@@ -136,6 +136,26 @@ test("Listings: shoes/bags enforcement, featured upgrade, and cross-user isolati
       size: "L",
       condition: "GOOD",
       governorate: "ملوي - المدينة",
+      priceEgp: 350,
+      featuredTier: "STANDARD",
+      boostFeePaidEgp: 0,
+      status: "AVAILABLE",
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Reject an otherwise valid women's shoe listing outside the Malawy launch area.
+  await assertFails(
+    aliceDb.collection("listings").doc("listing_bad_region").set({
+      sellerId: ALICE_UID,
+      sellerName: "نور",
+      title: "شوز حريمي",
+      description: "شوز حريمي بحالة ممتازة",
+      category: "WOMEN_SHOES",
+      size: "38",
+      condition: "LIKE_NEW",
+      governorate: "القاهرة",
       priceEgp: 350,
       featuredTier: "STANDARD",
       boostFeePaidEgp: 0,
