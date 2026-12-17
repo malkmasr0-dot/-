@@ -1,21 +1,39 @@
 {
   "project_info": {
     "project_number": "708529681695",
-    "project_id": "gen-lang-client-0472662070",
-    "storage_bucket": "gen-lang-client-0472662070.firebasestorage.app"
+    "project_id": "effective-bird-38spf",
+    "storage_bucket": "effective-bird-38spf.firebasestorage.app"
   },
-  "client": [{
-    "client_info": {
-      "mobilesdk_app_id": "1:708529681695:android:ce056a88c35ea58f006c2a",
-      "android_client_info": {"package_name": "com.mosta3mlak.app"}
-    },
-    "oauth_client": [
-      {"client_id": "708529681695-hr99m1127rjmjr308edmjc02riu2aobj.apps.googleusercontent.com", "client_type": 3}
-    ],
-    "api_key": [{"current_key": "AIzaSyAXdB8fRL1SMNlVLkhUZ7dKgD5b5CRVO80"}],
-    "services": {"appinvite_service": {"other_platform_oauth_client": [
-      {"client_id": "708529681695-hr99m1127rjmjr308edmjc02riu2aobj.apps.googleusercontent.com", "client_type": 3}
-    ]}}
-  }],
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:708529681695:android:ce056a88c35ea58f006c2a",
+        "android_client_info": {
+          "package_name": "com.mosta3mlak.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "708529681695-hr99m1127rjmjr308edmjc02riu2aobj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAXdB8fRL1SMNlVLkhUZ7dKgD5b5CRVO80"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "708529681695-hr99m1127rjmjr308edmjc02riu2aobj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
   "configuration_version": "1"
 }
