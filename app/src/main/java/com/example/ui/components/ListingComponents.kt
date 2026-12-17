@@ -142,14 +142,14 @@ fun GarmentArtwork(
                 Icon(
                     imageVector = categoryIcon(category),
                     contentDescription = contentDescription,
-                    tint = Color(0xFF111111).copy(alpha = 0.78f),
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.78f),
                     modifier = Modifier.size(44.dp)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = category.labelAr,
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFF111111).copy(alpha = 0.85f)
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
                 )
             }
         }
@@ -181,7 +181,7 @@ fun DemoCatalogGridCard(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(7.dp),
-                    color = Color(0xFF5D6470),
+                    color = MaterialTheme.colorScheme.secondary,
                     shape = RoundedCornerShape(5.dp)
                 ) {
                     Text(
@@ -281,7 +281,7 @@ fun PlatformHeroShowcase(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Surface(
                         shape = RoundedCornerShape(4.dp),
-                        color = Color(0xFF006B4E)
+                        color = MaterialTheme.colorScheme.secondary
                     ) {
                         Text(
                             text = if (availableCount > 0) {
@@ -318,7 +318,7 @@ fun PlatformHeroShowcase(
                         shape = RoundedCornerShape(6.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.White,
-                            contentColor = Color(0xFF111111)
+                            contentColor = MaterialTheme.colorScheme.primary
                         ),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         modifier = Modifier.height(40.dp)
@@ -469,10 +469,10 @@ fun PlatformBrandsStrip(
                 val isSelected = selectedQuery.equals(brand, ignoreCase = true)
                 Surface(
                     shape = RoundedCornerShape(6.dp),
-                    color = if (isSelected) Color(0xFF111111) else MaterialTheme.colorScheme.surfaceContainerLowest,
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLowest,
                     border = BorderStroke(
                         width = 1.dp,
-                        color = if (isSelected) Color(0xFF111111) else MaterialTheme.colorScheme.outlineVariant
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
                     ),
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
@@ -499,7 +499,7 @@ fun MerchantInviteBanner(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(10.dp),
-        color = Color(0xFF111111)
+        color = MaterialTheme.colorScheme.primary
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -510,7 +510,7 @@ fun MerchantInviteBanner(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF006B4E)),
+                    .background(MaterialTheme.colorScheme.secondary),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -539,7 +539,7 @@ fun MerchantInviteBanner(
                 shape = RoundedCornerShape(6.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color.White,
-                    contentColor = Color(0xFF111111)
+                    contentColor = MaterialTheme.colorScheme.primary
                 ),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 modifier = Modifier
@@ -613,10 +613,10 @@ fun ActiveMerchantsStrip(
                 val isSelected = selectedSellerId == sellerId
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = if (isSelected) Color(0xFF111111) else MaterialTheme.colorScheme.surfaceContainerLowest,
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLowest,
                     border = BorderStroke(
                         width = if (isSelected) 1.5.dp else 1.dp,
-                        color = if (isSelected) Color(0xFF111111) else MaterialTheme.colorScheme.outlineVariant
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
                     ),
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
@@ -754,14 +754,14 @@ fun CategoryShowcaseCard(
             .testTag("category_card_${category.name}"),
         shape = RoundedCornerShape(8.dp),
         color = if (selected) {
-            Color(0xFF111111)
+            MaterialTheme.colorScheme.primary
         } else {
             MaterialTheme.colorScheme.surfaceContainerLowest
         },
         border = BorderStroke(
             width = if (selected) 1.5.dp else 1.dp,
             color = if (selected) {
-                Color(0xFF111111)
+                MaterialTheme.colorScheme.primary
             } else {
                 MaterialTheme.colorScheme.outlineVariant
             }
@@ -785,7 +785,7 @@ fun CategoryShowcaseCard(
                 Icon(
                     imageVector = categoryIcon(category),
                     contentDescription = category.labelAr,
-                    tint = if (selected) Color.White else Color(0xFF111111),
+                    tint = if (selected) Color.White else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -868,7 +868,7 @@ fun ListingGridCard(
                     if (isFeatured) {
                         Surface(
                             shape = RoundedCornerShape(4.dp),
-                            color = Color(0xFF111111)
+                            color = MaterialTheme.colorScheme.primary
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
@@ -932,7 +932,7 @@ fun ListingGridCard(
                         .align(Alignment.BottomStart)
                         .padding(8.dp),
                     shape = RoundedCornerShape(4.dp),
-                    color = Color(0xD9111111)
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
                 ) {
                     Text(
                         text = "مقاس ${listing.size}",
@@ -1060,7 +1060,7 @@ fun PlatformFooter(
             .fillMaxWidth()
             .padding(top = 12.dp),
         shape = RoundedCornerShape(10.dp),
-        color = Color(0xFF111111)
+        color = MaterialTheme.colorScheme.primary
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
@@ -1079,7 +1079,7 @@ fun PlatformFooter(
                 )
                 Surface(
                     shape = RoundedCornerShape(4.dp),
-                    color = Color(0xFF222227)
+                    color = MaterialTheme.colorScheme.primary
                 ) {
                     Text(
                         text = "أسيوط وديروط فقط",
