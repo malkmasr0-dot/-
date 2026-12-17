@@ -587,18 +587,17 @@ private fun PlatformWebHeader(
                 }
             }
 
-            // Main Website Brand & Action Bar
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
+            // Mobile-first header: keep account actions on their own row so they cannot be clipped.
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 1120.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .widthIn(max = 1120.dp)
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -636,58 +635,65 @@ private fun PlatformWebHeader(
                             )
                         }
                     }
+                }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = { onSelectSection(PlatformSection.SELL) },
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .height(40.dp)
+                            .testTag("header_sell_cta")
                     ) {
-                        Button(
-                            onClick = { onSelectSection(PlatformSection.SELL) },
-                            shape = RoundedCornerShape(6.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            modifier = Modifier
-                                .height(38.dp)
-                                .testTag("header_sell_cta")
-                        ) {
-                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("اعرض قطعة", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                        }
+                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("اعرض قطعة", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
 
-                        if (isAdminUser) {
-                            IconButton(
-                                onClick = onOpenAdmin,
-                                modifier = Modifier.testTag("admin_dashboard_button")
-                            ) {
-                                if (openReportsCount > 0) {
-                                    BadgedBox(badge = { Badge { Text("$openReportsCount") } }) {
-                                        Icon(
-                                            imageVector = Icons.Filled.AdminPanelSettings,
-                                            contentDescription = "لوحة المالك والأرباح",
-                                            tint = MaterialTheme.colorScheme.tertiary
-                                        )
-                                    }
-                                } else {
+                    if (isAdminUser) {
+                        IconButton(
+                            onClick = onOpenAdmin,
+                            modifier = Modifier.testTag("admin_dashboard_button")
+                        ) {
+                            if (openReportsCount > 0) {
+                                BadgedBox(badge = { Badge { Text("$openReportsCount") } }) {
                                     Icon(
                                         imageVector = Icons.Filled.AdminPanelSettings,
                                         contentDescription = "لوحة المالك والأرباح",
                                         tint = MaterialTheme.colorScheme.tertiary
                                     )
                                 }
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.AdminPanelSettings,
+                                    contentDescription = "لوحة المالك والأرباح",
+                                    tint = MaterialTheme.colorScheme.tertiary
+                                )
                             }
                         }
+                    }
 
-                        IconButton(
-                            onClick = onOpenProfile,
-                            modifier = Modifier.testTag("profile_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.AccountCircle,
-                                contentDescription = "حسابي",
-                                tint = Color(0xFF111111),
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
+                    Spacer(Modifier.weight(1f))
+                    Button(
+                        onClick = onOpenProfile,
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .height(40.dp)
+                            .testTag("profile_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.AccountCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("حسابي", fontWeight = FontWeight.Bold)
                     }
                 }
             }
