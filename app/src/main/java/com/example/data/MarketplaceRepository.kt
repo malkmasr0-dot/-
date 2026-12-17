@@ -943,7 +943,11 @@ class MarketplaceRepository(
                 if (cleanNote != null) put("buyerNote", cleanNote)
                 put("sellerId", listing.sellerId)
                 put("sellerName", listing.sellerName.take(60))
-                put("paymentMethod", "CASH_ON_DELIVERY")
+                require(paymentMethod in setOf("INSTAPAY", "VODAFONE_CASH")) { "اختر InstaPay أو فودافون كاش" }
+                put("paymentMethod", paymentMethod)
+                put("paymentStatus", "AWAITING_PAYMENT")
+                put("sellerPayoutStatus", "NOT_READY")
+                put("refundStatus", "NONE")
                 if (appliedPromo != null && discountEgp > 0L) {
                     put("promoCode", appliedPromo.code)
                     put("discountEgp", discountEgp)
@@ -1015,6 +1019,9 @@ class MarketplaceRepository(
                 check(orderSnapshot.getString("status") == OrderStatus.PENDING.name) {
                     "الطلب لم يعد بانتظار التأكيد"
                 }
+                check(orderSnapshot.getString("paymentStatus") == "CONFIRMED") {
+                    "لن يظهر الطلب للبائع للتأكيد قبل أن تؤكد الإدارة وصول المبلغ"
+                }
                 val listingId = orderSnapshot.getString("listingId")
                     ?: throw IllegalStateException("القطعة المرتبطة بالطلب غير موجودة")
                 check(listingId == order.listingId) { "بيانات الطلب تغيرت، حدّث الشاشة" }
@@ -1073,6 +1080,9 @@ class MarketplaceRepository(
                 }
                 check(orderSnapshot.getString("status") == OrderStatus.CONFIRMED.name) {
                     "يجب تأكيد الطلب قبل إتمام التسليم"
+                }
+                check(orderSnapshot.getString("paymentStatus") == "CONFIRMED") {
+                    "الدفع غير مؤكد من الإدارة"
                 }
                 val listingId = orderSnapshot.getString("listingId")
                     ?: throw IllegalStateException("القطعة المرتبطة بالطلب غير موجودة")
@@ -1615,6 +1625,114 @@ class MarketplaceRepository(
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun confirmOrderPaymentAsAdmin(orderId: String): Result<Unit> {
+        val docPath = "orders/$orderId"
+        return try {
+            val uid = requireUserId()
+            require(orderId.isNotBlank()) { "معرف الطلب غير صالح" }
+            val ref = db.collection("orders").document(orderId)
+            db.runTransaction { transaction ->
+                val snapshot = transaction.get(ref)
+                check(snapshot.exists()) { "الطلب غير موجود" }
+                check(snapshot.getString("status") == OrderStatus.PENDING.name) { "الطلب ليس في انتظار الدفع" }
+                check(snapshot.getString("paymentStatus") == "AWAITING_PAYMENT") { "حالة الدفع تغيرت بالفعل" }
+                transaction.update(ref, mapOf(
+                    "paymentStatus" to "CONFIRMED",
+                    "paymentConfirmedBy" to uid,
+                    "paymentConfirmedAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                Unit
+            }.await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun markSellerPayoutAsAdmin(orderId: String, reference: String): Result<Unit> {
+        val docPath = "orders/$orderId"
+        return try {
+            val uid = requireUserId()
+            require(orderId.isNotBlank()) { "معرف الطلب غير صالح" }
+            val cleanReference = reference.trim().take(80)
+            require(cleanReference.length >= 3) { "أدخل مرجع التحويل أو رقمه" }
+            val ref = db.collection("orders").document(orderId)
+            db.runTransaction { transaction ->
+                val snapshot = transaction.get(ref)
+                check(snapshot.exists()) { "الطلب غير موجود" }
+                check(snapshot.getString("status") == OrderStatus.DELIVERED.name) { "لا يمكن تحويل مستحقات البائع قبل تأكيد الاستلام" }
+                check(snapshot.getString("paymentStatus") == "CONFIRMED") { "الدفع غير مؤكد" }
+                check(snapshot.getString("sellerPayoutStatus") != "PAID") { "تم تسجيل التحويل من قبل" }
+                transaction.update(ref, mapOf(
+                    "sellerPayoutStatus" to "PAID",
+                    "sellerPayoutReference" to cleanReference,
+                    "sellerPayoutBy" to uid,
+                    "sellerPayoutAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                Unit
+            }.await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun refundOrderAsAdmin(orderId: String, reference: String): Result<Unit> {
+        val docPath = "orders/$orderId"
+        return try {
+            val uid = requireUserId()
+            require(orderId.isNotBlank()) { "معرف الطلب غير صالح" }
+            val cleanReference = reference.trim().take(80)
+            require(cleanReference.length >= 3) { "أدخل مرجع رد المبلغ" }
+            val ref = db.collection("orders").document(orderId)
+            db.runTransaction { transaction ->
+                val snapshot = transaction.get(ref)
+                check(snapshot.exists()) { "الطلب غير موجود" }
+                val status = snapshot.getString("status")
+                check(status == OrderStatus.DECLINED.name || status == OrderStatus.PENDING.name || status == OrderStatus.CONFIRMED.name) {
+                    "لا يمكن رد المبلغ بعد اكتمال التسليم"
+                }
+                check(snapshot.getString("paymentStatus") == "CONFIRMED") { "لا يوجد مبلغ مؤكد الدفع لرده" }
+                val listingId = snapshot.getString("listingId") ?: throw IllegalStateException("الإعلان المرتبط غير موجود")
+                val listingRef = db.collection("listings").document(listingId)
+                val listing = transaction.get(listingRef)
+                if (status == OrderStatus.CONFIRMED.name) {
+                    check(listing.exists() && listing.getString("status") == ListingStatus.RESERVED.name &&
+                        listing.getString("reservedOrderId") == orderId) { "حالة حجز الإعلان غير صحيحة" }
+                    transaction.update(listingRef, mapOf(
+                        "status" to ListingStatus.AVAILABLE.name,
+                        "reservedOrderId" to FieldValue.delete(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ))
+                }
+                transaction.update(ref, mapOf(
+                    "status" to OrderStatus.CANCELLED.name,
+                    "paymentStatus" to "REFUNDED",
+                    "refundStatus" to "COMPLETED",
+                    "refundReference" to cleanReference,
+                    "refundBy" to uid,
+                    "refundAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                Unit
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
