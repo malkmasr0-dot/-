@@ -289,7 +289,7 @@ fun AuthScreen(
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
-                                text = "حصرياً لأهالي أسيوط وديروط فقط • سوق الشوزات والشنط بكود حماية ٦ أرقام",
+                                text = "حصرياً لأهالي ملوي فقط • سوق الشوزات والشنط بكود حماية ٦ أرقام",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White,
                                 maxLines = 1,
@@ -335,7 +335,7 @@ fun AuthScreen(
                                         color = Color(0xFF111111)
                                     )
                                     Text(
-                                        text = "الاستخدام لأهالي أسيوط وديروط فقط",
+                                        text = "الاستخدام لأهالي ملوي فقط",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -513,7 +513,7 @@ fun AuthScreen(
                                     color = Color(0xFF006B4E)
                                 ) {
                                     Text(
-                                        text = "📍 حصرياً لأهالي أسيوط وديروط فقط",
+                                        text = "📍 حصرياً لأهالي ملوي فقط",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = Color.White,
                                         fontWeight = FontWeight.Bold,
@@ -521,7 +521,7 @@ fun AuthScreen(
                                     )
                                 }
                                 Text(
-                                    text = "أهلاً بكم يا أهالي أسيوط وديروط",
+                                    text = "أهلاً بكم يا أهالي ملوي",
                                     style = MaterialTheme.typography.headlineMedium,
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold
@@ -660,8 +660,8 @@ fun AuthScreen(
                     )
                     AuthFeatureRow(
                         icon = Icons.Filled.LocalShipping,
-                        title = "الاستخدام والتسليم داخل أسيوط وديروط فقط",
-                        subtitle = "اعرض حاجاتك المستعملة أو اشتري من جيرانك في أسيوط وديروط فقط بدون تعامل خارج النطاق"
+                        title = "الاستخدام والتسليم داخل ملوي فقط",
+                        subtitle = "اعرض حاجاتك المستعملة أو اشتري من جيرانك في ملوي فقط بدون تعامل خارج النطاق"
                     )
                     AuthFeatureRow(
                         icon = Icons.Filled.Checkroom,
@@ -683,13 +683,13 @@ fun AuthScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "دولاب أسيوط وديروط",
+                                text = "مستعملك",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "الاستخدام مخصص لأهالي أسيوط وديروط فقط",
+                                text = "الاستخدام مخصص لأهالي ملوي فقط",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.White.copy(alpha = 0.78f)
                             )

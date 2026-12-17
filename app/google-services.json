@@ -49,6 +49,88 @@
           ]
         }
       }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:708529681695:android:6d7bc8059858b1c3006c2a",
+        "android_client_info": {
+          "package_name": "com.lo2tamarket.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "708529681695-ldrj65sq0metmvg4oettkq2rerrj2a64.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.lo2tamarket.app",
+            "certificate_hash": "25dcd56db605e102a102fd5f88083769bbadc30b"
+          }
+        },
+        {
+          "client_id": "708529681695-hr99m1127rjmjr308edmjc02riu2aobj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAXdB8fRL1SMNlVLkhUZ7dKgD5b5CRVO80"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "708529681695-hr99m1127rjmjr308edmjc02riu2aobj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:708529681695:android:ce056a88c35ea58f006c2a",
+        "android_client_info": {
+          "package_name": "com.mosta3mlak.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "708529681695-bsr1vhlmmn0q964k1vb95k7a3e26rc66.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mosta3mlak.app",
+            "certificate_hash": "c913dd744f7192229190053cf11520b3ec3fcd4b"
+          }
+        },
+        {
+          "client_id": "708529681695-q4i2ckfk0dnr1gb1g5ubbfeuj17sm9ic.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mosta3mlak.app",
+            "certificate_hash": "947c44a45ba2e1cb5b4dda4cb49d077c861fbe26"
+          }
+        },
+        {
+          "client_id": "708529681695-hr99m1127rjmjr308edmjc02riu2aobj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAXdB8fRL1SMNlVLkhUZ7dKgD5b5CRVO80"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "708529681695-hr99m1127rjmjr308edmjc02riu2aobj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
     }
   ],
   "configuration_version": "1"

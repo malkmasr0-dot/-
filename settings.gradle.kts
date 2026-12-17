@@ -21,6 +21,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Dolab Assiut Dairut"
+rootProject.name = "Mosta3mlak"
 
 include(":app")
