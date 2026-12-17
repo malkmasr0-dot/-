@@ -372,7 +372,8 @@ fun PlatformDepartmentSpotlight(
         DepartmentPhotoCard(
             title = "ملابس نسائية",
             subtitle = "فساتين • بلوزات • بناطيل",
-            imageRes = R.drawable.img_shoes_editorial_1797142797058,
+            imageRes = null,
+            category = ClothingCategory.WOMENS_CLOTHING,
             onClick = onShopBagsClick,
             modifier = Modifier
                 .weight(1f)
@@ -385,7 +386,8 @@ fun PlatformDepartmentSpotlight(
 private fun DepartmentPhotoCard(
     title: String,
     subtitle: String,
-    @DrawableRes imageRes: Int,
+    @DrawableRes imageRes: Int?,
+    category: ClothingCategory? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -403,12 +405,21 @@ private fun DepartmentPhotoCard(
                     .fillMaxWidth()
                     .height(112.dp)
             ) {
-                AsyncImage(
-                    model = imageRes,
-                    contentDescription = title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
+                if (imageRes != null) {
+                    AsyncImage(
+                        model = imageRes,
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else if (category != null) {
+                    GarmentArtwork(
+                        imageBase64 = null,
+                        category = category,
+                        contentDescription = title,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
             Row(
                 modifier = Modifier
