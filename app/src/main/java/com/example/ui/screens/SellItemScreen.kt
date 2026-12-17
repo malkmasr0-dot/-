@@ -186,7 +186,7 @@ fun SellItemScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = if (isKuwaitiProduct) "أدخل اسم المنتج وسعره، ويمكنك إضافة صورة اختيارية" else "الاستخدام والنشر لأهالي أسيوط وديروط فقط — اختار القسم المناسب واعرض منتجك في دولاب مصر",
+                        text = if (isKuwaitiProduct) "أدخل اسم المنتج وسعره، ويمكنك إضافة صورة اختيارية" else "الاستخدام والنشر لأهالي أسيوط وديروط وملوي وديرمواس فقط — اختار القسم المناسب واعرض منتجك في دولاب مصر",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -419,7 +419,7 @@ fun SellItemScreen(
                             value = governorate,
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("المنطقة (أسيوط / ديروط)") },
+                            label = { Text("المنطقة (أسيوط / ديروط / ملوي / ديرمواس)") },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = govExpanded) },
                             modifier = Modifier
                                 .menuAnchor(MenuAnchorType.PrimaryNotEditable)
