@@ -65,7 +65,7 @@ function pastDate(offsetMs = 5000) {
 
 test("Platform Config: verified admin can update; spoofed unverified email & regular users denied", async () => {
   const verifiedAdminDb = testEnv
-    .authenticatedContext(ADMIN_UID, {
+    .authenticatedContext("verified_email_admin_uid", {
       email: ADMIN_EMAIL,
       email_verified: true,
     })
