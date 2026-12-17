@@ -162,10 +162,11 @@ fun isAssiutDairutLocation(location: String): Boolean {
         ASSIUT_DAIRUT_LOCATIONS.any { normalized.equals(it, ignoreCase = true) }
 }
 
+// Keep only the existing Malawy meeting points until additional locations are verified.
 val ASSIUT_DAIRUT_MEETING_SPOTS = listOf(
-    "ميدان الساعة - ملوي", "محطة قطار ملوي", "موقف ملوي العمومي",
-    "ميدان المحطة - ديروط", "موقف ديروط العمومي", "ميدان المجذوب - أسيوط",
-    "محطة قطار أسيوط"
+    "ميدان الساعة - ملوي",
+    "محطة قطار ملوي",
+    "موقف ملوي العمومي"
 )
 
 val SHOE_SIZES = listOf(
