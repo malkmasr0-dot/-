@@ -267,15 +267,26 @@ fun AuthScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             Surface(
-                color = MaterialTheme.colorScheme.surface,
+                color = MaterialTheme.colorScheme.primaryContainer,
                 shadowElevation = 0.dp
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.primaryContainer,
+                                    MaterialTheme.colorScheme.background
+                                )
+                            )
+                        )
+                ) {
                     // Website Top Announcement Strip
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.primary)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.94f))
                             .padding(horizontal = 16.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -381,7 +392,7 @@ fun AuthScreen(
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            ClothingCategory.entries.forEach { cat ->
+                            listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.MEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING).forEach { cat ->
                                 val isChosen = pendingCategory == cat
                                 Column(
                                     modifier = Modifier
