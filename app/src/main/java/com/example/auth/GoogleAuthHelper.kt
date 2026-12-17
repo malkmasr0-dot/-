@@ -120,9 +120,10 @@ fun attemptAutoSignIn(
         return
     }
     val googleIdOption = GetGoogleIdOption.Builder()
-        .setFilterByAuthorizedAccounts(true)
+        .setFilterByAuthorizedAccounts(false)
         .setServerClientId(clientId)
-        .setAutoSelectEnabled(true)
+        // Never silently restore the previous Google account after the user signs out.
+        .setAutoSelectEnabled(false)
         .build()
     val request = GetCredentialRequest.Builder()
         .addCredentialOption(googleIdOption)
