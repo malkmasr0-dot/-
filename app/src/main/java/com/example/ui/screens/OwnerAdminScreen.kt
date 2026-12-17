@@ -800,6 +800,44 @@ fun OwnerAdminScreen(
             }
         }
     }
+    val actionTarget = settlementTarget
+    if (actionTarget != null && settlementAction != null) {
+        AlertDialog(
+            onDismissRequest = { settlementTarget = null; settlementAction = null },
+            title = { Text(if (settlementAction == "PAYOUT") "تأكيد تحويل مستحق البائع" else "تأكيد رد مبلغ المشتري") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("طلب ${actionTarget.trackingCode()} • ${actionTarget.listingTitle}")
+                    OutlinedTextField(
+                        value = settlementReference,
+                        onValueChange = { settlementReference = it.take(80) },
+                        label = { Text("رقم مرجع التحويل الفعلي") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val orderId = actionTarget.id
+                        val reference = settlementReference.trim()
+                        if (reference.length >= 3) {
+                            if (settlementAction == "PAYOUT") onMarkSellerPayout(orderId, reference)
+                            else onRefundOrder(orderId, reference)
+                            settlementTarget = null
+                            settlementAction = null
+                        }
+                    },
+                    enabled = !isSubmitting && settlementReference.trim().length >= 3
+                ) { Text("تأكيد التسجيل") }
+            },
+            dismissButton = {
+                TextButton(onClick = { settlementTarget = null; settlementAction = null }) { Text("إلغاء") }
+            }
+        )
+    }
+
 }
 
 @Composable
@@ -921,43 +959,6 @@ private fun ReportModerationCard(
                 }
             }
         }
-    }
-    val actionTarget = settlementTarget
-    if (actionTarget != null && settlementAction != null) {
-        AlertDialog(
-            onDismissRequest = { settlementTarget = null; settlementAction = null },
-            title = { Text(if (settlementAction == "PAYOUT") "تأكيد تحويل مستحق البائع" else "تأكيد رد مبلغ المشتري") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("طلب ${actionTarget.trackingCode()} • ${actionTarget.listingTitle}")
-                    OutlinedTextField(
-                        value = settlementReference,
-                        onValueChange = { settlementReference = it.take(80) },
-                        label = { Text("رقم مرجع التحويل الفعلي") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val orderId = actionTarget.id
-                        val reference = settlementReference.trim()
-                        if (reference.length >= 3) {
-                            if (settlementAction == "PAYOUT") onMarkSellerPayout(orderId, reference)
-                            else onRefundOrder(orderId, reference)
-                            settlementTarget = null
-                            settlementAction = null
-                        }
-                    },
-                    enabled = !isSubmitting && settlementReference.trim().length >= 3
-                ) { Text("تأكيد التسجيل") }
-            },
-            dismissButton = {
-                TextButton(onClick = { settlementTarget = null; settlementAction = null }) { Text("إلغاء") }
-            }
-        )
     }
 
 }
