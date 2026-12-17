@@ -517,7 +517,7 @@ test("Admin refund releases a reserved listing atomically", async () => {
   });
   await assertSucceeds(batch.commit());
 
-  await assertSucceeds(orderRef.update({
+  await assertSucceeds(adminDb.collection("orders").doc("order_refund_1").update({
     paymentStatus: "CONFIRMED",
     paymentConfirmedBy: ADMIN_UID,
     paymentConfirmedAt: pastDate(8000),
