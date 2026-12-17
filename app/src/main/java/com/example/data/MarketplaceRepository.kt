@@ -1214,16 +1214,22 @@ class MarketplaceRepository(
 
     // --- ADMIN MUTATIONS ---
 
-    suspend fun updatePlatformConfig(commissionPercent: Long, boostFeeEgp: Long): Result<Unit> {
+    suspend fun updatePlatformConfig(commissionPercent: Long, boostFeeEgp: Long, instapayHandle: String, vodafoneCashNumber: String): Result<Unit> {
         val docPath = "platform_config/settings"
         return try {
             requireUserId()
             require(commissionPercent in 1..25) { "نسبة العمولة يجب أن تكون بين ١٪ و٢٥٪" }
             require(boostFeeEgp in 10..5000) { "رسوم تمييز الإعلان يجب أن تكون بين ١٠ و٥٠٠٠ ج.م" }
+            val cleanInstapay = instapayHandle.trim().take(100)
+            val cleanVodafone = vodafoneCashNumber.filter { it.isDigit() }.take(20)
+            require(cleanInstapay.isEmpty() || cleanInstapay.length >= 3) { "بيانات InstaPay غير مكتملة" }
+            require(cleanVodafone.isEmpty() || cleanVodafone.length in 8..20) { "رقم فودافون كاش غير صحيح" }
             db.collection("platform_config").document("settings").set(
                 mapOf(
                     "commissionPercent" to commissionPercent,
                     "boostFeeEgp" to boostFeeEgp,
+                    "instapayHandle" to cleanInstapay,
+                    "vodafoneCashNumber" to cleanVodafone,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
