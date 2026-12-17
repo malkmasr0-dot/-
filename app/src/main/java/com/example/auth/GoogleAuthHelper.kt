@@ -392,7 +392,7 @@ fun AuthScreen(
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.MEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING).forEach { cat ->
+                            listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING).forEach { cat ->
                                 val isChosen = pendingCategory == cat
                                 Column(
                                     modifier = Modifier
@@ -861,7 +861,7 @@ private fun LandingCategoryCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (category.isShoeCategory) "قسم الشوزات" else "قسم الشنط",
+                    text = if (category.isShoeCategory) "قسم الشوزات" else "قسم الملابس النسائية",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (selected) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
                 )
