@@ -472,7 +472,7 @@ fun ListingDetailScreen(
                             }
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        SpecRow(label = "طريقة الدفع", value = "الدفع عند الاستلام (كاش)")
+                        SpecRow(label = "طريقة الدفع", value = "دفع مسبق للمنصة عبر InstaPay أو فودافون كاش")
                     }
                 }
 
