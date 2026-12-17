@@ -13,7 +13,7 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.dolabmasr.k7m2xp"
+    applicationId = "com.lo2tamarket.app"
     minSdk = 24
     targetSdk = 36
     versionCode = 2
