@@ -90,12 +90,28 @@ service cloud.firestore {
           data.status in ['AVAILABLE', 'RESERVED', 'SOLD'];
     }
 
+    // Commission is calculated from trusted admin configuration, never client input.
+    function expectedPlatformFeeEgp(itemPriceEgp) {
+      let config = get(/databases/$(database)/documents/platform_config/settings).data;
+      let rawFee = itemPriceEgp * config.commissionPercent;
+      return rawFee < 100 ? 1 : (rawFee - (rawFee % 100)) / 100;
+    }
+
+    function hasCorrectPlatformFee(data) {
+      return exists(/databases/$(database)/documents/platform_config/settings) &&
+             get(/databases/$(database)/documents/platform_config/settings).data.commissionPercent is int &&
+             get(/databases/$(database)/documents/platform_config/settings).data.commissionPercent >= 1 &&
+             get(/databases/$(database)/documents/platform_config/settings).data.commissionPercent <= 25 &&
+             data.platformFeeEgp == expectedPlatformFeeEgp(data.listingPriceEgp);
+    }
+
     function isValidOrder(data) {
       return isValidId(data.listingId) &&
              data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 100 &&
              data.listingSize is string && data.listingSize.size() >= 1 && data.listingSize.size() <= 20 &&
              data.listingPriceEgp is int && data.listingPriceEgp >= 10 && data.listingPriceEgp <= 500000 &&
-             data.platformFeeEgp is int && data.platformFeeEgp >= 0 && data.platformFeeEgp <= data.listingPriceEgp &&
+             data.platformFeeEgp is int && data.platformFeeEgp >= 1 && data.platformFeeEgp <= data.listingPriceEgp &&
+             hasCorrectPlatformFee(data) &&
              (
                (!('brokerCommissionEgp' in data) && data.sellerNetEgp is int && data.sellerNetEgp >= 0 && data.sellerNetEgp == data.listingPriceEgp - data.platformFeeEgp) ||
                (('brokerCommissionEgp' in data) && data.brokerCommissionEgp is int && data.brokerCommissionEgp >= 0 && data.brokerCommissionEgp <= data.listingPriceEgp - data.platformFeeEgp && data.sellerNetEgp is int && data.sellerNetEgp >= 0 && data.sellerNetEgp == data.listingPriceEgp - data.platformFeeEgp - data.brokerCommissionEgp)
@@ -255,7 +271,7 @@ service cloud.firestore {
                            ? incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'category', 'priceEgp', 'status', 'createdAt', 'updatedAt'])
                            : (
                                ((incoming().featuredTier == 'STANDARD' && incoming().boostFeePaidEgp == 0) ||
-                                (incoming().featuredTier == 'FEATURED' && incoming().boostFeePaidEgp >= 10)) &&
+                                (isAdmin() && incoming().featuredTier == 'FEATURED' && incoming().boostFeePaidEgp >= 10)) &&
                                incoming().keys().hasAll(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'governorate', 'priceEgp', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt']) &&
                                incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt'])
                              )
@@ -288,11 +304,6 @@ service cloud.firestore {
                                  incoming().featuredTier == existing().featuredTier &&
                                  incoming().boostFeePaidEgp == existing().boostFeePaidEgp &&
                                  incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'updatedAt'])) ||
-                                // Action: Upgrade listing to FEATURED
-                                (existing().featuredTier == 'STANDARD' &&
-                                 incoming().featuredTier == 'FEATURED' &&
-                                 incoming().boostFeePaidEgp >= 10 &&
-                                 incoming().diff(existing()).affectedKeys().hasOnly(['featuredTier', 'boostFeePaidEgp', 'updatedAt'])) ||
                                 // Action: Transition listing status
                                 (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
                               ))
@@ -326,7 +337,8 @@ service cloud.firestore {
                        existsAfter(/databases/$(database)/documents/orders/$(orderId)/protection/pin) &&
                        exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
                        get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'AVAILABLE' &&
-                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId;
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId &&
+                       incoming().listingPriceEgp == get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.priceEgp;
 
       allow update: if isSignedIn() &&
                        isValidId(orderId) &&
@@ -337,6 +349,12 @@ service cloud.firestore {
                        incoming().listingPriceEgp == existing().listingPriceEgp &&
                        incoming().platformFeeEgp == existing().platformFeeEgp &&
                        incoming().sellerNetEgp == existing().sellerNetEgp &&
+                       incoming().get('brokerCommissionEgp', 0) == existing().get('brokerCommissionEgp', 0) &&
+                       incoming().get('brokerId', '') == existing().get('brokerId', '') &&
+                       incoming().get('brokerCode', '') == existing().get('brokerCode', '') &&
+                       incoming().get('brokerName', '') == existing().get('brokerName', '') &&
+                       incoming().get('promoCode', '') == existing().get('promoCode', '') &&
+                       incoming().get('discountEgp', 0) == existing().get('discountEgp', 0) &&
                        incoming().buyerId == existing().buyerId &&
                        incoming().buyerName == existing().buyerName &&
                        incoming().buyerPhone == existing().buyerPhone &&
