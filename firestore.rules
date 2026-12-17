@@ -33,7 +33,12 @@ service cloud.firestore {
     }
 
     function isValidCategory(cat) {
-      return cat in ['WOMEN_SHOES', 'MEN_SHOES', 'SNEAKERS', 'HANDBAGS', 'BACKPACKS', 'CROSSBODY'];
+      return cat in [
+        'WOMEN_SHOES', 'MEN_SHOES', 'SNEAKERS',
+        'HANDBAGS', 'BACKPACKS', 'CROSSBODY',
+        'WOMENS_CLOTHING', 'MENS_CLOTHING', 'ACCESSORIES',
+        'WATCHES', 'KIDS_CLOTHING', 'KIDS_TOYS', 'KUWAITI_PRODUCTS'
+      ];
     }
 
     function isValidCondition(cond) {
@@ -60,22 +65,29 @@ service cloud.firestore {
     }
 
     function isValidListing(data) {
-      return data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
-             data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
-             data.title is string && data.title.size() >= 3 && data.title.size() <= 100 &&
-             data.description is string && data.description.size() >= 5 && data.description.size() <= 600 &&
-             isValidCategory(data.category) &&
-             data.size is string && data.size.size() >= 1 && data.size.size() <= 20 &&
-             isValidCondition(data.condition) &&
-             (!('brand' in data) || (data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 50)) &&
-             data.governorate is string && data.governorate.size() >= 2 && data.governorate.size() <= 40 &&
-             (!('area' in data) || (data.area is string && data.area.size() >= 1 && data.area.size() <= 50)) &&
-             data.priceEgp is int && data.priceEgp >= 10 && data.priceEgp <= 500000 &&
-             (!('originalPriceEgp' in data) || (data.originalPriceEgp is int && data.originalPriceEgp >= 10 && data.originalPriceEgp <= 1000000)) &&
-             (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 200000)) &&
-             data.featuredTier in ['STANDARD', 'FEATURED'] &&
-             data.boostFeePaidEgp is int && data.boostFeePaidEgp >= 0 && data.boostFeePaidEgp <= 10000 &&
-             data.status in ['AVAILABLE', 'RESERVED', 'SOLD'];
+      return data.category == 'KUWAITI_PRODUCTS'
+        ? data.keys().hasOnly(['sellerId', 'sellerName', 'title', 'category', 'priceEgp', 'status', 'createdAt', 'updatedAt']) &&
+          data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
+          data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
+          data.title is string && data.title.size() >= 3 && data.title.size() <= 100 &&
+          data.priceEgp is int && data.priceEgp >= 10 && data.priceEgp <= 500000 &&
+          data.status in ['AVAILABLE', 'RESERVED', 'SOLD']
+        : data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
+          data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
+          data.title is string && data.title.size() >= 3 && data.title.size() <= 100 &&
+          data.description is string && data.description.size() >= 5 && data.description.size() <= 600 &&
+          isValidCategory(data.category) &&
+          data.size is string && data.size.size() >= 1 && data.size.size() <= 20 &&
+          isValidCondition(data.condition) &&
+          (!('brand' in data) || (data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 50)) &&
+          data.governorate is string && data.governorate.size() >= 2 && data.governorate.size() <= 40 &&
+          (!('area' in data) || (data.area is string && data.area.size() >= 1 && data.area.size() <= 50)) &&
+          data.priceEgp is int && data.priceEgp >= 10 && data.priceEgp <= 500000 &&
+          (!('originalPriceEgp' in data) || (data.originalPriceEgp is int && data.originalPriceEgp >= 10 && data.originalPriceEgp <= 1000000)) &&
+          (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 200000)) &&
+          data.featuredTier in ['STANDARD', 'FEATURED'] &&
+          data.boostFeePaidEgp is int && data.boostFeePaidEgp >= 0 && data.boostFeePaidEgp <= 10000 &&
+          data.status in ['AVAILABLE', 'RESERVED', 'SOLD'];
     }
 
     function isValidOrder(data) {
@@ -239,11 +251,15 @@ service cloud.firestore {
                        incoming().sellerId == request.auth.uid &&
                        incoming().status == 'AVAILABLE' &&
                        (
-                         (incoming().featuredTier == 'STANDARD' && incoming().boostFeePaidEgp == 0) ||
-                         (incoming().featuredTier == 'FEATURED' && incoming().boostFeePaidEgp >= 10)
+                         incoming().category == 'KUWAITI_PRODUCTS'
+                           ? incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'category', 'priceEgp', 'status', 'createdAt', 'updatedAt'])
+                           : (
+                               ((incoming().featuredTier == 'STANDARD' && incoming().boostFeePaidEgp == 0) ||
+                                (incoming().featuredTier == 'FEATURED' && incoming().boostFeePaidEgp >= 10)) &&
+                               incoming().keys().hasAll(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'governorate', 'priceEgp', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt'])
+                             )
                        ) &&
-                       incoming().keys().hasAll(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'governorate', 'priceEgp', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt']) &&
                        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
 
@@ -259,18 +275,27 @@ service cloud.firestore {
                            existing().sellerId == request.auth.uid &&
                            existing().status != 'SOLD' &&
                            (
-                             // Action: Edit listing details (preserves status & boost fields)
-                             (incoming().status == existing().status &&
-                              incoming().featuredTier == existing().featuredTier &&
-                              incoming().boostFeePaidEgp == existing().boostFeePaidEgp &&
-                              incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'updatedAt'])) ||
-                             // Action: Upgrade listing to FEATURED
-                             (existing().featuredTier == 'STANDARD' &&
-                              incoming().featuredTier == 'FEATURED' &&
-                              incoming().boostFeePaidEgp >= 10 &&
-                              incoming().diff(existing()).affectedKeys().hasOnly(['featuredTier', 'boostFeePaidEgp', 'updatedAt'])) ||
-                             // Action: Transition listing status
-                             (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                             (existing().category == 'KUWAITI_PRODUCTS' &&
+                              incoming().category == 'KUWAITI_PRODUCTS' &&
+                              (
+                                incoming().diff(existing()).affectedKeys().hasOnly(['title', 'priceEgp', 'updatedAt']) ||
+                                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                              )) ||
+                             (existing().category != 'KUWAITI_PRODUCTS' &&
+                              (
+                                // Action: Edit listing details (preserves status & boost fields)
+                                (incoming().status == existing().status &&
+                                 incoming().featuredTier == existing().featuredTier &&
+                                 incoming().boostFeePaidEgp == existing().boostFeePaidEgp &&
+                                 incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'updatedAt'])) ||
+                                // Action: Upgrade listing to FEATURED
+                                (existing().featuredTier == 'STANDARD' &&
+                                 incoming().featuredTier == 'FEATURED' &&
+                                 incoming().boostFeePaidEgp >= 10 &&
+                                 incoming().diff(existing()).affectedKeys().hasOnly(['featuredTier', 'boostFeePaidEgp', 'updatedAt'])) ||
+                                // Action: Transition listing status
+                                (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                              ))
                            )
                          )
                        );
@@ -490,6 +515,42 @@ service cloud.firestore {
                           incoming().diff(existing()).affectedKeys().hasOnly(['commissionPercent', 'isActive', 'updatedAt']))
                        );
       allow delete: if isAdmin() && isValidPromoCodeId(code);
+    }
+
+    match /order_disputes/{disputeId} {
+      function linkedOrder() {
+        return get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data;
+      }
+      allow get, list: if isSignedIn() &&
+        (resource.data.reporterId == request.auth.uid ||
+         resource.data.otherPartyId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        isValidId(disputeId) &&
+        request.resource.data.keys().hasAll(['orderId', 'reporterId', 'otherPartyId', 'reason', 'details', 'status', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['orderId', 'reporterId', 'otherPartyId', 'reason', 'details', 'status', 'createdAt']) &&
+        isValidId(request.resource.data.orderId) &&
+        request.resource.data.reporterId == request.auth.uid &&
+        request.resource.data.otherPartyId is string &&
+        request.resource.data.reason is string && request.resource.data.reason.size() >= 3 && request.resource.data.reason.size() <= 80 &&
+        request.resource.data.details is string && request.resource.data.details.size() >= 10 && request.resource.data.details.size() <= 500 &&
+        request.resource.data.status == 'OPEN' &&
+        request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
+        exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId)) &&
+        (linkedOrder().buyerId == request.auth.uid || linkedOrder().sellerId == request.auth.uid) &&
+        request.resource.data.otherPartyId ==
+          (linkedOrder().buyerId == request.auth.uid ? linkedOrder().sellerId : linkedOrder().buyerId) &&
+        linkedOrder().status in ['PENDING', 'CONFIRMED', 'DELIVERED'];
+      allow update: if isAdmin() &&
+        isValidId(disputeId) &&
+        request.resource.data.orderId == resource.data.orderId &&
+        request.resource.data.reporterId == resource.data.reporterId &&
+        request.resource.data.otherPartyId == resource.data.otherPartyId &&
+        request.resource.data.reason == resource.data.reason &&
+        request.resource.data.details == resource.data.details &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.status in ['OPEN', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED'] &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if false;
     }
   }
 }

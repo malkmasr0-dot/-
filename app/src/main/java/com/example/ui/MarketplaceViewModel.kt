@@ -13,6 +13,7 @@ import com.example.model.Listing
 import com.example.model.ListingReport
 import com.example.model.ListingStatus
 import com.example.model.Order
+import com.example.model.OrderDispute
 import com.example.model.OrderStatus
 import com.example.model.PlatformConfig
 import com.example.model.PriceOffer
@@ -43,7 +44,10 @@ import kotlinx.coroutines.launch
 enum class DepartmentFilter(val labelAr: String) {
     ALL("الكل"),
     SHOES("الشوزات"),
-    BAGS("الشنط")
+    BAGS("الشنط"),
+    CLOTHING_AND_ACCESSORIES("ملابس وإكسسوارات"),
+    KIDS("الأطفال"),
+    FOOD("منتجات كويتية")
 }
 
 data class BrowseFilters(
@@ -156,6 +160,13 @@ class MarketplaceViewModel(
             MutableStateFlow(UiState.Success(emptyList()))
         }
 
+    val adminOrderDisputesState: StateFlow<UiState<List<OrderDispute>>> =
+        if (isAdminUser) {
+            repository.observeOrderDisputesForAdmin().toUiStateFlow("admin_order_disputes")
+        } else {
+            MutableStateFlow(UiState.Success(emptyList()))
+        }
+
     val adminReportsState: StateFlow<UiState<List<ListingReport>>> =
         if (isAdminUser) {
             repository.observeAllReportsForAdmin().toUiStateFlow("admin_reports")
@@ -219,7 +230,10 @@ class MarketplaceViewModel(
                         val matchesDept = when (filter.selectedDepartment) {
                             DepartmentFilter.ALL -> true
                             DepartmentFilter.SHOES -> catEnum.isShoeCategory
-                            DepartmentFilter.BAGS -> !catEnum.isShoeCategory
+                            DepartmentFilter.BAGS -> catEnum.isBagCategory
+                            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> catEnum in setOf(ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING, ClothingCategory.ACCESSORIES, ClothingCategory.WATCHES)
+                            DepartmentFilter.KIDS -> catEnum == ClothingCategory.KIDS_CLOTHING || catEnum == ClothingCategory.KIDS_TOYS
+                            DepartmentFilter.FOOD -> catEnum.isFoodCategory
                         }
                         val matchesCategory = filter.selectedCategory == null ||
                             catEnum == filter.selectedCategory
@@ -282,11 +296,16 @@ class MarketplaceViewModel(
         val keepCat = when (department) {
             DepartmentFilter.ALL -> currentCat
             DepartmentFilter.SHOES -> currentCat?.takeIf { it.isShoeCategory }
-            DepartmentFilter.BAGS -> currentCat?.takeIf { !it.isShoeCategory }
+            DepartmentFilter.BAGS -> currentCat?.takeIf { it.isBagCategory }
+            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> currentCat?.takeIf { it in setOf(ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING, ClothingCategory.ACCESSORIES, ClothingCategory.WATCHES) }
+            DepartmentFilter.KIDS -> currentCat?.takeIf { it == ClothingCategory.KIDS_CLOTHING || it == ClothingCategory.KIDS_TOYS }
+            DepartmentFilter.FOOD -> currentCat?.takeIf { it.isFoodCategory }
         }
         _filters.value = _filters.value.copy(
             selectedDepartment = department,
-            selectedCategory = keepCat
+            selectedCategory = keepCat,
+            selectedSize = if (department == DepartmentFilter.FOOD) null else _filters.value.selectedSize,
+            selectedCondition = if (department == DepartmentFilter.FOOD) null else _filters.value.selectedCondition
         )
     }
 
@@ -294,11 +313,21 @@ class MarketplaceViewModel(
         val dept = when {
             category == null -> _filters.value.selectedDepartment
             category.isShoeCategory -> DepartmentFilter.SHOES
-            else -> DepartmentFilter.BAGS
+            category.isBagCategory -> DepartmentFilter.BAGS
+            category.isFoodCategory -> DepartmentFilter.FOOD
+            category != null && category in setOf(
+                ClothingCategory.WOMENS_CLOTHING,
+                ClothingCategory.MENS_CLOTHING,
+                ClothingCategory.ACCESSORIES,
+                ClothingCategory.WATCHES
+            ) -> DepartmentFilter.CLOTHING_AND_ACCESSORIES
+            else -> DepartmentFilter.KIDS
         }
         _filters.value = _filters.value.copy(
             selectedDepartment = dept,
-            selectedCategory = category
+            selectedCategory = category,
+            selectedSize = if (category?.isFoodCategory == true) null else _filters.value.selectedSize,
+            selectedCondition = if (category?.isFoodCategory == true) null else _filters.value.selectedCondition
         )
     }
 
@@ -875,6 +904,34 @@ class MarketplaceViewModel(
                 _messages.trySend(if (isActive) "تم تفعيل كود الوسيط $code" else "تم إيقاف كود الوسيط $code")
             }.onFailure { err ->
                 _messages.trySend(err.localizedMessage ?: "تعذر تحديث حالة الوسيط")
+            }
+        }
+    }
+
+
+    fun updateOrderDisputeStatus(disputeId: String, status: String) {
+        if (!isAdminUser) return
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.updateOrderDisputeStatus(disputeId, status)
+            _isSubmitting.value = false
+            result.onSuccess {
+                _messages.trySend("تم تحديث حالة شكوى الطلب")
+            }.onFailure { err ->
+                _messages.trySend(err.localizedMessage ?: "تعذر تحديث الشكوى")
+            }
+        }
+    }
+
+    fun submitOrderDispute(order: Order, reason: String, details: String) {
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.submitOrderDispute(order, reason, details)
+            _isSubmitting.value = false
+            result.onSuccess {
+                _messages.trySend("تم تسجيل شكوى الطلب وإرسالها للمراجعة")
+            }.onFailure { err ->
+                _messages.trySend(err.localizedMessage ?: "تعذر تسجيل الشكوى")
             }
         }
     }

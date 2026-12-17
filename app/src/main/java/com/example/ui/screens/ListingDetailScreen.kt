@@ -135,6 +135,7 @@ fun ListingDetailScreen(
     val clipboardManager = LocalClipboardManager.current
     val isOwner = listing.sellerId == currentUserId
     val status = listing.statusEnum()
+    val isKuwaitiProduct = listing.categoryEnum() == com.example.model.ClothingCategory.KUWAITI_PRODUCTS
     var showCheckoutSheet by remember { mutableStateOf(false) }
     var showOfferDialog by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -320,6 +321,7 @@ fun ListingDetailScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                if (!isKuwaitiProduct) {
                 // Hero Garment Image
                 GarmentArtwork(
                     imageBase64 = listing.imageBase64,
@@ -330,9 +332,11 @@ fun ListingDetailScreen(
                         .height(310.dp)
                         .clip(RoundedCornerShape(22.dp))
                 )
+                }
 
                 // Title & Price
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (!isKuwaitiProduct) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -404,6 +408,7 @@ fun ListingDetailScreen(
                             }
                         }
                     }
+                    }
 
                     Text(
                         text = listing.title,
@@ -434,6 +439,7 @@ fun ListingDetailScreen(
                     }
                 }
 
+                if (!isKuwaitiProduct) {
                 // Key Specs Grid Card
                 Surface(
                     shape = RoundedCornerShape(18.dp),
@@ -489,6 +495,9 @@ fun ListingDetailScreen(
                         )
                     }
                 }
+                }
+
+                if (!isKuwaitiProduct) {
 
                 // Protection Guarantee Card
                 Surface(
@@ -520,6 +529,7 @@ fun ListingDetailScreen(
                             )
                         }
                     }
+                }
                 }
 
                 // Seller Storefront Card (Clickable to browse all seller products)
@@ -688,6 +698,7 @@ fun ListingDetailScreen(
             defaultBuyerName = defaultBuyerName,
             defaultBuyerPhone = defaultBuyerPhone,
             defaultGovernorate = defaultGovernorate,
+            isKuwaitiProduct = isKuwaitiProduct,
             isSubmitting = isSubmitting,
             onVerifyPromoCode = onVerifyPromoCode,
             onVerifyBrokerCode = onVerifyBrokerCode,
@@ -888,6 +899,7 @@ private fun CheckoutBottomSheet(
     defaultBuyerName: String,
     defaultBuyerPhone: String,
     defaultGovernorate: String,
+    isKuwaitiProduct: Boolean,
     isSubmitting: Boolean,
     onVerifyPromoCode: (rawCode: String, onResult: (PromoCode?, String?) -> Unit) -> Unit,
     onVerifyBrokerCode: (rawCode: String, onResult: (BrokerProfile?, String?) -> Unit) -> Unit,
@@ -977,11 +989,13 @@ private fun CheckoutBottomSheet(
                             text = listing.title,
                             style = MaterialTheme.typography.titleSmall
                         )
-                        Text(
-                            text = "مقاس ${listing.size} • البائع: ${listing.sellerName}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        if (!isKuwaitiProduct) {
+                            Text(
+                                text = "مقاس ${listing.size} • البائع: ${listing.sellerName}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         if (discountEgp > 0L) {

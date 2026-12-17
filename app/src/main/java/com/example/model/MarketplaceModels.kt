@@ -6,13 +6,25 @@ import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.IgnoreExtraProperties
 import com.google.firebase.firestore.ServerTimestamp
 
-enum class ClothingCategory(val labelAr: String, val isShoeCategory: Boolean) {
+enum class ClothingCategory(
+    val labelAr: String,
+    val isShoeCategory: Boolean,
+    val isBagCategory: Boolean = false,
+    val isFoodCategory: Boolean = false
+) {
     WOMEN_SHOES("شوزات حريمي", true),
     MEN_SHOES("شوزات رجالي", true),
     SNEAKERS("كوتشي وسنيكرز", true),
-    HANDBAGS("شنط يد وكتف", false),
-    BACKPACKS("شنط ظهر وسفر", false),
-    CROSSBODY("شنط كروس", false);
+    HANDBAGS("شنط يد وكتف", false, true),
+    BACKPACKS("شنط ظهر وسفر", false, true),
+    CROSSBODY("شنط كروس", false, true),
+    WOMENS_CLOTHING("ملابس حريمي", false),
+    MENS_CLOTHING("ملابس رجالي", false),
+    ACCESSORIES("إكسسوارات", false),
+    WATCHES("ساعات", false),
+    KIDS_CLOTHING("ملابس أطفال", false),
+    KIDS_TOYS("ألعاب أطفال", false),
+    KUWAITI_PRODUCTS("منتجات كويتية", false, false, true);
 
     companion object {
         fun fromRaw(raw: String?): ClothingCategory = when (raw) {
@@ -340,3 +352,17 @@ data class ListingReport(
     fun statusEnum(): ReportStatus = ReportStatus.fromRaw(status)
 }
 
+
+
+@Keep
+@IgnoreExtraProperties
+data class OrderDispute(
+    @DocumentId val id: String = "",
+    val orderId: String = "",
+    val reporterId: String = "",
+    val otherPartyId: String = "",
+    val reason: String = "",
+    val details: String = "",
+    val status: String = "OPEN",
+    @ServerTimestamp val createdAt: Timestamp? = null
+)

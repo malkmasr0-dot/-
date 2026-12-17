@@ -12,6 +12,7 @@ import com.example.model.ListingReport
 import com.example.model.ListingStatus
 import com.example.model.OfferStatus
 import com.example.model.Order
+import com.example.model.OrderDispute
 import com.example.model.OrderStatus
 import com.example.model.PlatformConfig
 import com.example.model.PriceOffer
@@ -526,6 +527,28 @@ class MarketplaceRepository(
         )
     }
 
+    fun observeOrderDisputesForAdmin(): Flow<List<OrderDispute>> = flow {
+        val uid = requireUserId()
+        val path = "order_disputes"
+        emitAll(
+            db.collection(path).snapshots().map { snapshot ->
+                snapshot.toObjects(
+                    OrderDispute::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+            }.catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>().firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                val exceptionToLog = firestoreError ?: (error as? Exception)
+                if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                    handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                }
+                throw error
+            }
+        )
+    }
+
     // --- MUTATIONS ---
 
     suspend fun saveUserProfile(
@@ -611,22 +634,20 @@ class MarketplaceRepository(
             val cleanImage = imageBase64?.takeIf { it.isNotBlank() }
 
             require(cleanTitle.length in 3..100) { "عنوان القطعة يجب أن يكون بين ٣ و١٠٠ حرف" }
-            require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
-            require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
-            require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
-                "النشر متاح لأهالي أسيوط وديروط فقط"
-            }
             require(priceEgp in 10..500000) { "السعر يجب أن يكون بين ١٠ و٥٠٠,٠٠٠ ج.م" }
-            if (cleanBrand != null) require(cleanBrand.length <= 50) { "اسم الماركة طويل جداً" }
-            if (cleanArea != null) require(cleanArea.length <= 50) { "اسم المنطقة طويل جداً" }
-            if (originalPriceEgp != null) {
-                require(originalPriceEgp in 10..1000000) { "السعر الأصلي غير صالح" }
+            if (category != ClothingCategory.KUWAITI_PRODUCTS) {
+                require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
+                require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
+                require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
+                    "النشر متاح لأهالي أسيوط وديروط فقط"
+                }
+                if (cleanBrand != null) require(cleanBrand.length <= 50) { "اسم الماركة طويل جداً" }
+                if (cleanArea != null) require(cleanArea.length <= 50) { "اسم المنطقة طويل جداً" }
+                if (originalPriceEgp != null) require(originalPriceEgp in 10..1000000) { "السعر الأصلي غير صالح" }
+                if (cleanImage != null) require(cleanImage.length <= 200000) { "حجم الصورة كبير جداً" }
             }
-            if (cleanImage != null) {
-                require(cleanImage.length <= 200000) { "حجم الصورة كبير جداً" }
-            }
-            val effectiveTier = if (isFeatured) FeaturedTier.FEATURED else FeaturedTier.STANDARD
-            val effectiveBoostFee = if (isFeatured) boostFeeEgp.coerceIn(10L, 10000L) else 0L
+            val effectiveTier = if (isFeatured && category != ClothingCategory.KUWAITI_PRODUCTS) FeaturedTier.FEATURED else FeaturedTier.STANDARD
+            val effectiveBoostFee = if (effectiveTier == FeaturedTier.FEATURED) boostFeeEgp.coerceIn(10L, 10000L) else 0L
 
             val docRef = db.collection("listings").document()
             docPath = docRef.path
@@ -634,18 +655,20 @@ class MarketplaceRepository(
                 put("sellerId", uid)
                 put("sellerName", cleanSellerName)
                 put("title", cleanTitle)
-                put("description", cleanDesc)
                 put("category", category.name)
-                put("size", cleanSize)
-                put("condition", condition.name)
-                if (cleanBrand != null) put("brand", cleanBrand)
-                put("governorate", cleanGov)
-                if (cleanArea != null) put("area", cleanArea)
                 put("priceEgp", priceEgp)
-                if (originalPriceEgp != null) put("originalPriceEgp", originalPriceEgp)
-                if (cleanImage != null) put("imageBase64", cleanImage)
-                put("featuredTier", effectiveTier.name)
-                put("boostFeePaidEgp", effectiveBoostFee)
+                if (category != ClothingCategory.KUWAITI_PRODUCTS) {
+                    put("description", cleanDesc)
+                    put("size", cleanSize)
+                    put("condition", condition.name)
+                    if (cleanBrand != null) put("brand", cleanBrand)
+                    put("governorate", cleanGov)
+                    if (cleanArea != null) put("area", cleanArea)
+                    if (originalPriceEgp != null) put("originalPriceEgp", originalPriceEgp)
+                    if (cleanImage != null) put("imageBase64", cleanImage)
+                    put("featuredTier", effectiveTier.name)
+                    put("boostFeePaidEgp", effectiveBoostFee)
+                }
                 put("status", ListingStatus.AVAILABLE.name)
                 put("createdAt", FieldValue.serverTimestamp())
                 put("updatedAt", FieldValue.serverTimestamp())
@@ -688,37 +711,45 @@ class MarketplaceRepository(
             val cleanImage = imageBase64?.takeIf { it.isNotBlank() }
 
             require(cleanTitle.length in 3..100) { "عنوان القطعة يجب أن يكون بين ٣ و١٠٠ حرف" }
-            require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
-            require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
-            require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
-                "التعديل متاح لمناطق أسيوط وديروط فقط"
-            }
             require(priceEgp in 10..500000) { "السعر يجب أن يكون بين ١٠ و٥٠٠,٠٠٠ ج.م" }
-            if (cleanBrand != null) require(cleanBrand.length <= 50) { "اسم الماركة طويل جداً" }
-            if (cleanArea != null) require(cleanArea.length <= 50) { "اسم المنطقة طويل جداً" }
-            if (originalPriceEgp != null) {
-                require(originalPriceEgp in 10..1000000) { "السعر الأصلي غير صالح" }
-            }
-            if (cleanImage != null) {
-                require(cleanImage.length <= 200000) { "حجم الصورة كبير جداً" }
+            if (category != ClothingCategory.KUWAITI_PRODUCTS) {
+                require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
+                require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
+                require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
+                    "التعديل متاح لمناطق أسيوط وديروط فقط"
+                }
+                if (cleanBrand != null) require(cleanBrand.length <= 50) { "اسم الماركة طويل جداً" }
+                if (cleanArea != null) require(cleanArea.length <= 50) { "اسم المنطقة طويل جداً" }
+                if (originalPriceEgp != null) require(originalPriceEgp in 10..1000000) { "السعر الأصلي غير صالح" }
+                if (cleanImage != null) require(cleanImage.length <= 200000) { "حجم الصورة كبير جداً" }
             }
 
             val docRef = db.collection("listings").document(listingId)
             docPath = docRef.path
-            val updates = mutableMapOf<String, Any>(
-                "title" to cleanTitle,
-                "description" to cleanDesc,
-                "category" to category.name,
-                "size" to cleanSize,
-                "condition" to condition.name,
-                "governorate" to cleanGov,
-                "priceEgp" to priceEgp,
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-            updates["brand"] = cleanBrand ?: FieldValue.delete()
-            updates["area"] = cleanArea ?: FieldValue.delete()
-            updates["originalPriceEgp"] = originalPriceEgp ?: FieldValue.delete()
-            updates["imageBase64"] = cleanImage ?: FieldValue.delete()
+            val updates = if (category == ClothingCategory.KUWAITI_PRODUCTS) {
+                mutableMapOf<String, Any>(
+                    "title" to cleanTitle,
+                    "category" to category.name,
+                    "priceEgp" to priceEgp,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            } else {
+                mutableMapOf<String, Any>(
+                    "title" to cleanTitle,
+                    "description" to cleanDesc,
+                    "category" to category.name,
+                    "size" to cleanSize,
+                    "condition" to condition.name,
+                    "governorate" to cleanGov,
+                    "priceEgp" to priceEgp,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ).apply {
+                    put("brand", cleanBrand ?: FieldValue.delete())
+                    put("area", cleanArea ?: FieldValue.delete())
+                    put("originalPriceEgp", originalPriceEgp ?: FieldValue.delete())
+                    put("imageBase64", cleanImage ?: FieldValue.delete())
+                }
+            }
 
             docRef.update(updates).await()
             Result.success(Unit)
@@ -803,7 +834,7 @@ class MarketplaceRepository(
                     put("listingId", listing.id)
                     put("title", listing.title.take(100))
                     put("priceEgp", listing.priceEgp)
-                    put("size", listing.size.take(20))
+                    put("size", listing.size.ifBlank { "غير مطلوب" }.take(20))
                     put("governorate", listing.governorate.take(40))
                     put("category", listing.categoryEnum().name)
                     listing.imageBase64?.takeIf { it.isNotBlank() }?.let { put("imageBase64", it) }
@@ -897,7 +928,7 @@ class MarketplaceRepository(
             val orderPayload = buildMap<String, Any> {
                 put("listingId", listing.id)
                 put("listingTitle", listing.title.take(100))
-                put("listingSize", listing.size.take(20))
+                put("listingSize", listing.size.ifBlank { "غير مطلوب" }.take(20))
                 put("listingPriceEgp", listing.priceEgp)
                 put("platformFeeEgp", platformFeeEgp)
                 put("sellerNetEgp", sellerNetEgp)
@@ -972,23 +1003,45 @@ class MarketplaceRepository(
         return try {
             val uid = requireUserId()
             require(order.id.isNotBlank() && order.listingId.isNotBlank())
-            check(order.sellerId == uid) { "غير مصرح بتأكيد هذا الطلب" }
-            val batch = db.batch()
-            batch.update(
-                db.collection("orders").document(order.id),
-                mapOf(
-                    "status" to OrderStatus.CONFIRMED.name,
-                    "updatedAt" to FieldValue.serverTimestamp()
+            val orderRef = db.collection("orders").document(order.id)
+            db.runTransaction { transaction ->
+                val orderSnapshot = transaction.get(orderRef)
+                check(orderSnapshot.exists()) { "الطلب غير موجود" }
+                check(orderSnapshot.getString("sellerId") == uid) {
+                    "غير مصرح بتأكيد هذا الطلب"
+                }
+                check(orderSnapshot.getString("status") == OrderStatus.PENDING.name) {
+                    "الطلب لم يعد بانتظار التأكيد"
+                }
+                val listingId = orderSnapshot.getString("listingId")
+                    ?: throw IllegalStateException("القطعة المرتبطة بالطلب غير موجودة")
+                check(listingId == order.listingId) { "بيانات الطلب تغيرت، حدّث الشاشة" }
+                val listingRef = db.collection("listings").document(listingId)
+                val listingSnapshot = transaction.get(listingRef)
+                check(listingSnapshot.exists()) { "القطعة لم تعد موجودة" }
+                check(listingSnapshot.getString("sellerId") == uid) {
+                    "غير مصرح بتأكيد هذا الطلب"
+                }
+                check(listingSnapshot.getString("status") == ListingStatus.AVAILABLE.name) {
+                    "القطعة تم حجزها بالفعل لطلب آخر"
+                }
+
+                transaction.update(
+                    orderRef,
+                    mapOf(
+                        "status" to OrderStatus.CONFIRMED.name,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
                 )
-            )
-            batch.update(
-                db.collection("listings").document(order.listingId),
-                mapOf(
-                    "status" to ListingStatus.RESERVED.name,
-                    "updatedAt" to FieldValue.serverTimestamp()
+                transaction.update(
+                    listingRef,
+                    mapOf(
+                        "status" to ListingStatus.RESERVED.name,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
                 )
-            )
-            batch.commit().await()
+                Unit
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -1003,29 +1056,48 @@ class MarketplaceRepository(
         return try {
             val uid = requireUserId()
             require(order.id.isNotBlank() && order.listingId.isNotBlank())
-            check(order.sellerId == uid) { "غير مصرح بتحديث هذا الطلب" }
             val cleanPin = submittedPin.trim()
             require(cleanPin.matches(Regex("^[0-9]{6}$"))) {
                 "كود الحماية يجب أن يتكون من ٦ أرقام يقدمه المشتري عند الاستلام"
             }
 
-            val batch = db.batch()
-            batch.update(
-                db.collection("orders").document(order.id),
-                mapOf(
-                    "status" to OrderStatus.DELIVERED.name,
-                    "submittedPin" to cleanPin,
-                    "updatedAt" to FieldValue.serverTimestamp()
+            val orderRef = db.collection("orders").document(order.id)
+            db.runTransaction { transaction ->
+                val orderSnapshot = transaction.get(orderRef)
+                check(orderSnapshot.exists()) { "الطلب غير موجود" }
+                check(orderSnapshot.getString("sellerId") == uid) {
+                    "غير مصرح بتحديث هذا الطلب"
+                }
+                check(orderSnapshot.getString("status") == OrderStatus.CONFIRMED.name) {
+                    "يجب تأكيد الطلب قبل إتمام التسليم"
+                }
+                val listingId = orderSnapshot.getString("listingId")
+                    ?: throw IllegalStateException("القطعة المرتبطة بالطلب غير موجودة")
+                check(listingId == order.listingId) { "بيانات الطلب تغيرت، حدّث الشاشة" }
+                val listingRef = db.collection("listings").document(listingId)
+                val listingSnapshot = transaction.get(listingRef)
+                check(listingSnapshot.exists() &&
+                    listingSnapshot.getString("sellerId") == uid &&
+                    listingSnapshot.getString("status") == ListingStatus.RESERVED.name
+                ) { "حالة حجز القطعة غير صحيحة" }
+
+                transaction.update(
+                    orderRef,
+                    mapOf(
+                        "status" to OrderStatus.DELIVERED.name,
+                        "submittedPin" to cleanPin,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
                 )
-            )
-            batch.update(
-                db.collection("listings").document(order.listingId),
-                mapOf(
-                    "status" to ListingStatus.SOLD.name,
-                    "updatedAt" to FieldValue.serverTimestamp()
+                transaction.update(
+                    listingRef,
+                    mapOf(
+                        "status" to ListingStatus.SOLD.name,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
                 )
-            )
-            batch.commit().await()
+                Unit
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -1040,26 +1112,47 @@ class MarketplaceRepository(
         return try {
             val uid = requireUserId()
             require(order.id.isNotBlank() && order.listingId.isNotBlank())
-            check(order.sellerId == uid) { "غير مصرح برفض هذا الطلب" }
-            val listingSnap = db.collection("listings").document(order.listingId).get().await()
-            val batch = db.batch()
-            batch.update(
-                db.collection("orders").document(order.id),
-                mapOf(
-                    "status" to OrderStatus.DECLINED.name,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            )
-            if (listingSnap.exists() && listingSnap.getString("status") == ListingStatus.RESERVED.name) {
-                batch.update(
-                    db.collection("listings").document(order.listingId),
+            val orderRef = db.collection("orders").document(order.id)
+            db.runTransaction { transaction ->
+                val orderSnapshot = transaction.get(orderRef)
+                check(orderSnapshot.exists()) { "الطلب غير موجود" }
+                check(orderSnapshot.getString("sellerId") == uid) {
+                    "غير مصرح برفض هذا الطلب"
+                }
+                val currentStatus = orderSnapshot.getString("status")
+                check(currentStatus == OrderStatus.PENDING.name ||
+                    currentStatus == OrderStatus.CONFIRMED.name
+                ) { "لا يمكن رفض الطلب في حالته الحالية" }
+                val listingId = orderSnapshot.getString("listingId")
+                    ?: throw IllegalStateException("القطعة المرتبطة بالطلب غير موجودة")
+                check(listingId == order.listingId) { "بيانات الطلب تغيرت، حدّث الشاشة" }
+                val listingRef = db.collection("listings").document(listingId)
+                val listingSnapshot = transaction.get(listingRef)
+                check(listingSnapshot.exists() &&
+                    listingSnapshot.getString("sellerId") == uid
+                ) { "القطعة المرتبطة بالطلب غير موجودة" }
+
+                if (currentStatus == OrderStatus.CONFIRMED.name) {
+                    check(listingSnapshot.getString("status") == ListingStatus.RESERVED.name) {
+                        "حالة حجز القطعة غير صحيحة"
+                    }
+                    transaction.update(
+                        listingRef,
+                        mapOf(
+                            "status" to ListingStatus.AVAILABLE.name,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                }
+                transaction.update(
+                    orderRef,
                     mapOf(
-                        "status" to ListingStatus.AVAILABLE.name,
+                        "status" to OrderStatus.DECLINED.name,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 )
-            }
-            batch.commit().await()
+                Unit
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -1523,6 +1616,58 @@ class MarketplaceRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateOrderDisputeStatus(disputeId: String, status: String): Result<Unit> {
+        val docPath = "order_disputes/$disputeId"
+        return try {
+            requireUserId()
+            require(disputeId.isNotBlank()) { "معرف الشكوى غير صالح" }
+            require(status in setOf("OPEN", "UNDER_REVIEW", "RESOLVED", "DISMISSED")) {
+                "حالة الشكوى غير صالحة"
+            }
+            db.collection("order_disputes").document(disputeId).update("status", status).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun submitOrderDispute(order: Order, reason: String, details: String): Result<String> {
+        var docPath = "order_disputes"
+        return try {
+            val uid = requireUserId()
+            require(order.id.isNotBlank()) { "معرف الطلب غير صالح" }
+            check(uid == order.buyerId || uid == order.sellerId) { "البلاغ متاح لطرفي الطلب فقط" }
+            require(order.statusEnum() != OrderStatus.CANCELLED && order.statusEnum() != OrderStatus.DECLINED) {
+                "لا يمكن فتح نزاع على طلب ملغي أو مرفوض"
+            }
+            val cleanReason = reason.trim().take(80)
+            val cleanDetails = details.trim().take(500)
+            require(cleanReason.length >= 3) { "اختر سببًا واضحًا للمشكلة" }
+            require(cleanDetails.length >= 10) { "اكتب تفاصيل المشكلة (١٠ أحرف على الأقل)" }
+            val otherParty = if (uid == order.buyerId) order.sellerId else order.buyerId
+            val ref = db.collection("order_disputes").document()
+            docPath = ref.path
+            ref.set(mapOf(
+                "orderId" to order.id,
+                "reporterId" to uid,
+                "otherPartyId" to otherParty,
+                "reason" to cleanReason,
+                "details" to cleanDetails,
+                "status" to "OPEN",
+                "createdAt" to FieldValue.serverTimestamp()
+            )).await()
+            Result.success(ref.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
             Result.failure(e)
         }
     }
