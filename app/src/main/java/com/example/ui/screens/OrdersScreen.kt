@@ -281,7 +281,7 @@ fun OrdersScreen(
                 Icon(
                     imageVector = Icons.Filled.Star,
                     contentDescription = null,
-                    tint = Color(0xFFE6A100)
+                    tint = MaterialTheme.colorScheme.tertiary
                 )
             },
             title = { Text("تقييم البائع: ${reviewTarget.sellerName}") },
@@ -304,7 +304,7 @@ fun OrdersScreen(
                                 Icon(
                                     imageVector = if (star <= selectedRating) Icons.Filled.Star else Icons.Filled.StarBorder,
                                     contentDescription = "$star نجوم",
-                                    tint = if (star <= selectedRating) Color(0xFFE6A100) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = if (star <= selectedRating) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(30.dp)
                                 )
                             }
@@ -741,7 +741,7 @@ private fun OrderCard(
                             Icon(
                                 imageVector = Icons.Filled.Star,
                                 contentDescription = null,
-                                tint = Color(0xFFE6A100),
+                                tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(17.dp)
                             )
                             Spacer(Modifier.width(6.dp))
@@ -763,7 +763,7 @@ private fun OrderCard(
                             .height(48.dp)
                             .testTag("rate_seller_button_${order.id}")
                     ) {
-                        Icon(Icons.Filled.Star, contentDescription = null, tint = Color(0xFFE6A100), modifier = Modifier.size(18.dp))
+                        Icon(Icons.Filled.Star, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("قيّم البائع (تقييم موثق)")
                     }
