@@ -457,6 +457,12 @@ private fun OrderCard(
                 }
             }
 
+            Text(
+                text = "الدفع: ${if (order.paymentMethod == "INSTAPAY") "InstaPay" else "فودافون كاش"} • ${if (order.paymentStatus == "CONFIRMED") "مؤكد من الإدارة" else if (order.paymentStatus == "REFUNDED") "تم رد المبلغ" else "بانتظار تأكيد الإدارة"}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
             // Buyer 6-Digit Handover Protection PIN Box
             if (!isSellerView && (status == OrderStatus.PENDING || status == OrderStatus.CONFIRMED)) {
                 Surface(
@@ -651,7 +657,7 @@ private fun OrderCard(
                 }
             }
 
-            if (!isSellerView && status == OrderStatus.PENDING) {
+            if (!isSellerView && status == OrderStatus.PENDING && order.paymentStatus == "AWAITING_PAYMENT") {
                 OutlinedButton(
                     onClick = onCancelOrder,
                     enabled = !isSubmitting,
@@ -667,7 +673,7 @@ private fun OrderCard(
                 }
             }
 
-            if (isSellerView && status == OrderStatus.PENDING) {
+            if (isSellerView && status == OrderStatus.PENDING && order.paymentStatus == "CONFIRMED") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -680,9 +686,7 @@ private fun OrderCard(
                         ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f)
-                    ) {
-                        Text("رفض")
-                    }
+                    ) { Text("رفض") }
                     Button(
                         onClick = onConfirmOrder,
                         enabled = !isSubmitting,
@@ -694,6 +698,13 @@ private fun OrderCard(
                         Text("تأكيد وحجز القطعة")
                     }
                 }
+            }
+            if (isSellerView && status == OrderStatus.PENDING && order.paymentStatus != "CONFIRMED") {
+                Text(
+                    "لن يظهر لك تأكيد الطلب إلا بعد مراجعة الإدارة وتأكيد وصول المبلغ.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
             }
 
             if (isSellerView && status == OrderStatus.CONFIRMED) {
