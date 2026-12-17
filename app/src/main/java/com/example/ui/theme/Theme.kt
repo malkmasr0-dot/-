@@ -104,11 +104,19 @@ fun DolabMasrTheme(
         "sage" -> Color(0xFF527B68)
         else -> Color(0xFFC51C83)
     }
-    val accentContainer = when (themeId) {
-        "violet" -> Color(0xFFEDE4F8)
-        "ocean" -> Color(0xFFDCEFF3)
-        "sage" -> Color(0xFFE2EFE6)
-        else -> Color(0xFFF8E2EF)
+    val accentContainer = when {
+        darkTheme -> when (themeId) {
+            "violet" -> Color(0xFF49365F)
+            "ocean" -> Color(0xFF244B57)
+            "sage" -> Color(0xFF304A3A)
+            else -> Color(0xFF63334D)
+        }
+        else -> when (themeId) {
+            "violet" -> Color(0xFFEDE4F8)
+            "ocean" -> Color(0xFFDCEFF3)
+            "sage" -> Color(0xFFE2EFE6)
+            else -> Color(0xFFF8E2EF)
+        }
     }
     val colorScheme = baseScheme.copy(
         primary = accent,
