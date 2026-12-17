@@ -255,7 +255,7 @@ fun PlatformHeroShowcase(
         ) {
             AsyncImage(
                 model = R.drawable.img_shoes_bags_hero_1797142798051,
-                contentDescription = "منصة دولاب أسيوط وديروط للشوزات والشنط المستعملة",
+                contentDescription = "مستعملك للشوزات والملابس النسائية المستعملة",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -302,7 +302,7 @@ fun PlatformHeroShowcase(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "بيع وشراء الشوزات والشنط المستعملة داخل أسيوط وديروط فقط مع كود حماية عند الاستلام",
+                        text = "بيع وشراء الشوزات والملابس النسائية المستعملة داخل منطقتك مع كود حماية عند الاستلام",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.92f),
                         maxLines = 2
@@ -333,7 +333,7 @@ fun PlatformHeroShowcase(
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         modifier = Modifier.height(40.dp)
                     ) {
-                        Text("تصفح الشنط", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text("تصفح الملابس النسائية", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                     }
                     TextButton(
                         onClick = onSellClick,
@@ -370,9 +370,9 @@ fun PlatformDepartmentSpotlight(
                 .testTag("dept_card_shoes")
         )
         DepartmentPhotoCard(
-            title = "قسم الشنط",
-            subtitle = "شنط يد • كروس • ظهر",
-            imageRes = R.drawable.img_bags_editorial_1797142797796,
+            title = "ملابس نسائية",
+            subtitle = "فساتين • بلوزات • بناطيل",
+            imageRes = R.drawable.img_shoes_editorial_1797142797058,
             onClick = onShopBagsClick,
             modifier = Modifier
                 .weight(1f)
@@ -522,13 +522,13 @@ fun MerchantInviteBanner(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "نزّل حاجاتك المستعملة في أسيوط وديروط",
+                    text = "نزّل شوزاتك وملابسك النسائية المستعملة",
                     style = MaterialTheme.typography.titleSmall,
                     color = Color.White,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "اعرض شوزاتك وشنطك المستعملة مجاناً لأهالي أسيوط وديروط وابدأ البيع والتسويق فوراً",
+                    text = "اعرض شوزاتك وملابسك النسائية المستعملة مجاناً وابدأ البيع بسهولة",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.8f),
                     maxLines = 2
@@ -688,7 +688,7 @@ fun PlatformTrustStrip(modifier: Modifier = Modifier) {
         TrustPillarCard(
             icon = Icons.Filled.VerifiedUser,
             title = "أصالة ومراجعة",
-            subtitle = "شوزات وشنط فقط",
+            subtitle = "شوزات وملابس نسائية فقط",
             modifier = Modifier.weight(1f)
         )
     }
@@ -1090,7 +1090,7 @@ fun PlatformFooter(
                 }
             }
             Text(
-                text = "منصة محلية مخصصة لأهالي أسيوط وديروط فقط لبيع وشراء الشوزات والشنط المستعملة بحماية كود الاستلام السري.",
+                text = "منصة محلية لبيع وشراء الشوزات والملابس النسائية المستعملة بحماية كود الاستلام السري.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.78f)
             )
@@ -1107,7 +1107,7 @@ fun PlatformFooter(
                 TextButton(
                     onClick = onShopBags,
                     colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
-                ) { Text("الشنط") }
+                ) { Text("ملابس نسائية") }
                 TextButton(
                     onClick = onSellClick,
                     colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFDFB5))
