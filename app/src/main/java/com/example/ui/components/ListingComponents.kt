@@ -104,17 +104,17 @@ fun categoryIcon(category: ClothingCategory): ImageVector = when (category) {
 }
 
 fun categoryTintColors(category: ClothingCategory): List<Color> = when (category) {
-    ClothingCategory.WOMEN_SHOES -> listOf(Color(0xFFFFE4F0), Color(0xFFEFC1D9))
-    ClothingCategory.MEN_SHOES -> listOf(Color(0xFFF3E8F2), Color(0xFFDCC5DE))
-    ClothingCategory.SNEAKERS -> listOf(Color(0xFFFFEAF3), Color(0xFFE7CBE8))
-    ClothingCategory.HANDBAGS -> listOf(Color(0xFFF6EFE6), Color(0xFFE7D7C2))
-    ClothingCategory.BACKPACKS -> listOf(Color(0xFFE8EEF5), Color(0xFFCCD9E8))
-    ClothingCategory.CROSSBODY -> listOf(Color(0xFFF8F0DF), Color(0xFFECD8AE))
-    ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING -> listOf(Color(0xFFFBE6F0), Color(0xFFE7D4EF))
-    ClothingCategory.ACCESSORIES -> listOf(Color(0xFFEAF0F5), Color(0xFFD3E0EA))
-    ClothingCategory.WATCHES -> listOf(Color(0xFFF4F0E5), Color(0xFFE4D9B9))
-    ClothingCategory.KIDS_CLOTHING, ClothingCategory.KIDS_TOYS -> listOf(Color(0xFFFFF1E6), Color(0xFFFFDCC5))
-    ClothingCategory.KUWAITI_PRODUCTS -> listOf(Color(0xFFE8F2E8), Color(0xFFCFE4CF))
+    ClothingCategory.WOMEN_SHOES -> listOf(Color(0xFFFFE5F0), Color(0xFFF3C9DE))
+    ClothingCategory.MEN_SHOES -> listOf(Color(0xFFF4EAF2), Color(0xFFE1CDE0))
+    ClothingCategory.SNEAKERS -> listOf(Color(0xFFFFEAF3), Color(0xFFEBD6EC))
+    ClothingCategory.HANDBAGS -> listOf(Color(0xFFF8EDF3), Color(0xFFEBD8E6))
+    ClothingCategory.BACKPACKS -> listOf(Color(0xFFF5EAF1), Color(0xFFE5D2E1))
+    ClothingCategory.CROSSBODY -> listOf(Color(0xFFF7EAF1), Color(0xFFEBD3E3))
+    ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING -> listOf(Color(0xFFFBE6F0), Color(0xFFEAD8EF))
+    ClothingCategory.ACCESSORIES -> listOf(Color(0xFFF4EAF2), Color(0xFFE5D2E1))
+    ClothingCategory.WATCHES -> listOf(Color(0xFFF6EAF1), Color(0xFFEBD6E7))
+    ClothingCategory.KIDS_CLOTHING, ClothingCategory.KIDS_TOYS -> listOf(Color(0xFFFFEDF4), Color(0xFFF2D5E4))
+    ClothingCategory.KUWAITI_PRODUCTS -> listOf(Color(0xFFF4EAF2), Color(0xFFE5D2E1))
 }
 
 @Composable
@@ -265,9 +265,9 @@ fun PlatformHeroShowcase(
                     .background(
                         Brush.horizontalGradient(
                             colors = listOf(
-                                Color(0xEE111111),
-                                Color(0xB8111111),
-                                Color(0x2E111111)
+                                Color(0xEE542044),
+                                Color(0xB8542044),
+                                Color(0x2E542044)
                             )
                         )
                     )
@@ -337,7 +337,7 @@ fun PlatformHeroShowcase(
                     }
                     TextButton(
                         onClick = onSellClick,
-                        colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFDFB5)),
+                        colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFD9EA)),
                         modifier = Modifier.testTag("hero_sell_button")
                     ) {
                         Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -644,7 +644,7 @@ fun ActiveMerchantsStrip(
                                 .size(32.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (isSelected) Color(0xFF2B2B30)
+                                    if (isSelected) Color(0xFF87508F)
                                     else MaterialTheme.colorScheme.secondaryContainer
                                 ),
                             contentAlignment = Alignment.Center
@@ -788,7 +788,7 @@ fun CategoryShowcaseCard(
                     .size(40.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(
-                        if (selected) Brush.linearGradient(listOf(Color(0xFF2B2B30), Color(0xFF3C3C42)))
+                        if (selected) Brush.linearGradient(listOf(Color(0xFF87508F), Color(0xFFB83F83)))
                         else Brush.linearGradient(gradient)
                     ),
                 contentAlignment = Alignment.Center
@@ -889,7 +889,7 @@ fun ListingGridCard(
                                 Icon(
                                     imageVector = Icons.Filled.AutoAwesome,
                                     contentDescription = null,
-                                    tint = Color(0xFFFFDFB5),
+                                    tint = Color(0xFFFFD9EA),
                                     modifier = Modifier.size(11.dp)
                                 )
                                 Text(
@@ -1095,7 +1095,7 @@ fun PlatformFooter(
                     Text(
                         text = "مركز ملوي فقط",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFFFFDFB5),
+                        color = Color(0xFFFFD9EA),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
@@ -1121,7 +1121,7 @@ fun PlatformFooter(
                 ) { Text("ملابس نسائية") }
                 TextButton(
                     onClick = onSellClick,
-                    colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFDFB5))
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFD9EA))
                 ) { Text("اعرض قطعة الآن") }
             }
         }
