@@ -495,9 +495,9 @@ fun AuthScreen(
                                 .background(
                                     Brush.horizontalGradient(
                                         colors = listOf(
-                                            Color(0xF0111111),
-                                            Color(0xBA111111),
-                                            Color(0x33111111)
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.90f),
+                                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.66f),
+                                            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f)
                                         )
                                     )
                                 )
@@ -514,9 +514,9 @@ fun AuthScreen(
                                     color = MaterialTheme.colorScheme.secondary
                                 ) {
                                     Text(
-                                        text = "📍 حصرياً لأهالي أسيوط وديروط فقط",
+                                        text = "ستايلك.. بسعر يناسبك",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = Color.White,
+                                        color = MaterialTheme.colorScheme.onSecondary,
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
@@ -524,13 +524,13 @@ fun AuthScreen(
                                 Text(
                                     text = "أهلاً بيكي في مستعملك",
                                     style = MaterialTheme.typography.headlineMedium,
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.onPrimary,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
                                     text = stringResource(R.string.auth_subtitle),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.92f),
+                                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.92f),
                                     maxLines = 2
                                 )
                             }
@@ -717,7 +717,8 @@ fun AuthScreen(
 private fun LandingPhotoDepartmentCard(
     title: String,
     subtitle: String,
-    imageRes: Int,
+    imageRes: Int?,
+    category: ClothingCategory? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -730,14 +731,34 @@ private fun LandingPhotoDepartmentCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column {
-            AsyncImage(
-                model = imageRes,
-                contentDescription = title,
-                contentScale = ContentScale.Crop,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(110.dp)
-            )
+                    .background(
+                        Brush.linearGradient(
+                            category?.let { categoryTintColors(it) }
+                                ?: listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.secondaryContainer)
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (imageRes != null) {
+                    AsyncImage(
+                        model = imageRes,
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else if (category != null) {
+                    Icon(
+                        imageVector = categoryIcon(category),
+                        contentDescription = title,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(58.dp)
+                    )
+                }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
