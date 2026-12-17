@@ -132,12 +132,10 @@ fun BrowseScreen(
 
     val visibleCategories = remember(filters.selectedDepartment) {
         when (filters.selectedDepartment) {
-            DepartmentFilter.ALL -> listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.MEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING)
-            DepartmentFilter.SHOES -> ClothingCategory.entries.filter { it.isShoeCategory }
-            DepartmentFilter.BAGS -> listOf(ClothingCategory.WOMENS_CLOTHING)
-            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> listOf(ClothingCategory.WOMENS_CLOTHING)
-            DepartmentFilter.KIDS -> ClothingCategory.entries.filter { it == ClothingCategory.KIDS_CLOTHING || it == ClothingCategory.KIDS_TOYS }
-            DepartmentFilter.FOOD -> ClothingCategory.entries.filter { it.isFoodCategory }
+            DepartmentFilter.ALL -> listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING)
+            DepartmentFilter.SHOES -> ClothingCategory.entries.filter { it.isShoeCategory && it != ClothingCategory.MEN_SHOES }
+            DepartmentFilter.BAGS, DepartmentFilter.CLOTHING_AND_ACCESSORIES -> listOf(ClothingCategory.WOMENS_CLOTHING)
+            DepartmentFilter.KIDS, DepartmentFilter.FOOD -> emptyList()
         }
     }
 
@@ -160,7 +158,7 @@ fun BrowseScreen(
                     OutlinedTextField(
                         value = filters.searchQuery,
                         onValueChange = onSearchChange,
-                        placeholder = { Text("ابحث في ملوي وديروط وأسيوط وديرمواس: منتج، سعر، منطقة...") },
+                        placeholder = { Text("دوري على شوز أو قطعة ملابس نسائية...") },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Filled.Search,
