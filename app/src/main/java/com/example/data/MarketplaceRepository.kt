@@ -564,7 +564,7 @@ class MarketplaceRepository(
             val cleanPhone = phone?.trim()?.takeIf { it.isNotEmpty() }
             require(cleanName.length in 1..60) { "الاسم يجب أن يكون بين ١ و٦٠ حرفاً" }
             require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
-                "الاستخدام مقتصر على أهالي أسيوط وديروط فقط"
+                "الاستخدام مقتصر على أهالي أسيوط ومراكزها وملوي وديرمواس"
             }
             if (cleanPhone != null) {
                 require(cleanPhone.length in 8..20) { "رقم الهاتف يجب أن يكون ٨ إلى ٢٠ رقماً" }
@@ -624,7 +624,7 @@ class MarketplaceRepository(
         var docPath = "listings"
         return try {
             val uid = requireUserId()
-            val cleanSellerName = sellerName.trim().ifEmpty { "بائع أسيوط وديروط" }.take(60)
+            val cleanSellerName = sellerName.trim().ifEmpty { "بائع أسيوط ومراكزها وملوي وديرمواس" }.take(60)
             val cleanTitle = title.trim()
             val cleanDesc = description.trim()
             val cleanSize = size.trim()
@@ -640,7 +640,7 @@ class MarketplaceRepository(
                 require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
                 require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
                 require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
-                    "النشر متاح لأهالي أسيوط وديروط فقط"
+                    "النشر متاح لأهالي أسيوط ومراكزها وملوي وديرمواس"
                 }
                 if (cleanBrand != null) require(cleanBrand.length <= 50) { "اسم الماركة طويل جداً" }
                 if (cleanArea != null) require(cleanArea.length <= 50) { "اسم المنطقة طويل جداً" }
@@ -717,7 +717,7 @@ class MarketplaceRepository(
                 require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
                 require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
                 require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
-                    "التعديل متاح لمناطق أسيوط وديروط فقط"
+                    "التعديل متاح لمناطق أسيوط ومراكزها وملوي وديرمواس"
                 }
                 if (cleanBrand != null) require(cleanBrand.length <= 50) { "اسم الماركة طويل جداً" }
                 if (cleanArea != null) require(cleanArea.length <= 50) { "اسم المنطقة طويل جداً" }
@@ -895,7 +895,7 @@ class MarketplaceRepository(
 
             require(cleanPhone.length in 8..20) { "يرجى إدخال رقم هاتف صحيح للتواصل (٨ أرقام على الأقل)" }
             require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
-                "التوصيل والاستلام متاحان داخل أسيوط وديروط فقط"
+                "التوصيل والاستلام متاحان داخل أسيوط ومراكزها وملوي وديرمواس"
             }
             require(cleanAddress.length in 5..250) { "يرجى كتابة عنوان التوصيل أو نقطة التلاقي بالتفصيل" }
             if (cleanNote != null) require(cleanNote.length <= 200) { "الملاحظة طويلة جداً" }
@@ -1368,7 +1368,7 @@ class MarketplaceRepository(
             require(offeredPriceEgp in 10L until listing.priceEgp) {
                 "يجب أن يكون السعر المقترح أقل من السعر الحالي (${listing.priceEgp} ج.م) ولا يقل عن ١٠ ج.م"
             }
-            val cleanBuyerName = buyerName.trim().ifEmpty { "عضو أسيوط وديروط" }.take(60)
+            val cleanBuyerName = buyerName.trim().ifEmpty { "عضو أسيوط ومراكزها وملوي وديرمواس" }.take(60)
             val cleanNote = note?.trim()?.takeIf { it.isNotEmpty() }?.take(200)
             val docRef = db.collection("price_offers").document()
             docPath = docRef.path
@@ -1381,7 +1381,7 @@ class MarketplaceRepository(
                 put("buyerId", uid)
                 put("buyerName", cleanBuyerName)
                 put("sellerId", listing.sellerId)
-                put("sellerName", listing.sellerName.ifBlank { "بائع أسيوط وديروط" }.take(60))
+                put("sellerName", listing.sellerName.ifBlank { "بائع أسيوط ومراكزها وملوي وديرمواس" }.take(60))
                 if (cleanNote != null) put("note", cleanNote)
                 put("status", OfferStatus.PENDING.name)
                 put("createdAt", FieldValue.serverTimestamp())
@@ -1548,7 +1548,7 @@ class MarketplaceRepository(
             require(cleanName.length in 2..60) { "يرجى إدخال اسم الوسيط (حرفين على الأقل)" }
             require(cleanPhone.length in 8..20) { "يرجى إدخال رقم موبايل صحيح للتواصل" }
             require(cleanZone.length in 2..40 && isAssiutDairutLocation(cleanZone)) {
-                "الوساطة متاحة داخل أسيوط وديروط فقط"
+                "الوساطة متاحة داخل أسيوط ومراكزها وملوي وديرمواس"
             }
             require(commissionPercent in 2L..15L) { "نسبة عمولة الوسيط يجب أن تكون بين ٢٪ و١٥٪" }
 

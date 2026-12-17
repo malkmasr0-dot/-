@@ -4,7 +4,10 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.MarketplaceRepository
+import com.example.data.userFacingErrorMessage
 import com.example.data.UiState
+import com.example.analytics.DiscoveryEngine
+import com.example.analytics.RecommendationContext
 import com.example.model.BrokerProfile
 import com.example.model.ClothingCategory
 import com.example.model.FavoriteItem
@@ -212,7 +215,7 @@ class MarketplaceViewModel(
     val filters: StateFlow<BrowseFilters> = _filters.asStateFlow()
 
     val filteredListingsState: StateFlow<UiState<List<Listing>>> =
-        combine(availableListingsState, _filters) { state, filter ->
+        combine(availableListingsState, _filters, favoritesState) { state, filter, favorites ->
             when (state) {
                 is UiState.Loading -> UiState.Loading
                 is UiState.Error -> state
@@ -250,8 +253,33 @@ class MarketplaceViewModel(
                         val matchesMaxPrice = filter.maxPriceEgp == null || item.priceEgp <= filter.maxPriceEgp
                         matchesQuery && matchesDept && matchesCategory && matchesSize && matchesGov && matchesCond && matchesSeller && matchesFeatured && matchesMaxPrice
                     }
+                    val favoriteIds = (favorites as? UiState.Success)?.data
+                        ?.map { it.listingId }
+                        ?.toSet()
+                        .orEmpty()
+                    val favoriteListings = state.data.filter { it.id in favoriteIds }
+                    fun favoritePreference(selector: (Listing) -> String): String? =
+                        favoriteListings.map(selector)
+                            .filter { it.isNotBlank() }
+                            .groupingBy { it }
+                            .eachCount()
+                            .maxByOrNull { it.value }
+                            ?.key
+                    val recommendationContext = RecommendationContext(
+                        category = filter.selectedCategory?.name ?: favoritePreference { it.category },
+                        size = filter.selectedSize ?: favoritePreference { it.size },
+                        governorate = filter.selectedGovernorate ?: favoritePreference { it.governorate },
+                        preferredCondition = filter.selectedCondition?.name
+                            ?: favoritePreference { it.condition },
+                        maxBudgetEgp = filter.maxPriceEgp,
+                        nowEpochMillis = System.currentTimeMillis()
+                    )
                     val sorted = when (filter.sortOption) {
-                        SortOption.NEWEST -> filtered
+                        SortOption.RECOMMENDED -> DiscoveryEngine.rank(filtered, recommendationContext)
+                            .map { it.listing }
+                        SortOption.NEWEST -> filtered.sortedByDescending {
+                            it.createdAt?.toDate()?.time ?: 0L
+                        }
                         SortOption.PRICE_LOW_HIGH -> filtered.sortedWith(
                             compareByDescending<Listing> { it.isFeatured() }.thenBy { it.priceEgp }
                         )
@@ -371,7 +399,7 @@ class MarketplaceViewModel(
         val profileName = (profileState.value as? UiState.Success)?.data?.displayName
         return profileName?.takeIf { it.isNotBlank() }
             ?: currentUserDisplayName.takeIf { it.isNotBlank() }
-            ?: "عضو أسيوط وديروط"
+            ?: "عضو دولاب مصر وملوي وديرمواس"
     }
 
     fun effectiveGovernorate(): String {
@@ -398,7 +426,7 @@ class MarketplaceViewModel(
                 _messages.trySend("تم حفظ بيانات حسابك بنجاح")
                 onSuccess()
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر حفظ الملف الشخصي")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر حفظ الملف الشخصي"))
             }
         }
     }
@@ -444,7 +472,7 @@ class MarketplaceViewModel(
                 )
                 onSuccess(newId)
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر نشر القطعة")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر نشر القطعة"))
             }
         }
     }
@@ -485,7 +513,7 @@ class MarketplaceViewModel(
                 _messages.trySend("تم تحديث بيانات القطعة")
                 onSuccess()
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر تحديث القطعة")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر تحديث القطعة"))
             }
         }
     }
@@ -499,7 +527,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend("تم ترقية الإعلان إلى مميز ليظهر في أعلى المتجر!")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر تمييز الإعلان")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر تمييز الإعلان"))
             }
         }
     }
@@ -512,7 +540,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend("تم تحديث حالة القطعة إلى مباعة")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر تحديث حالة القطعة")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر تحديث حالة القطعة"))
             }
         }
     }
@@ -525,7 +553,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend("تم إعادة إتاحة القطعة للبيع")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر إعادة إتاحة القطعة")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر إعادة إتاحة القطعة"))
             }
         }
     }
@@ -539,7 +567,7 @@ class MarketplaceViewModel(
                 _messages.trySend("تم حذف الإعلان")
                 onSuccess()
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر حذف الإعلان")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر حذف الإعلان"))
             }
         }
     }
@@ -551,7 +579,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend(if (isFav) "تمت الإزالة من المفضلة" else "تمت الإضافة للمفضلة")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر تحديث المفضلة")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر تحديث المفضلة"))
             }
         }
     }
@@ -562,7 +590,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend("تمت الإزالة من المفضلة")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر الإزالة من المفضلة")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر الإزالة من المفضلة"))
             }
         }
     }
@@ -596,7 +624,7 @@ class MarketplaceViewModel(
                 _messages.trySend("تم إرسال طلبك بكود حماية خاص! راجع تبويب الطلبات")
                 onSuccess()
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر إتمام الطلب")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر إتمام الطلب"))
             }
         }
     }
@@ -609,7 +637,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend("تم إلغاء الطلب")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر إلغاء الطلب")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر إلغاء الطلب"))
             }
         }
     }
@@ -622,7 +650,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend("تم تأكيد الطلب وحجز القطعة للمشتري")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر تأكيد الطلب")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر تأكيد الطلب"))
             }
         }
     }
@@ -641,7 +669,7 @@ class MarketplaceViewModel(
                     if (isPermissionDenied) {
                         "كود الحماية غير مطابق! اطلب الكود المكون من ٦ أرقام من المشتري"
                     } else {
-                        err.localizedMessage ?: "تعذر تأكيد التسليم"
+                        userFacingErrorMessage(err, "تعذر تأكيد التسليم")
                     }
                 )
             }
@@ -656,7 +684,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend("تم رفض الطلب وإعادة إتاحة القطعة")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر رفض الطلب")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر رفض الطلب"))
             }
         }
     }
@@ -675,7 +703,7 @@ class MarketplaceViewModel(
                 _messages.trySend("شكراً لحرصك! تم إرسال البلاغ للإدارة للمراجعة")
                 onSuccess()
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر إرسال البلاغ")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر إرسال البلاغ"))
             }
         }
     }
@@ -689,7 +717,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend("تم تحديث إعدادات الأرباح والعمولة بنجاح")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر تحديث الإعدادات")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر تحديث الإعدادات"))
             }
         }
     }
@@ -703,7 +731,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend("تم تحديث حالة البلاغ")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر تحديث البلاغ")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر تحديث البلاغ"))
             }
         }
     }
@@ -717,7 +745,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend("تمت إزالة الإعلان المخالف بنجاح")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر إزالة الإعلان")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر إزالة الإعلان"))
             }
         }
     }
@@ -728,7 +756,7 @@ class MarketplaceViewModel(
             result.onSuccess { promo ->
                 onResult(promo, null)
             }.onFailure { err ->
-                onResult(null, err.localizedMessage ?: "كود الخصم غير صالح")
+                onResult(null, userFacingErrorMessage(err, "كود الخصم غير صالح"))
             }
         }
     }
@@ -743,7 +771,7 @@ class MarketplaceViewModel(
                 _messages.trySend("تم إنشاء كود الخصم (${rawCode.trim().uppercase()}) بنجاح")
                 onSuccess()
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر إنشاء كود الخصم")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر إنشاء كود الخصم"))
             }
         }
     }
@@ -755,7 +783,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend(if (isActive) "تم تفعيل الكود $code" else "تم إيقاف الكود $code")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر تحديث الكود")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر تحديث الكود"))
             }
         }
     }
@@ -767,7 +795,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend("تم حذف كود الخصم $code")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر حذف الكود")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر حذف الكود"))
             }
         }
     }
@@ -791,7 +819,7 @@ class MarketplaceViewModel(
                 _messages.trySend("تم إرسال عرض سعرك للبائع! راجع تبويب عروض الأسعار")
                 onSuccess()
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر إرسال عرض السعر")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر إرسال عرض السعر"))
             }
         }
     }
@@ -804,7 +832,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend("تم قبول العرض وتحديث سعر القطعة إلى ${offer.offeredPriceEgp} ج.م")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر قبول العرض")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر قبول العرض"))
             }
         }
     }
@@ -817,7 +845,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend("تم رفض عرض السعر")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر رفض العرض")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر رفض العرض"))
             }
         }
     }
@@ -830,7 +858,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend("تم سحب عرض السعر")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر سحب العرض")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر سحب العرض"))
             }
         }
     }
@@ -849,7 +877,7 @@ class MarketplaceViewModel(
                 _messages.trySend("شكراً لتقييمك! تم توثيق تقييم البائع")
                 onSuccess()
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر إرسال التقييم")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر إرسال التقييم"))
             }
         }
     }
@@ -860,7 +888,7 @@ class MarketplaceViewModel(
             result.onSuccess { broker ->
                 onResult(broker, null)
             }.onFailure { err ->
-                onResult(null, err.localizedMessage ?: "كود الوسيط غير صالح")
+                onResult(null, userFacingErrorMessage(err, "كود الوسيط غير صالح"))
             }
         }
     }
@@ -892,7 +920,7 @@ class MarketplaceViewModel(
                 )
                 onSuccess(code)
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر حفظ بيانات الوسيط")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر حفظ بيانات الوسيط"))
             }
         }
     }
@@ -903,7 +931,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend(if (isActive) "تم تفعيل كود الوسيط $code" else "تم إيقاف كود الوسيط $code")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر تحديث حالة الوسيط")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر تحديث حالة الوسيط"))
             }
         }
     }
@@ -918,7 +946,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend("تم تحديث حالة شكوى الطلب")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر تحديث الشكوى")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر تحديث الشكوى"))
             }
         }
     }
@@ -931,7 +959,7 @@ class MarketplaceViewModel(
             result.onSuccess {
                 _messages.trySend("تم تسجيل شكوى الطلب وإرسالها للمراجعة")
             }.onFailure { err ->
-                _messages.trySend(err.localizedMessage ?: "تعذر تسجيل الشكوى")
+                _messages.trySend(userFacingErrorMessage(err, "تعذر تسجيل الشكوى"))
             }
         }
     }

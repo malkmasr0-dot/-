@@ -40,6 +40,13 @@ after(async () => {
 beforeEach(async () => {
   if (testEnv) {
     await testEnv.clearFirestore();
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await context.firestore().collection("platform_config").doc("settings").set({
+        commissionPercent: 5,
+        boostFeeEgp: 40,
+        updatedAt: new Date(),
+      });
+    });
   }
 });
 
@@ -251,6 +258,37 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
       updatedAt: created,
     })
   );
+
+  // Client cannot understate the platform fee, even with a valid PIN document.
+  const forgedBatch = bobDb.batch();
+  const forgedOrderRef = bobDb.collection("orders").doc("order_forged_fee");
+  forgedBatch.set(forgedOrderRef, {
+    listingId: "listing_bag_1",
+    listingTitle: "شنطة يد جلد طبيعي",
+    listingSize: "متوسط",
+    listingPriceEgp: 600,
+    platformFeeEgp: 1,
+    sellerNetEgp: 599,
+    buyerId: BOB_UID,
+    buyerName: "كريم حسن",
+    buyerPhone: "01198765432",
+    deliveryGovernorate: "القاهرة",
+    deliveryAddress: "مدينة نصر شارع عباس العقاد عمارة 12",
+    sellerId: ALICE_UID,
+    sellerName: "نور علي",
+    paymentMethod: "CASH_ON_DELIVERY",
+    status: "PENDING",
+    createdAt: created,
+    updatedAt: created,
+  });
+  forgedBatch.set(forgedOrderRef.collection("protection").doc("pin"), {
+    orderId: "order_forged_fee",
+    buyerId: BOB_UID,
+    sellerId: ALICE_UID,
+    pin: "482910",
+    createdAt: created,
+  });
+  await assertFails(forgedBatch.commit());
 
   // Atomic batch creating order + protection PIN succeeds
   const batch = bobDb.batch();
