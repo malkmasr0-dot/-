@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: dolab-ci-${{ github.ref }}
+  group: lo2ta-market-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -98,9 +98,9 @@ jobs:
             echo "::error::Android apksigner was not found at the installed SDK build-tools path."
             exit 1
           fi
-          "$apksigner_path" verify --verbose --print-certs "$apk" | tee /tmp/dolab-apk-signature.txt
-          actual_sha1="$(awk -F': ' '/certificate SHA-1 digest/ {print $2; exit}' /tmp/dolab-apk-signature.txt | tr -d ':' | tr '[:lower:]' '[:upper:]')"
-          expected_sha1="2A161A06F0BC01CD32F327201C6012280EAEF3E0"
+          "$apksigner_path" verify --verbose --print-certs "$apk" | tee /tmp/lo2ta-market-apk-signature.txt
+          actual_sha1="$(awk -F': ' '/certificate SHA-1 digest/ {print $2; exit}' /tmp/lo2ta-market-apk-signature.txt | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          expected_sha1="25DCD56DB605E102A102FD5F88083769BBADC30B"
           if [ "$actual_sha1" != "$expected_sha1" ]; then
             echo "::error::Release APK signing certificate does not match the Firebase Android SHA-1."
             exit 1
