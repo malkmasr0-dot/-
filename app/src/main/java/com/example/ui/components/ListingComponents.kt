@@ -251,7 +251,7 @@ fun PlatformHeroShowcase(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(238.dp)
+                .height(210.dp)
         ) {
             AsyncImage(
                 model = R.drawable.img_shoes_editorial_1797142797058,
@@ -403,7 +403,7 @@ private fun DepartmentPhotoCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(132.dp)
+                    .height(116.dp)
             ) {
                 if (imageRes != null) {
                     AsyncImage(
@@ -760,10 +760,10 @@ fun CategoryShowcaseCard(
     val gradient = categoryTintColors(category)
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .testTag("category_card_${category.name}"),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(14.dp),
         color = if (selected) {
             MaterialTheme.colorScheme.primary
         } else {
@@ -842,7 +842,7 @@ fun ListingGridCard(
             .fillMaxWidth()
             .clickable(onClick = onCardClick)
             .testTag("listing_card_${listing.id}"),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         border = BorderStroke(
             width = if (isFeatured) 1.5.dp else 1.dp,
             color = if (isFeatured) {
