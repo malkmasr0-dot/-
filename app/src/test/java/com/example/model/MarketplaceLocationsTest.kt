@@ -22,8 +22,10 @@ class MarketplaceLocationsTest {
 
     @Test
     fun includesMallawiAndDeirMawasVillages() {
-        assertTrue(ASSIUT_DAIRUT_LOCATIONS.count { it.startsWith("المنيا - ملوي - ") } == 49)
-        assertTrue(ASSIUT_DAIRUT_LOCATIONS.count { it.startsWith("المنيا - ديرمواس - ") } == 29)
+        assertTrue(ASSIUT_DAIRUT_LOCATIONS.count { it.startsWith("المنيا - ملوي - ") && !it.endsWith(" - المدينة") } == 49)
+        assertTrue(ASSIUT_DAIRUT_LOCATIONS.count { it.startsWith("المنيا - ديرمواس - ") && !it.endsWith(" - المدينة") } == 29)
+        assertTrue(ASSIUT_DAIRUT_LOCATIONS.contains("المنيا - ملوي - المدينة"))
+        assertTrue(ASSIUT_DAIRUT_LOCATIONS.contains("المنيا - ديرمواس - المدينة"))
         assertTrue(ASSIUT_DAIRUT_LOCATIONS.contains("المنيا - ملوي - البرشا"))
         assertTrue(ASSIUT_DAIRUT_LOCATIONS.contains("المنيا - ملوي - هور"))
         assertTrue(ASSIUT_DAIRUT_LOCATIONS.contains("المنيا - ديرمواس - دلجا"))
