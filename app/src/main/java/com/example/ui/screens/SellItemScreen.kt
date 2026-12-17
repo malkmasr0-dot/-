@@ -203,7 +203,7 @@ fun SellItemScreen(
                         .border(
                             width = 1.5.dp,
                             color = MaterialTheme.colorScheme.outlineVariant,
-                            .shape = RoundedCornerShape(18.dp)
+                            shape = RoundedCornerShape(18.dp)
                         )
                         .clip(RoundedCornerShape(18.dp))
                         .clickable {
