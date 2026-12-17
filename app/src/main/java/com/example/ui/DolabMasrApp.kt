@@ -3,7 +3,6 @@ package com.example.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,6 +37,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -373,13 +373,18 @@ private fun AuthenticatedPlatformShell(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             PlatformWebHeader(
-                currentSection = currentSection,
-                pendingIncomingOrdersCount = pendingIncomingOrdersCount + pendingIncomingOffersCount,
                 isAdminUser = isAdminUser,
                 openReportsCount = openReportsCount,
                 onSelectSection = { currentSection = it },
                 onOpenAdmin = { showAdminDashboard = true },
                 onOpenProfile = { showProfileSheet = true }
+            )
+        },
+        bottomBar = {
+            PlatformBottomNavigationBar(
+                currentSection = currentSection,
+                pendingOrdersCount = pendingIncomingOrdersCount + pendingIncomingOffersCount,
+                onSelectSection = { currentSection = it }
             )
         }
     ) { innerPadding ->
@@ -545,8 +550,6 @@ private fun AuthenticatedPlatformShell(
 
 @Composable
 private fun PlatformWebHeader(
-    currentSection: PlatformSection,
-    pendingIncomingOrdersCount: Int,
     isAdminUser: Boolean,
     openReportsCount: Int,
     onSelectSection: (PlatformSection) -> Unit,
@@ -690,72 +693,51 @@ private fun PlatformWebHeader(
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+    }
+}
 
-            // Website Top Horizontal Underline Navigation Tabs
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    modifier = Modifier
-                        .widthIn(max = 1120.dp)
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    PlatformSection.entries.forEach { section ->
-                        val selected = currentSection == section
-                        Column(
-                            modifier = Modifier
-                                .clickable { onSelectSection(section) }
-                                .padding(top = 10.dp)
-                                .testTag(section.testTag),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                if (section == PlatformSection.ORDERS && pendingIncomingOrdersCount > 0) {
-                                    BadgedBox(badge = { Badge { Text("$pendingIncomingOrdersCount") } }) {
-                                        Icon(
-                                            imageVector = section.icon,
-                                            contentDescription = null,
-                                            tint = if (selected) Color(0xFF111111) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                } else {
-                                    Icon(
-                                        imageVector = section.icon,
-                                        contentDescription = null,
-                                        tint = if (selected) Color(0xFF111111) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                Text(
-                                    text = section.label,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = if (selected) Color(0xFF111111) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                )
-                            }
-                            Spacer(Modifier.height(7.dp))
-                            Box(
-                                modifier = Modifier
-                                    .width(if (selected) 52.dp else 0.dp)
-                                    .height(2.5.dp)
-                                    .background(if (selected) Color(0xFF111111) else Color.Transparent)
-                            )
+@Composable
+private fun PlatformBottomNavigationBar(
+    currentSection: PlatformSection,
+    pendingOrdersCount: Int,
+    onSelectSection: (PlatformSection) -> Unit
+) {
+    NavigationBar(
+        containerColor = Color.White,
+        tonalElevation = 4.dp
+    ) {
+        PlatformSection.entries.forEach { section ->
+            val selected = currentSection == section
+            NavigationBarItem(
+                selected = selected,
+                onClick = { onSelectSection(section) },
+                modifier = Modifier.testTag(section.testTag),
+                icon = {
+                    if (section == PlatformSection.ORDERS && pendingOrdersCount > 0) {
+                        BadgedBox(badge = { Badge { Text(pendingOrdersCount.toString()) } }) {
+                            Icon(section.icon, contentDescription = section.label)
                         }
+                    } else {
+                        Icon(section.icon, contentDescription = section.label)
                     }
-                }
-            }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                },
+                label = {
+                    Text(
+                        text = when (section) {
+                            PlatformSection.STOREFRONT -> "الرئيسية"
+                            PlatformSection.CLOSET -> "متجري"
+                            PlatformSection.ORDERS -> "طلباتي"
+                            PlatformSection.BROKER -> "وسيط"
+                            PlatformSection.SELL -> "بيع"
+                            PlatformSection.SERVICES -> "خدمات"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1
+                    )
+                },
+                alwaysShowLabel = true
+            )
         }
     }
 }
