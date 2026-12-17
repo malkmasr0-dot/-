@@ -399,7 +399,7 @@ class MarketplaceViewModel(
         val profileName = (profileState.value as? UiState.Success)?.data?.displayName
         return profileName?.takeIf { it.isNotBlank() }
             ?: currentUserDisplayName.takeIf { it.isNotBlank() }
-            ?: "عضو أسيوط وديروط"
+            ?: "عضو دولاب مصر وملوي وديرمواس"
     }
 
     fun effectiveGovernorate(): String {
