@@ -160,7 +160,7 @@ fun BrowseScreen(
                     OutlinedTextField(
                         value = filters.searchQuery,
                         onValueChange = onSearchChange,
-                        placeholder = { Text("ابحث في أسيوط وديروط: كوتشي، شنطة، Nike، الوليدية، ديروط...") },
+                        placeholder = { Text("ابحث في ملوي وديروط وأسيوط وديرمواس: منتج، سعر، منطقة...") },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Filled.Search,
@@ -293,7 +293,7 @@ fun BrowseScreen(
                                 )
                                 Column {
                                     Text(
-                                        text = "متجر البائع: ${filters.selectedSellerName ?: "بائع أسيوط وديروط"}",
+                                        text = "متجر البائع: ${filters.selectedSellerName ?: "بائع مستعملك"}",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -483,14 +483,14 @@ fun BrowseScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                 },
-                                label = { Text(filters.selectedGovernorate ?: "أسيوط وديروط") }
+                                label = { Text(filters.selectedGovernorate ?: "كل المناطق") }
                             )
                             DropdownMenu(
                                 expanded = showGovMenu,
                                 onDismissRequest = { showGovMenu = false }
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("كل أسيوط وديروط") },
+                                    text = { Text("كل المناطق") },
                                     onClick = {
                                         onGovernorateSelect(null)
                                         showGovMenu = false
@@ -665,8 +665,8 @@ fun BrowseScreen(
                                 )
                             } else {
                                 EmptyMarketplaceState(
-                                    title = "سوق أسيوط وديروط بانتظار أول قطعة!",
-                                    subtitle = "كن أول من ينزل شوزات أو شنط مستعملة للبيع لأهالي أسيوط وديروط",
+                                    title = "سوق مستعملك بانتظار أول إعلان!",
+                                    subtitle = "كن أول من يضيف إعلانك لأهالي ملوي وديروط وأسيوط وديرمواس",
                                     actionLabel = "نزّل حاجتك المستعملة الآن",
                                     onActionClick = onSellClick
                                 )
