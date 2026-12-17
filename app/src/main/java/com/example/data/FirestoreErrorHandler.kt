@@ -2,7 +2,6 @@ package com.example.data
 
 import android.util.Log
 import com.google.firebase.firestore.FirebaseFirestoreException
-import kotlinx.coroutines.CancellationException
 
 sealed interface UiState<out T> {
     data object Loading : UiState<Nothing>
