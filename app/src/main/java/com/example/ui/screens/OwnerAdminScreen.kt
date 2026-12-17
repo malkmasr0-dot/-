@@ -91,7 +91,10 @@ fun OwnerAdminScreen(
     onToggleBrokerActive: (code: String, isActive: Boolean) -> Unit,
     onRemoveListing: (listingId: String, reportId: String?) -> Unit,
     onResolveReport: (reportId: String, status: ReportStatus) -> Unit,
-    onResolveOrderDispute: (disputeId: String, status: String) -> Unit
+    onResolveOrderDispute: (disputeId: String, status: String) -> Unit,
+    onConfirmOrderPayment: (orderId: String) -> Unit,
+    onMarkSellerPayout: (orderId: String, reference: String) -> Unit,
+    onRefundOrder: (orderId: String, reference: String) -> Unit
 ) {
     BackHandler(onBack = onBack)
 
@@ -113,6 +116,9 @@ fun OwnerAdminScreen(
     val promoCodes = (promoCodesState as? UiState.Success)?.data.orEmpty()
     val brokers = (brokersState as? UiState.Success)?.data.orEmpty()
     val orderDisputes = (orderDisputesState as? UiState.Success)?.data.orEmpty()
+    var settlementTarget by remember { mutableStateOf<Order?>(null) }
+    var settlementAction by remember { mutableStateOf<String?>(null) }
+    var settlementReference by remember { mutableStateOf("") }
 
     val deliveredOrders = orders.filter { it.statusEnum() == OrderStatus.DELIVERED }
     val pendingOrders = orders.filter {
@@ -213,6 +219,53 @@ fun OwnerAdminScreen(
                         )
                     }
                 }
+
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("إدارة المدفوعات والتسويات", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("لا تؤكد الدفع إلا بعد مراجعة وصول المبلغ فعلياً إلى حساب المنصة.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        orders.forEach { order ->
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                            ) {
+                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(order.listingTitle, fontWeight = FontWeight.Bold)
+                                    Text("طلب ${order.trackingCode()} • ${order.listingPriceEgp} ج.م • عمولة ${order.platformFeeEgp} ج.م")
+                                    Text("المشتري: ${order.buyerName} (${order.buyerPhone})")
+                                    Text("البائع: ${order.sellerName} • الوسيلة: ${if (order.paymentMethod == "INSTAPAY") "InstaPay" else "فودافون كاش"}")
+                                    Text("الدفع: ${order.paymentStatus} • الطلب: ${order.status} • مستحق البائع: ${order.sellerPayoutStatus}")
+                                    if (order.paymentStatus == "AWAITING_PAYMENT" && order.status == OrderStatus.PENDING.name) {
+                                        Button(onClick = { onConfirmOrderPayment(order.id) }, enabled = !isSubmitting, modifier = Modifier.fillMaxWidth()) {
+                                            Text("تأكيد وصول الدفع")
+                                        }
+                                    }
+                                    if (order.paymentStatus == "CONFIRMED" && order.status == OrderStatus.DELIVERED.name && order.sellerPayoutStatus != "PAID") {
+                                        Button(onClick = {
+                                            settlementTarget = order
+                                            settlementAction = "PAYOUT"
+                                            settlementReference = ""
+                                        }, enabled = !isSubmitting, modifier = Modifier.fillMaxWidth()) {
+                                            Text("تسجيل تحويل مستحق البائع (${order.sellerNetEgp} ج.م)")
+                                        }
+                                    }
+                                    if (order.paymentStatus == "CONFIRMED" && order.status in listOf(OrderStatus.PENDING.name, OrderStatus.CONFIRMED.name, OrderStatus.DECLINED.name)) {
+                                        OutlinedButton(onClick = {
+                                            settlementTarget = order
+                                            settlementAction = "REFUND"
+                                            settlementReference = ""
+                                        }, enabled = !isSubmitting, modifier = Modifier.fillMaxWidth()) {
+                                            Text("تسجيل رد المبلغ للمشتري")
+                                        }
+                                    }
+                                    if (order.sellerPayoutStatus == "PAID") Text("مرجع تحويل البائع: ${order.sellerPayoutReference.orEmpty()}", style = MaterialTheme.typography.bodySmall)
+                                    if (order.refundStatus == "COMPLETED") Text("مرجع رد المبلغ: ${order.refundReference.orEmpty()}", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                }
+
 
                 item {
                     Row(
@@ -867,4 +920,42 @@ private fun ReportModerationCard(
             }
         }
     }
+    val actionTarget = settlementTarget
+    if (actionTarget != null && settlementAction != null) {
+        AlertDialog(
+            onDismissRequest = { settlementTarget = null; settlementAction = null },
+            title = { Text(if (settlementAction == "PAYOUT") "تأكيد تحويل مستحق البائع" else "تأكيد رد مبلغ المشتري") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("طلب ${actionTarget.trackingCode()} • ${actionTarget.listingTitle}")
+                    OutlinedTextField(
+                        value = settlementReference,
+                        onValueChange = { settlementReference = it.take(80) },
+                        label = { Text("رقم مرجع التحويل الفعلي") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val orderId = actionTarget.id
+                        val reference = settlementReference.trim()
+                        if (reference.length >= 3) {
+                            if (settlementAction == "PAYOUT") onMarkSellerPayout(orderId, reference)
+                            else onRefundOrder(orderId, reference)
+                            settlementTarget = null
+                            settlementAction = null
+                        }
+                    },
+                    enabled = !isSubmitting && settlementReference.trim().length >= 3
+                ) { Text("تأكيد التسجيل") }
+            },
+            dismissButton = {
+                TextButton(onClick = { settlementTarget = null; settlementAction = null }) { Text("إلغاء") }
+            }
+        )
+    }
+
 }
