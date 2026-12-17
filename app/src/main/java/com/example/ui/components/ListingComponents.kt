@@ -255,7 +255,7 @@ fun PlatformHeroShowcase(
         ) {
             AsyncImage(
                 model = R.drawable.img_shoes_bags_hero_1797142798051,
-                contentDescription = "منصة دولاب أسيوط وديروط للشوزات والشنط المستعملة",
+                contentDescription = "لقطة ماركت — سوق المنتجات المستعملة",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -285,9 +285,9 @@ fun PlatformHeroShowcase(
                     ) {
                         Text(
                             text = if (availableCount > 0) {
-                                "أسيوط وديروط فقط • $availableCount قطعة مستعملة متاحة"
+                                "ملوي فقط • $availableCount قطعة مستعملة متاحة"
                             } else {
-                                "دولاب أسيوط وديروط • لأهالي أسيوط وديروط فقط"
+                                "لقطة ماركت • لأهالي ملوي فقط"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White,
@@ -296,13 +296,13 @@ fun PlatformHeroShowcase(
                         )
                     }
                     Text(
-                        text = "أهلاً بكم يا أهالي أسيوط وديروط",
+                        text = "أهلاً بكم يا أهالي ملوي",
                         style = MaterialTheme.typography.headlineMedium,
                         color = Color.White,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "بيع وشراء الشوزات والشنط المستعملة داخل أسيوط وديروط فقط مع كود حماية عند الاستلام",
+                        text = "بيع وشراء المنتجات المستعملة داخل ملوي فقط مع كود حماية عند الاستلام",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.92f),
                         maxLines = 2
@@ -522,13 +522,13 @@ fun MerchantInviteBanner(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "نزّل حاجاتك المستعملة في أسيوط وديروط",
+                    text = "نزّل حاجاتك المستعملة في ملوي",
                     style = MaterialTheme.typography.titleSmall,
                     color = Color.White,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "اعرض شوزاتك وشنطك المستعملة مجاناً لأهالي أسيوط وديروط وابدأ البيع والتسويق فوراً",
+                    text = "اعرض منتجاتك المستعملة مجاناً لأهالي ملوي وابدأ البيع والتسويق فوراً",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.8f),
                     maxLines = 2
@@ -570,7 +570,7 @@ fun ActiveMerchantsStrip(
             .map { (sellerId, items) ->
                 Triple(
                     sellerId,
-                    items.first().sellerName.ifBlank { "متجر أسيوط وديروط" },
+                    items.first().sellerName.ifBlank { "متجر ملوي" },
                     items.size to items.first().governorate
                 )
             }
@@ -681,7 +681,7 @@ fun PlatformTrustStrip(modifier: Modifier = Modifier) {
         )
         TrustPillarCard(
             icon = Icons.Filled.LocalShipping,
-            title = "أسيوط وديروط",
+            title = "ملوي",
             subtitle = "تسليم محلي ودفع كاش",
             modifier = Modifier.weight(1f)
         )
@@ -1072,7 +1072,7 @@ fun PlatformFooter(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "دولاب أسيوط وديروط",
+                    text = "لقطة ماركت",
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
                     fontWeight = FontWeight.Bold
@@ -1082,7 +1082,7 @@ fun PlatformFooter(
                     color = Color(0xFF222227)
                 ) {
                     Text(
-                        text = "أسيوط وديروط فقط",
+                        text = "ملوي فقط",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFFFFDFB5),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -1090,7 +1090,7 @@ fun PlatformFooter(
                 }
             }
             Text(
-                text = "منصة محلية مخصصة لأهالي أسيوط وديروط فقط لبيع وشراء الشوزات والشنط المستعملة بحماية كود الاستلام السري.",
+                text = "منصة محلية مخصصة لأهالي ملوي فقط لبيع وشراء المنتجات المستعملة بحماية كود الاستلام السري.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.78f)
             )

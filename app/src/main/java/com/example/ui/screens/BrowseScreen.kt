@@ -55,8 +55,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.UiState
-import com.example.model.ASSIUT_DAIRUT_LOCATIONS
-import com.example.model.ASSIUT_DAIRUT_ZONES
+import com.example.model.MELAWI_LOCATIONS
+import com.example.model.MELAWI_ZONES
 import com.example.model.BAG_SIZES
 import com.example.model.ClothingCategory
 import com.example.model.DEMO_CATALOG_ITEMS
@@ -160,7 +160,7 @@ fun BrowseScreen(
                     OutlinedTextField(
                         value = filters.searchQuery,
                         onValueChange = onSearchChange,
-                        placeholder = { Text("ابحث في أسيوط وديروط: كوتشي، شنطة، Nike، الوليدية، ديروط...") },
+                        placeholder = { Text("ابحث في ملوي: كوتشي، شنطة، Nike، الوليدية، ملوي...") },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Filled.Search,
@@ -242,7 +242,7 @@ fun BrowseScreen(
                                 )
                             )
                         }
-                        items(ASSIUT_DAIRUT_ZONES) { zone ->
+                        items(MELAWI_ZONES) { zone ->
                             val isZoneSelected = filters.selectedGovernorate == zone
                             FilterChip(
                                 selected = isZoneSelected,
@@ -293,7 +293,7 @@ fun BrowseScreen(
                                 )
                                 Column {
                                     Text(
-                                        text = "متجر البائع: ${filters.selectedSellerName ?: "بائع أسيوط وديروط"}",
+                                        text = "متجر البائع: ${filters.selectedSellerName ?: "بائع ملوي"}",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -483,20 +483,20 @@ fun BrowseScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                 },
-                                label = { Text(filters.selectedGovernorate ?: "أسيوط وديروط") }
+                                label = { Text(filters.selectedGovernorate ?: "ملوي") }
                             )
                             DropdownMenu(
                                 expanded = showGovMenu,
                                 onDismissRequest = { showGovMenu = false }
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("كل أسيوط وديروط") },
+                                    text = { Text("كل ملوي") },
                                     onClick = {
                                         onGovernorateSelect(null)
                                         showGovMenu = false
                                     }
                                 )
-                                ASSIUT_DAIRUT_ZONES.forEach { zone ->
+                                MELAWI_ZONES.forEach { zone ->
                                     DropdownMenuItem(
                                         text = { Text("كل مناطق $zone", fontWeight = FontWeight.Bold) },
                                         onClick = {
@@ -505,7 +505,7 @@ fun BrowseScreen(
                                         }
                                     )
                                 }
-                                ASSIUT_DAIRUT_LOCATIONS.forEach { gov ->
+                                MELAWI_LOCATIONS.forEach { gov ->
                                     DropdownMenuItem(
                                         text = { Text(gov) },
                                         onClick = {
@@ -665,8 +665,8 @@ fun BrowseScreen(
                                 )
                             } else {
                                 EmptyMarketplaceState(
-                                    title = "سوق أسيوط وديروط بانتظار أول قطعة!",
-                                    subtitle = "كن أول من ينزل شوزات أو شنط مستعملة للبيع لأهالي أسيوط وديروط",
+                                    title = "سوق ملوي بانتظار أول قطعة!",
+                                    subtitle = "كن أول من ينزل شوزات أو شنط مستعملة للبيع لأهالي ملوي",
                                     actionLabel = "نزّل حاجتك المستعملة الآن",
                                     onActionClick = onSellClick
                                 )

@@ -45,7 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.model.ASSIUT_DAIRUT_LOCATIONS
+import com.example.model.MELAWI_LOCATIONS
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,8 +67,8 @@ fun ProfileBottomSheet(
     var displayName by remember(currentName) { mutableStateOf(currentName) }
     var governorate by remember(currentGovernorate) {
         mutableStateOf(
-            currentGovernorate.takeIf { it.contains("أسيوط") || it.contains("ديروط") }
-                ?: "أسيوط - المدينة"
+            currentGovernorate.takeIf { it.contains("ملوي") || it.contains("ملوي") }
+                ?: "ملوي - المدينة"
         )
     }
     var phone by remember(currentPhone) { mutableStateOf(currentPhone) }
@@ -100,7 +100,7 @@ fun ProfileBottomSheet(
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "حسابي في دولاب أسيوط وديروط",
+                        text = "حسابي في دولاب ملوي",
                         style = MaterialTheme.typography.titleLarge
                     )
                     if (!userEmail.isNullOrBlank()) {
@@ -209,7 +209,7 @@ fun ProfileBottomSheet(
                     value = governorate,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("المنطقة الافتراضية (أسيوط / ديروط)") },
+                    label = { Text("المنطقة الافتراضية (ملوي)") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = govExpanded) },
                     modifier = Modifier
                         .menuAnchor(MenuAnchorType.PrimaryNotEditable)
@@ -219,7 +219,7 @@ fun ProfileBottomSheet(
                     expanded = govExpanded,
                     onDismissRequest = { govExpanded = false }
                 ) {
-                    ASSIUT_DAIRUT_LOCATIONS.forEach { gov ->
+                    MELAWI_LOCATIONS.forEach { gov ->
                         DropdownMenuItem(
                             text = { Text(gov) },
                             onClick = {
