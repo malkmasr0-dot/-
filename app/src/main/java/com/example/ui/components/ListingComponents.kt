@@ -245,13 +245,13 @@ fun PlatformHeroShowcase(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(225.dp)
+                .height(218.dp)
         ) {
             AsyncImage(
                 model = R.drawable.img_shoes_bags_hero_1797142798051,
@@ -752,7 +752,7 @@ fun CategoryShowcaseCard(
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .testTag("category_card_${category.name}"),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(12.dp),
         color = if (selected) {
             Color(0xFF111111)
         } else {
@@ -768,14 +768,14 @@ fun CategoryShowcaseCard(
         )
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(9.dp))
                     .background(
                         if (selected) Brush.linearGradient(listOf(Color(0xFF2B2B30), Color(0xFF3C3C42)))
                         else Brush.linearGradient(gradient)
@@ -786,7 +786,7 @@ fun CategoryShowcaseCard(
                     imageVector = categoryIcon(category),
                     contentDescription = category.labelAr,
                     tint = if (selected) Color.White else Color(0xFF111111),
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -799,7 +799,7 @@ fun CategoryShowcaseCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (itemCount > 0) "$itemCount قطعة متاحة" else if (category.isShoeCategory) "قسم الشوزات" else "قسم الشنط",
+                    text = if (itemCount > 0) "$itemCount إعلان متاح" else "لا توجد إعلانات بعد",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (selected) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

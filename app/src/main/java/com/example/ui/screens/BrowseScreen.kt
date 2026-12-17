@@ -118,11 +118,20 @@ fun BrowseScreen(
     val quickSizes = remember(filters.selectedDepartment, filters.selectedCategory) {
         when {
             filters.selectedCategory?.isFoodCategory == true || filters.selectedDepartment == DepartmentFilter.FOOD -> emptyList()
-            filters.selectedCategory?.isShoeCategory == true || filters.selectedDepartment == DepartmentFilter.SHOES ->
-                SHOE_SIZES
-            filters.selectedCategory?.isShoeCategory == false || filters.selectedDepartment == DepartmentFilter.BAGS ->
-                BAG_SIZES
-            else -> listOf("38", "39", "40", "41", "42", "43", "متوسط", "كبير")
+            filters.selectedCategory?.isShoeCategory == true -> SHOE_SIZES
+            filters.selectedCategory?.isBagCategory == true -> BAG_SIZES
+            filters.selectedCategory == ClothingCategory.WOMENS_CLOTHING ||
+                filters.selectedCategory == ClothingCategory.MENS_CLOTHING ||
+                filters.selectedCategory == ClothingCategory.KIDS_CLOTHING ->
+                listOf("XS", "S", "M", "L", "XL", "XXL", "مقاس موحد")
+            filters.selectedCategory == ClothingCategory.ACCESSORIES ||
+                filters.selectedCategory == ClothingCategory.WATCHES ||
+                filters.selectedCategory == ClothingCategory.KIDS_TOYS -> emptyList()
+            filters.selectedDepartment == DepartmentFilter.SHOES -> SHOE_SIZES
+            filters.selectedDepartment == DepartmentFilter.BAGS -> BAG_SIZES
+            filters.selectedDepartment == DepartmentFilter.CLOTHING_AND_ACCESSORIES || filters.selectedDepartment == DepartmentFilter.KIDS ->
+                listOf("XS", "S", "M", "L", "XL", "XXL", "مقاس موحد")
+            else -> emptyList()
         }
     }
 
@@ -150,9 +159,9 @@ fun BrowseScreen(
             modifier = Modifier
                 .widthIn(max = 1120.dp)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Website Search + Quick Department Filter Bar
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -361,7 +370,7 @@ fun BrowseScreen(
                 }
             }
 
-            // Category Directory Grid ("التصنيفات المتخصصة")
+            // Each category is a separate destination; selecting one filters the catalog to that exact category.
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -370,61 +379,45 @@ fun BrowseScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "التصنيفات المتخصصة",
+                            text = if (filters.selectedCategory == null) "كل تصنيف في مكانه" else filters.selectedCategory.labelAr,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         if (filters.selectedCategory != null) {
                             TextButton(onClick = { onCategorySelect(null) }) {
-                                Text("عرض كل تصنيفات القسم")
+                                Text("كل تصنيفات القسم")
                             }
                         }
                     }
-                    if (!hasActiveFilters) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            visibleCategories.chunked(2).forEach { pair ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    pair.forEach { category ->
-                                        CategoryShowcaseCard(
-                                            category = category,
-                                            itemCount = categoryCounts[category] ?: 0,
-                                            selected = filters.selectedCategory == category,
-                                            onClick = {
-                                                onCategorySelect(
-                                                    if (filters.selectedCategory == category) null else category
-                                                )
-                                            },
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                    if (pair.size == 1) {
-                                        Spacer(modifier = Modifier.weight(1f))
-                                    }
+
+                    if (filters.selectedCategory == null) {
+                        visibleCategories.chunked(2).forEach { categoryRow ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                categoryRow.forEach { category ->
+                                    CategoryShowcaseCard(
+                                        category = category,
+                                        itemCount = categoryCounts[category] ?: 0,
+                                        selected = false,
+                                        onClick = { onCategorySelect(category) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                if (categoryRow.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
                                 }
                             }
                         }
                     } else {
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        CategoryShowcaseCard(
+                            category = filters.selectedCategory,
+                            itemCount = categoryCounts[filters.selectedCategory] ?: 0,
+                            selected = true,
+                            onClick = { onCategorySelect(null) },
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            items(visibleCategories, key = { it.name }) { category ->
-                                CategoryShowcaseCard(
-                                    category = category,
-                                    itemCount = categoryCounts[category] ?: 0,
-                                    selected = filters.selectedCategory == category,
-                                    onClick = {
-                                        onCategorySelect(
-                                            if (filters.selectedCategory == category) null else category
-                                        )
-                                    },
-                                    modifier = Modifier.width(172.dp)
-                                )
-                            }
-                        }
+                        )
                     }
                 }
             }

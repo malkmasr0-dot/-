@@ -272,7 +272,20 @@ fun SellItemScreen(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it; errorMessage = null },
-                    label = { Text(if (isKuwaitiProduct) "اسم المنتج" else "اسم القطعة (مثال: كوتشي Nike أو شنطة جلد Zara)") },
+                    label = {
+                        Text(
+                            when {
+                                isKuwaitiProduct -> "اسم المنتج"
+                                category.isShoeCategory -> "اسم الشوز أو الكوتشي"
+                                category.isBagCategory -> "اسم الشنطة"
+                                category == ClothingCategory.WOMENS_CLOTHING || category == ClothingCategory.MENS_CLOTHING || category == ClothingCategory.KIDS_CLOTHING -> "اسم قطعة الملابس"
+                                category == ClothingCategory.WATCHES -> "اسم الساعة"
+                                category == ClothingCategory.ACCESSORIES -> "اسم الإكسسوار"
+                                category == ClothingCategory.KIDS_TOYS -> "اسم اللعبة"
+                                else -> "اسم المنتج"
+                            }
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -292,10 +305,18 @@ fun SellItemScreen(
                         FilterChip(
                             selected = category == cat,
                             onClick = {
-                                val wasShoe = category.isShoeCategory
                                 category = cat
-                                if (wasShoe != cat.isShoeCategory) {
-                                    size = if (cat.isShoeCategory) "42" else "متوسط"
+                                // Reset category-specific size so a value from the previous
+                                // category cannot leak into the newly selected listing type.
+                                size = when {
+                                    cat.isShoeCategory -> "42"
+                                    cat.isBagCategory -> BAG_SIZES.first()
+                                    cat.isFoodCategory -> "عبوة صغيرة"
+                                    cat == ClothingCategory.WATCHES -> "رجالي"
+                                    cat == ClothingCategory.ACCESSORIES -> "صغير"
+                                    cat == ClothingCategory.KIDS_TOYS -> "صغير"
+                                    cat == ClothingCategory.KUWAITI_PRODUCTS -> "غير مطلوب"
+                                    else -> "M"
                                 }
                             },
                             label = { Text(cat.labelAr) }
@@ -456,7 +477,19 @@ fun SellItemScreen(
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it; errorMessage = null },
-                    label = { Text("وصف الشوز أو الشنطة والخامة والحالة") },
+                    label = {
+                        Text(
+                            when {
+                                category.isShoeCategory -> "وصف الشوز والخامة والحالة"
+                                category.isBagCategory -> "وصف الشنطة والخامة والحالة"
+                                category == ClothingCategory.WOMENS_CLOTHING || category == ClothingCategory.MENS_CLOTHING || category == ClothingCategory.KIDS_CLOTHING -> "وصف الملابس والخامة والمقاس"
+                                category == ClothingCategory.WATCHES -> "وصف الساعة ومادتها وحالتها"
+                                category == ClothingCategory.ACCESSORIES -> "وصف الإكسسوار والخامة"
+                                category == ClothingCategory.KIDS_TOYS -> "وصف اللعبة وحالتها"
+                                else -> "وصف المنتج"
+                            }
+                        )
+                    },
                     minLines = 3,
                     maxLines = 5,
                     modifier = Modifier

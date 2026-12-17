@@ -145,12 +145,32 @@ test("Listings: shoes/bags enforcement, featured upgrade, and cross-user isolati
     })
   );
 
-  // Seller upgrades listing to FEATURED
-  await assertSucceeds(
+  // Client-supplied fee values are not proof of payment; sellers cannot self-upgrade.
+  await assertFails(
     aliceDb.collection("listings").doc("listing_1").update({
       featuredTier: "FEATURED",
       boostFeePaidEgp: 35,
       updatedAt: pastDate(2000),
+    })
+  );
+
+  // A seller also cannot create a featured listing by inventing a paid-fee value.
+  await assertFails(
+    aliceDb.collection("listings").doc("listing_unpaid_featured").set({
+      sellerId: ALICE_UID,
+      sellerName: "نور علي",
+      title: "حذاء مميز بدون دفع",
+      description: "محاولة تفعيل إعلان مميز بقيمة مرسلة من العميل",
+      category: "MEN_SHOES",
+      size: "42",
+      condition: "LIKE_NEW",
+      governorate: "القاهرة",
+      priceEgp: 550,
+      featuredTier: "FEATURED",
+      boostFeePaidEgp: 35,
+      status: "AVAILABLE",
+      createdAt: created,
+      updatedAt: created,
     })
   );
 

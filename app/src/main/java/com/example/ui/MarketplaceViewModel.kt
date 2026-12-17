@@ -326,7 +326,8 @@ class MarketplaceViewModel(
         _filters.value = _filters.value.copy(
             selectedDepartment = dept,
             selectedCategory = category,
-            selectedSize = if (category?.isFoodCategory == true) null else _filters.value.selectedSize,
+            // A size chosen in another category must never leak into this category.
+            selectedSize = null,
             selectedCondition = if (category?.isFoodCategory == true) null else _filters.value.selectedCondition
         )
     }
