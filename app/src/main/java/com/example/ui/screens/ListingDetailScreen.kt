@@ -81,8 +81,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import com.example.model.ASSIUT_DAIRUT_LOCATIONS
-import com.example.model.ASSIUT_DAIRUT_MEETING_SPOTS
+import com.example.model.MELAWI_LOCATIONS
+import com.example.model.MELAWI_MEETING_SPOTS
 import com.example.model.BrokerProfile
 import com.example.model.Listing
 import com.example.model.ListingStatus
@@ -517,7 +517,7 @@ fun ListingDetailScreen(
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "حماية دولاب أسيوط وديروط: كود استلام آمن",
+                                text = "حماية دولاب ملوي: كود استلام آمن",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 fontWeight = FontWeight.Bold
@@ -820,7 +820,7 @@ fun ListingDetailScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "اختر سبب البلاغ لحماية مجتمع أسيوط وديروط:",
+                        text = "اختر سبب البلاغ لحماية مجتمع ملوي:",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -918,8 +918,8 @@ private fun CheckoutBottomSheet(
     var buyerPhone by remember { mutableStateOf(defaultBuyerPhone) }
     var governorate by remember {
         mutableStateOf(
-            defaultGovernorate.takeIf { it.contains("أسيوط") || it.contains("ديروط") }
-                ?: "أسيوط - المدينة"
+            defaultGovernorate.takeIf { it.contains("ملوي") || it.contains("ملوي") }
+                ?: "ملوي - المدينة"
         )
     }
     var address by remember { mutableStateOf("") }
@@ -967,7 +967,7 @@ private fun CheckoutBottomSheet(
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        text = "التوصيل والاستلام متاحان داخل أسيوط وديروط فقط",
+                        text = "التوصيل والاستلام متاحان داخل ملوي فقط",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -1068,7 +1068,7 @@ private fun CheckoutBottomSheet(
                     value = governorate,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("منطقة الاستلام (أسيوط / ديروط)") },
+                    label = { Text("منطقة الاستلام (ملوي)") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = govExpanded) },
                     modifier = Modifier
                         .menuAnchor(MenuAnchorType.PrimaryNotEditable)
@@ -1078,7 +1078,7 @@ private fun CheckoutBottomSheet(
                     expanded = govExpanded,
                     onDismissRequest = { govExpanded = false }
                 ) {
-                    ASSIUT_DAIRUT_LOCATIONS.forEach { gov ->
+                    MELAWI_LOCATIONS.forEach { gov ->
                         DropdownMenuItem(
                             text = { Text(gov) },
                             onClick = {
@@ -1092,7 +1092,7 @@ private fun CheckoutBottomSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "نقاط تلاقي آمنة مقترحة في أسيوط وديروط:",
+                    text = "نقاط تلاقي آمنة مقترحة في ملوي:",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1100,16 +1100,16 @@ private fun CheckoutBottomSheet(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    ASSIUT_DAIRUT_MEETING_SPOTS.forEach { spot ->
+                    MELAWI_MEETING_SPOTS.forEach { spot ->
                         FilterChip(
                             selected = address == spot,
                             onClick = {
                                 address = spot
                                 validationError = null
-                                if (spot.contains("ديروط") && !governorate.contains("ديروط")) {
-                                    governorate = "ديروط - المدينة"
-                                } else if (!spot.contains("ديروط") && governorate.contains("ديروط")) {
-                                    governorate = "أسيوط - المدينة"
+                                if (spot.contains("ملوي") && !governorate.contains("ملوي")) {
+                                    governorate = "ملوي - المدينة"
+                                } else if (!spot.contains("ملوي") && governorate.contains("ملوي")) {
+                                    governorate = "ملوي - المدينة"
                                 }
                             },
                             label = { Text(spot, style = MaterialTheme.typography.labelSmall) }
@@ -1121,7 +1121,7 @@ private fun CheckoutBottomSheet(
             OutlinedTextField(
                 value = address,
                 onValueChange = { address = it; validationError = null },
-                label = { Text("العنوان بالتفصيل أو نقطة التلاقي في أسيوط / ديروط") },
+                label = { Text("العنوان بالتفصيل أو نقطة التلاقي في ملوي") },
                 minLines = 2,
                 maxLines = 3,
                 modifier = Modifier
