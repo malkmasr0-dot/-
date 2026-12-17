@@ -163,7 +163,7 @@ private fun AuthenticatedPlatformShell(
                 MarketplaceViewModel(
                     repository = MarketplaceRepository(db),
                     currentUserId = currentUser.uid,
-                    currentUserDisplayName = currentUser.displayName ?: "عضو أسيوط وديروط",
+                    currentUserDisplayName = currentUser.displayName ?: "عضو دولاب مصر وملوي وديرمواس",
                     isAdminUser = isAdminUser
                 )
             }
@@ -577,7 +577,7 @@ private fun PlatformWebHeader(
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = "دولاب مصر • سوق أسيوط وديروط الآمن",
+                        text = "دولاب مصر • سوق أسيوط وديروط وملوي وديرمواس الآمن",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White
                     )
@@ -627,7 +627,7 @@ private fun PlatformWebHeader(
                                 color = Color(0xFF111111)
                             )
                             Text(
-                                text = "الاستخدام لأهالي أسيوط وديروط فقط",
+                                text = "الاستخدام لأهالي أسيوط وديروط وملوي وديرمواس فقط",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
