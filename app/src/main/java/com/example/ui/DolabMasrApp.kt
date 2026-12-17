@@ -379,6 +379,11 @@ private fun AuthenticatedPlatformShell(
         BackHandler { currentSection = PlatformSection.STOREFRONT }
     }
 
+    val backdropBase = MaterialTheme.colorScheme.background
+    val backdropSurface = MaterialTheme.colorScheme.surfaceContainerLow
+    val backdropPrimary = MaterialTheme.colorScheme.primary
+    val backdropSecondary = MaterialTheme.colorScheme.secondary
+
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -406,14 +411,14 @@ private fun AuthenticatedPlatformShell(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .drawBehind {
-                    val base = MaterialTheme.colorScheme.background
-                    val tint = MaterialTheme.colorScheme.primary
-                    val soft = MaterialTheme.colorScheme.secondary
+                    val base = backdropBase
+                    val tint = backdropPrimary
+                    val soft = backdropSecondary
                     drawRect(
                         brush = Brush.linearGradient(
                             colors = listOf(
                                 base,
-                                MaterialTheme.colorScheme.surfaceContainerLow,
+                                backdropSurface,
                                 base
                             ),
                             start = Offset.Zero,
