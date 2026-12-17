@@ -255,7 +255,7 @@ fun PlatformHeroShowcase(
         ) {
             AsyncImage(
                 model = R.drawable.img_shoes_bags_hero_1797142798051,
-                contentDescription = "منصة دولاب ملوي للشوزات والشنط المستعملة",
+                contentDescription = "لقطة ماركت — سوق المنتجات المستعملة",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -287,7 +287,7 @@ fun PlatformHeroShowcase(
                             text = if (availableCount > 0) {
                                 "ملوي فقط • $availableCount قطعة مستعملة متاحة"
                             } else {
-                                "دولاب ملوي • لأهالي ملوي فقط"
+                                "لقطة ماركت • لأهالي ملوي فقط"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White,
@@ -302,7 +302,7 @@ fun PlatformHeroShowcase(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "بيع وشراء الشوزات والشنط المستعملة داخل ملوي فقط مع كود حماية عند الاستلام",
+                        text = "بيع وشراء المنتجات المستعملة داخل ملوي فقط مع كود حماية عند الاستلام",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.92f),
                         maxLines = 2
@@ -528,7 +528,7 @@ fun MerchantInviteBanner(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "اعرض شوزاتك وشنطك المستعملة مجاناً لأهالي ملوي وابدأ البيع والتسويق فوراً",
+                    text = "اعرض منتجاتك المستعملة مجاناً لأهالي ملوي وابدأ البيع والتسويق فوراً",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.8f),
                     maxLines = 2
@@ -1072,7 +1072,7 @@ fun PlatformFooter(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "دولاب ملوي",
+                    text = "لقطة ماركت",
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
                     fontWeight = FontWeight.Bold
@@ -1090,7 +1090,7 @@ fun PlatformFooter(
                 }
             }
             Text(
-                text = "منصة محلية مخصصة لأهالي ملوي فقط لبيع وشراء الشوزات والشنط المستعملة بحماية كود الاستلام السري.",
+                text = "منصة محلية مخصصة لأهالي ملوي فقط لبيع وشراء المنتجات المستعملة بحماية كود الاستلام السري.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.78f)
             )
