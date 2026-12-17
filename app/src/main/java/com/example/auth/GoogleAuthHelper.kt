@@ -267,7 +267,7 @@ fun AuthScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             Surface(
-                color = Color.White,
+                color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 0.dp
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -427,6 +427,15 @@ fun AuthScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primaryContainer,
+                            MaterialTheme.colorScheme.background,
+                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.48f)
+                        )
+                    )
+                )
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {
