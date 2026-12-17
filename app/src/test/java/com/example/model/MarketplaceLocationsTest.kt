@@ -22,6 +22,8 @@ class MarketplaceLocationsTest {
 
     @Test
     fun includesMallawiAndDeirMawasVillages() {
+        assertTrue(ASSIUT_DAIRUT_LOCATIONS.count { it.startsWith("المنيا - ملوي - ") } == 49)
+        assertTrue(ASSIUT_DAIRUT_LOCATIONS.count { it.startsWith("المنيا - ديرمواس - ") } == 29)
         assertTrue(ASSIUT_DAIRUT_LOCATIONS.contains("المنيا - ملوي - البرشا"))
         assertTrue(ASSIUT_DAIRUT_LOCATIONS.contains("المنيا - ملوي - هور"))
         assertTrue(ASSIUT_DAIRUT_LOCATIONS.contains("المنيا - ديرمواس - دلجا"))
@@ -30,6 +32,8 @@ class MarketplaceLocationsTest {
 
     @Test
     fun recognizesAssiutAndMinyaMarketplaceAreas() {
+        assertTrue(ASSIUT_DAIRUT_LOCATIONS.contains("أسيوط - ديروط الشريف"))
+        assertTrue(ASSIUT_DAIRUT_LOCATIONS.contains("أسيوط - نزلة سرقنا"))
         assertTrue(isAssiutDairutLocation("أسيوط - مركز القوصية"))
         assertTrue(isAssiutDairutLocation("المنيا - ملوي - البرشا"))
         assertTrue(isAssiutDairutLocation("المنيا - ديرمواس - دلجا"))
