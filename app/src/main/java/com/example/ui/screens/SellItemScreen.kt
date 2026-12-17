@@ -123,9 +123,9 @@ fun SellItemScreen(
     var brand by remember(existingListing?.id) { mutableStateOf(existingListing?.brand ?: "") }
     var governorate by remember(existingListing?.id) {
         mutableStateOf(
-            existingListing?.governorate?.takeIf { it.contains("أسيوط") || it.contains("ديروط") }
-                ?: defaultGovernorate.takeIf { it.contains("أسيوط") || it.contains("ديروط") }
-                ?: "أسيوط - المدينة"
+            existingListing?.governorate?.takeIf { it.contains("ملوي") }
+                ?: defaultGovernorate.takeIf { it.contains("ملوي") }
+                ?: "المنيا - ملوي"
         )
     }
     var area by remember(existingListing?.id) { mutableStateOf(existingListing?.area ?: "") }
@@ -185,7 +185,7 @@ fun SellItemScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = if (isKuwaitiProduct) "أدخل اسم المنتج وسعره فقط" else "الاستخدام والنشر لأهالي أسيوط وديروط فقط — اختار القسم المناسب واعرض منتجك في دولاب مصر",
+                        text = if (isKuwaitiProduct) "أدخل اسم المنتج وسعره فقط" else "النشر متاح لأهالي مركز ملوي — اختاري القسم المناسب واعرضي قطعتك على مستعملك",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -195,7 +195,7 @@ fun SellItemScreen(
                 // Zero-Permission Photo Picker Card
                 val previewBitmap = rememberAsyncBase64Image(imageBase64)
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -203,7 +203,7 @@ fun SellItemScreen(
                         .border(
                             width = 1.5.dp,
                             color = MaterialTheme.colorScheme.outlineVariant,
-                            shape = RoundedCornerShape(18.dp)
+                            shape = RoundedCornerShape(22.dp)
                         )
                         .clip(RoundedCornerShape(18.dp))
                         .clickable {
