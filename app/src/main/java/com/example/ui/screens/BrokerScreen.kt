@@ -253,8 +253,8 @@ fun BrokerScreen(
                                                 }
                                                 Button(
                                                     onClick = {
-                                                        val text = "🤝 أنا وسيط معتمد في منصة دولاب أسيوط وديروط وملوي وديرمواس للشوزات والشنط!\n" +
-                                                            "⭐ استخدم كود الوسيط (${broker.code}) عند الطلب لضمان المتابعة وأفضل عروض أسيوط وديروط وملوي وديرمواس.\n" +
+                                                        val text = "🤝 أنا وسيط معتمد في منصة دولاب أسيوط وديروط وملوي وديرمواس وملوي وديرمواس للشوزات والشنط!\n" +
+                                                            "⭐ استخدم كود الوسيط (${broker.code}) عند الطلب لضمان المتابعة وأفضل عروض أسيوط وديروط وملوي وديرمواس وملوي وديرمواس.\n" +
                                                             "📞 للتواصل: ${broker.phone}"
                                                         val intent = Intent(Intent.ACTION_SEND).apply {
                                                             type = "text/plain"
@@ -359,7 +359,7 @@ fun BrokerScreen(
                                 item {
                                     EmptyMarketplaceState(
                                         title = "لا توجد منتجات متاحة للتسويق حالياً",
-                                        subtitle = "بمجرد نشر أعضاء أسيوط وديروط وملوي وديرمواس لشوزات أو شنط جديدة ستظهر هنا لحساب عمولتك عليها",
+                                        subtitle = "بمجرد نشر أعضاء أسيوط وديروط وملوي وديرمواس وملوي وديرمواس لشوزات أو شنط جديدة ستظهر هنا لحساب عمولتك عليها",
                                         modifier = Modifier.padding(vertical = 24.dp)
                                     )
                                 }
@@ -651,14 +651,14 @@ private fun BrokerOnboardingContent(
                             )
                             Spacer(Modifier.width(10.dp))
                             Text(
-                                text = "برنامج الوسيط بالعمولة — أسيوط وديروط وملوي وديرمواس",
+                                text = "برنامج الوسيط بالعمولة — أسيوط وديروط وملوي وديرمواس وملوي وديرمواس",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                         Text(
-                            text = "اكسب عمولة فورية على كل شوز أو شنطة تبيعها أو تتوسط فيها لأهالي أسيوط وديروط وملوي وديرمواس بدون رأس مال.",
+                            text = "اكسب عمولة فورية على كل شوز أو شنطة تبيعها أو تتوسط فيها لأهالي أسيوط وديروط وملوي وديرمواس وملوي وديرمواس بدون رأس مال.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color(0xFFE4E7EC)
                         )
