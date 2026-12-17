@@ -562,7 +562,7 @@ private fun PlatformWebHeader(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF111111))
+                    .background(MaterialTheme.colorScheme.primary)
                     .padding(horizontal = 16.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -608,7 +608,7 @@ private fun PlatformWebHeader(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0xFF111111)),
+                                .background(MaterialTheme.colorScheme.primary),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -624,7 +624,7 @@ private fun PlatformWebHeader(
                                 text = stringResource(R.string.app_name),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF111111)
+                                color = MaterialTheme.colorScheme.primary
                             )
                             Text(
                                 text = "متاح لأهالي ملوي وديروط وأسيوط وديرمواس",
@@ -681,7 +681,7 @@ private fun PlatformWebHeader(
                             Icon(
                                 imageVector = Icons.Filled.AccountCircle,
                                 contentDescription = "حسابي",
-                                tint = Color(0xFF111111),
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(28.dp)
                             )
                         }
@@ -724,7 +724,7 @@ private fun PlatformWebHeader(
                                         Icon(
                                             imageVector = section.icon,
                                             contentDescription = null,
-                                            tint = if (selected) Color(0xFF111111) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(16.dp)
                                         )
                                     }
@@ -732,14 +732,14 @@ private fun PlatformWebHeader(
                                     Icon(
                                         imageVector = section.icon,
                                         contentDescription = null,
-                                        tint = if (selected) Color(0xFF111111) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
                                 Text(
                                     text = section.label,
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = if (selected) Color(0xFF111111) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                 )
                             }
@@ -748,7 +748,7 @@ private fun PlatformWebHeader(
                                 modifier = Modifier
                                     .width(if (selected) 52.dp else 0.dp)
                                     .height(2.5.dp)
-                                    .background(if (selected) Color(0xFF111111) else Color.Transparent)
+                                    .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
                             )
                         }
                     }
