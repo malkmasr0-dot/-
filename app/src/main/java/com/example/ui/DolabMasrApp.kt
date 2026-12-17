@@ -704,7 +704,7 @@ private fun PlatformBottomNavigationBar(
     onSelectSection: (PlatformSection) -> Unit
 ) {
     NavigationBar(
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 4.dp
     ) {
         PlatformSection.entries.forEach { section ->
