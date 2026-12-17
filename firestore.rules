@@ -15,7 +15,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn() && (
-        (request.auth.token.email_verified == true && request.auth.token.email == 'malkmasr0@gmail.com') ||
+        (request.auth.token.get('email_verified', false) == true && request.auth.token.get('email', '') == 'malkmasr0@gmail.com') ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
@@ -93,12 +93,28 @@ service cloud.firestore {
           (!('reservedOrderId' in data) || isValidId(data.reservedOrderId));
     }
 
+    // Commission is derived from the admin-controlled config, never trusted from the client.
+    function expectedPlatformFeeEgp(itemPriceEgp) {
+      let config = get(/databases/$(database)/documents/platform_config/settings).data;
+      let rawFee = itemPriceEgp * config.commissionPercent;
+      return rawFee < 100 ? 1 : (rawFee - (rawFee % 100)) / 100;
+    }
+
+    function hasCorrectPlatformFee(data) {
+      return exists(/databases/$(database)/documents/platform_config/settings) &&
+             get(/databases/$(database)/documents/platform_config/settings).data.commissionPercent is int &&
+             get(/databases/$(database)/documents/platform_config/settings).data.commissionPercent >= 1 &&
+             get(/databases/$(database)/documents/platform_config/settings).data.commissionPercent <= 25 &&
+             data.platformFeeEgp == expectedPlatformFeeEgp(data.listingPriceEgp);
+    }
+
     function isValidOrder(data) {
       return isValidId(data.listingId) &&
              data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 100 &&
              data.listingSize is string && data.listingSize.size() >= 1 && data.listingSize.size() <= 20 &&
              data.listingPriceEgp is int && data.listingPriceEgp >= 10 && data.listingPriceEgp <= 500000 &&
-             data.platformFeeEgp is int && data.platformFeeEgp >= 0 && data.platformFeeEgp <= data.listingPriceEgp &&
+             data.platformFeeEgp is int && data.platformFeeEgp >= 1 && data.platformFeeEgp <= data.listingPriceEgp &&
+             hasCorrectPlatformFee(data) &&
              (
                (!('brokerCommissionEgp' in data) && data.sellerNetEgp is int && data.sellerNetEgp >= 0 && data.sellerNetEgp == data.listingPriceEgp - data.platformFeeEgp) ||
                (('brokerCommissionEgp' in data) && data.brokerCommissionEgp is int && data.brokerCommissionEgp >= 0 && data.brokerCommissionEgp <= data.listingPriceEgp - data.platformFeeEgp && data.sellerNetEgp is int && data.sellerNetEgp >= 0 && data.sellerNetEgp == data.listingPriceEgp - data.platformFeeEgp - data.brokerCommissionEgp)
@@ -112,7 +128,8 @@ service cloud.firestore {
              (!('buyerNote' in data) || (data.buyerNote is string && data.buyerNote.size() <= 200)) &&
              isValidId(data.sellerId) &&
              data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
-             data.paymentMethod == 'CASH_ON_DELIVERY' &&
+             data.paymentMethod in ['INSTAPAY', 'VODAFONE_CASH'] &&
+             (!('buyerPaymentReference' in data) || (data.buyerPaymentReference is string && data.buyerPaymentReference.size() >= 3 && data.buyerPaymentReference.size() <= 80)) &&
              (!('promoCode' in data) || (data.promoCode is string && data.promoCode.matches('^[A-Z0-9]{3,16}$'))) &&
              (!('discountEgp' in data) || (data.discountEgp is int && data.discountEgp >= 0 && data.discountEgp < data.listingPriceEgp)) &&
              (!('brokerId' in data) || isValidId(data.brokerId)) &&
@@ -169,7 +186,9 @@ service cloud.firestore {
 
     function isValidPlatformConfig(data) {
       return data.commissionPercent is int && data.commissionPercent >= 1 && data.commissionPercent <= 25 &&
-             data.boostFeeEgp is int && data.boostFeeEgp >= 10 && data.boostFeeEgp <= 5000;
+             data.boostFeeEgp is int && data.boostFeeEgp >= 10 && data.boostFeeEgp <= 5000 &&
+             (!('instapayHandle' in data) || (data.instapayHandle is string && data.instapayHandle.size() <= 100)) &&
+             (!('vodafoneCashNumber' in data) || (data.vodafoneCashNumber is string && data.vodafoneCashNumber.matches('^[0-9]{0,20}$')));
     }
 
     function isValidReport(data) {
@@ -213,7 +232,7 @@ service cloud.firestore {
         !('reservedOrderId' in incoming()) &&
         existsAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)) &&
         getAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)).data.listingId == listingId &&
-        getAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)).data.status == 'DECLINED'
+        getAfter(/databases/$(database)/documents/orders/$(existing().reservedOrderId)).data.status in ['DECLINED', 'CANCELLED']
       ) || (
         existing().status == 'RESERVED' &&
         existing().reservedOrderId is string &&
@@ -234,7 +253,7 @@ service cloud.firestore {
                                docId == 'settings' &&
                                isValidPlatformConfig(incoming()) &&
                                incoming().keys().hasAll(['commissionPercent', 'boostFeeEgp', 'updatedAt']) &&
-                               incoming().keys().hasOnly(['commissionPercent', 'boostFeeEgp', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['commissionPercent', 'boostFeeEgp', 'instapayHandle', 'vodafoneCashNumber', 'updatedAt']) &&
                                incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
       allow delete: if false;
     }
@@ -365,25 +384,42 @@ service cloud.firestore {
                        incoming().sellerId != request.auth.uid &&
                        (!('brokerId' in incoming()) || incoming().brokerId != request.auth.uid) &&
                        incoming().status == 'PENDING' &&
+                       incoming().paymentStatus == 'AWAITING_PAYMENT' &&
+                       incoming().sellerPayoutStatus == 'NOT_READY' &&
+                       incoming().refundStatus == 'NONE' &&
+                       !('paymentConfirmedBy' in incoming()) &&
+                       !('paymentConfirmedAt' in incoming()) &&
+                       !('sellerPayoutReference' in incoming()) &&
+                       !('sellerPayoutBy' in incoming()) &&
+                       !('sellerPayoutAt' in incoming()) &&
+                       !('refundReference' in incoming()) &&
+                       !('refundBy' in incoming()) &&
+                       !('refundAt' in incoming()) &&
                        !('submittedPin' in incoming()) &&
-                       incoming().keys().hasAll(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'sellerId', 'sellerName', 'paymentMethod', 'status', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'listingImageBase64', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'buyerNote', 'sellerId', 'sellerName', 'paymentMethod', 'promoCode', 'discountEgp', 'brokerId', 'brokerCode', 'brokerName', 'brokerCommissionEgp', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasAll(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'sellerId', 'sellerName', 'paymentMethod', 'paymentStatus', 'sellerPayoutStatus', 'refundStatus', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'listingImageBase64', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'buyerNote', 'sellerId', 'sellerName', 'paymentMethod', 'buyerPaymentReference', 'paymentStatus', 'paymentConfirmedBy', 'paymentConfirmedAt', 'sellerPayoutStatus', 'sellerPayoutReference', 'sellerPayoutBy', 'sellerPayoutAt', 'refundStatus', 'refundReference', 'refundBy', 'refundAt', 'promoCode', 'discountEgp', 'brokerId', 'brokerCode', 'brokerName', 'brokerCommissionEgp', 'status', 'createdAt', 'updatedAt']) &&
                        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
                        existsAfter(/databases/$(database)/documents/orders/$(orderId)/protection/pin) &&
                        exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
                        get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'AVAILABLE' &&
-                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId;
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId &&
+                       incoming().listingPriceEgp == get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.priceEgp;
 
       allow update: if isSignedIn() &&
                        isValidId(orderId) &&
-                       isValidOrder(incoming()) &&
-                       incoming().listingId == existing().listingId &&
-                       incoming().listingTitle == existing().listingTitle &&
+                       incoming().status in ['PENDING', 'CONFIRMED', 'DELIVERED', 'CANCELLED', 'DECLINED'] &&
+                       (!('submittedPin' in incoming()) || (incoming().submittedPin is string && incoming().submittedPin.matches('^[0-9]{6}' + '$'))) &&
                        incoming().listingSize == existing().listingSize &&
                        incoming().listingPriceEgp == existing().listingPriceEgp &&
                        incoming().platformFeeEgp == existing().platformFeeEgp &&
                        incoming().sellerNetEgp == existing().sellerNetEgp &&
+                       incoming().get('brokerCommissionEgp', 0) == existing().get('brokerCommissionEgp', 0) &&
+                       incoming().get('brokerId', '') == existing().get('brokerId', '') &&
+                       incoming().get('brokerCode', '') == existing().get('brokerCode', '') &&
+                       incoming().get('brokerName', '') == existing().get('brokerName', '') &&
+                       incoming().get('promoCode', '') == existing().get('promoCode', '') &&
+                       incoming().get('discountEgp', 0) == existing().get('discountEgp', 0) &&
                        incoming().buyerId == existing().buyerId &&
                        incoming().buyerName == existing().buyerName &&
                        incoming().buyerPhone == existing().buyerPhone &&
@@ -392,45 +428,96 @@ service cloud.firestore {
                        incoming().sellerId == existing().sellerId &&
                        incoming().sellerName == existing().sellerName &&
                        incoming().paymentMethod == existing().paymentMethod &&
+                        incoming().get('buyerPaymentReference', '') == existing().get('buyerPaymentReference', '') &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
                        (
-                         isAdmin() ||
                          (
-                           !(existing().status in ['DELIVERED', 'CANCELLED', 'DECLINED']) &&
+                           isAdmin() &&
                            (
-                             // Action: Buyer cancels a pending order
+                             (existing().status == 'PENDING' &&
+                              existing().paymentStatus == 'AWAITING_PAYMENT' &&
+                              incoming().status == existing().status &&
+                              incoming().paymentStatus == 'CONFIRMED' &&
+                              incoming().paymentConfirmedBy == request.auth.uid &&
+                              incoming().paymentConfirmedAt is timestamp &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'paymentConfirmedBy', 'paymentConfirmedAt', 'updatedAt'])) ||
+                             (existing().status == 'DELIVERED' &&
+                              existing().paymentStatus == 'CONFIRMED' &&
+                              existing().sellerPayoutStatus != 'PAID' &&
+                              incoming().sellerPayoutStatus == 'PAID' &&
+                              incoming().sellerPayoutReference is string &&
+                              incoming().sellerPayoutReference.size() >= 3 &&
+                              incoming().sellerPayoutReference.size() <= 80 &&
+                              incoming().sellerPayoutBy == request.auth.uid &&
+                              incoming().sellerPayoutAt is timestamp &&
+                              incoming().status == existing().status &&
+                              incoming().paymentStatus == existing().paymentStatus &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['sellerPayoutStatus', 'sellerPayoutReference', 'sellerPayoutBy', 'sellerPayoutAt', 'updatedAt'])) ||
+                             (existing().paymentStatus == 'CONFIRMED' &&
+                              existing().status in ['PENDING', 'CONFIRMED', 'DECLINED'] &&
+                              incoming().status == 'CANCELLED' &&
+                              incoming().paymentStatus == 'REFUNDED' &&
+                              incoming().refundStatus == 'COMPLETED' &&
+                              incoming().refundReference is string &&
+                              incoming().refundReference.size() >= 3 &&
+                              incoming().refundReference.size() <= 80 &&
+                              incoming().refundBy == request.auth.uid &&
+                              incoming().refundAt is timestamp &&
+                              incoming().sellerPayoutStatus == existing().sellerPayoutStatus &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'refundStatus', 'refundReference', 'refundBy', 'refundAt', 'updatedAt']) &&
+                              (existing().status != 'CONFIRMED' ||
+                               (existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
+                                getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'AVAILABLE' &&
+                                !('reservedOrderId' in getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data))))
+                           )
+                         ) ||
+                         (
+                           !isAdmin() &&
+                           !(existing().status in ['DELIVERED', 'CANCELLED', 'DECLINED']) &&
+                           incoming().paymentStatus == existing().paymentStatus &&
+                           incoming().get('paymentConfirmedBy', '') == existing().get('paymentConfirmedBy', '') &&
+                           incoming().get('paymentConfirmedAt', null) == existing().get('paymentConfirmedAt', null) &&
+                           incoming().sellerPayoutStatus == existing().sellerPayoutStatus &&
+                           incoming().get('sellerPayoutReference', '') == existing().get('sellerPayoutReference', '') &&
+                           incoming().get('sellerPayoutBy', '') == existing().get('sellerPayoutBy', '') &&
+                           incoming().get('sellerPayoutAt', null) == existing().get('sellerPayoutAt', null) &&
+                           incoming().refundStatus == existing().refundStatus &&
+                           incoming().get('refundReference', '') == existing().get('refundReference', '') &&
+                           incoming().get('refundBy', '') == existing().get('refundBy', '') &&
+                           incoming().get('refundAt', null) == existing().get('refundAt', null) &&
+                           (
                              (request.auth.uid == existing().buyerId &&
                               existing().status == 'PENDING' &&
+                              existing().paymentStatus == 'AWAITING_PAYMENT' &&
                               incoming().status == 'CANCELLED' &&
                               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
-                             // Action: Seller confirms a pending order
                              (request.auth.uid == existing().sellerId &&
                               existing().status == 'PENDING' &&
+                              existing().paymentStatus == 'CONFIRMED' &&
                               incoming().status == 'CONFIRMED' &&
                               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
-                               existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
-                               getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'RESERVED' &&
-                               getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.reservedOrderId == orderId) ||
-                             // Action: Seller declines a pending or confirmed order
+                              existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
+                              getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'RESERVED' &&
+                              getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.reservedOrderId == orderId) ||
                              (request.auth.uid == existing().sellerId &&
                               existing().status in ['PENDING', 'CONFIRMED'] &&
                               incoming().status == 'DECLINED' &&
                               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
-                               (existing().status == 'PENDING' ||
-                                (existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
-                                 getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'AVAILABLE' &&
-                                 !('reservedOrderId' in getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data)))) ||
-                             // Action: Seller marks confirmed order delivered ONLY with buyer's 6-digit protection PIN
+                              (existing().status == 'PENDING' ||
+                               (existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
+                                getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'AVAILABLE' &&
+                                !('reservedOrderId' in getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data)))) ||
                              (request.auth.uid == existing().sellerId &&
                               existing().status == 'CONFIRMED' &&
+                              existing().paymentStatus == 'CONFIRMED' &&
                               incoming().status == 'DELIVERED' &&
                               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'submittedPin', 'updatedAt']) &&
                               incoming().submittedPin is string &&
                               get(/databases/$(database)/documents/orders/$(orderId)/protection/pin).data.pin == incoming().submittedPin &&
-                               existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
-                               getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'SOLD' &&
-                               getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.reservedOrderId == orderId)
+                              existsAfter(/databases/$(database)/documents/listings/$(existing().listingId)) &&
+                              getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.status == 'SOLD' &&
+                              getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.reservedOrderId == orderId)
                            )
                          )
                        );
@@ -611,4 +698,3 @@ service cloud.firestore {
     }
   }
 }
-// CI rerun after correcting rule-expression grouping.

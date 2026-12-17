@@ -74,13 +74,41 @@ object DiscoveryEngine {
         return (weighted * 100.0).roundToInt().coerceIn(0, 100)
     }
 
-    fun rank(listings: List<Listing>, context: RecommendationContext): List<RecommendedListing> =
-        listings.asSequence()
+    /**
+     * Ranks every eligible listing, then diversifies the first page so one seller
+     * cannot occupy more than two of its ten positions when alternatives exist.
+     * The score remains the primary ranking signal; deferred items are never dropped.
+     */
+    fun rank(listings: List<Listing>, context: RecommendationContext): List<RecommendedListing> {
+        val ranked = listings.asSequence()
             .filter { it.statusEnum().name == "AVAILABLE" && it.priceEgp > 0L }
             .map { RecommendedListing(it, score(it, context)) }
             .sortedWith(compareByDescending<RecommendedListing> { it.scorePercent }
                 .thenByDescending { it.listing.createdAt?.toDate()?.time ?: 0L })
             .toList()
+
+        val firstPage = mutableListOf<RecommendedListing>()
+        val deferred = mutableListOf<RecommendedListing>()
+        val sellerCounts = mutableMapOf<String, Int>()
+
+        ranked.forEach { candidate ->
+            if (firstPage.size >= 10) {
+                deferred += candidate
+            } else {
+                val sellerId = candidate.listing.sellerId
+                if (sellerId.isNotBlank() && (sellerCounts[sellerId] ?: 0) >= 2) {
+                    deferred += candidate
+                } else {
+                    firstPage += candidate
+                    if (sellerId.isNotBlank()) {
+                        sellerCounts[sellerId] = (sellerCounts[sellerId] ?: 0) + 1
+                    }
+                }
+            }
+        }
+
+        return firstPage + deferred
+    }
 
     private fun matchScore(preference: String?, actual: String): Double {
         if (preference.isNullOrBlank()) return 0.5

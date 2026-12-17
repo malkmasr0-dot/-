@@ -5,6 +5,7 @@ const {
 } = require("@firebase/rules-unit-testing");
 const { test, before, after, beforeEach } = require("node:test");
 const fs = require("node:fs");
+const { deleteField } = require("firebase/firestore");
 
 let testEnv;
 const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
@@ -40,6 +41,19 @@ after(async () => {
 beforeEach(async () => {
   if (testEnv) {
     await testEnv.clearFirestore();
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await context.firestore().collection("platform_config").doc("settings").set({
+        commissionPercent: 5,
+        boostFeeEgp: 40,
+        updatedAt: new Date(),
+      });
+      // Seed the trusted admin allow-list used by rules tests that exercise
+      // payment confirmation, refund and payout actions.
+      await context.firestore().collection("admins").doc(ADMIN_UID).set({
+        role: "owner",
+        enabled: true,
+      });
+    });
   }
 });
 
@@ -51,7 +65,7 @@ function pastDate(offsetMs = 5000) {
 
 test("Platform Config: verified admin can update; spoofed unverified email & regular users denied", async () => {
   const verifiedAdminDb = testEnv
-    .authenticatedContext(ADMIN_UID, {
+    .authenticatedContext("verified_email_admin_uid", {
       email: ADMIN_EMAIL,
       email_verified: true,
     })
@@ -245,12 +259,50 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
       deliveryAddress: "مدينة نصر شارع عباس العقاد",
       sellerId: ALICE_UID,
       sellerName: "نور علي",
-      paymentMethod: "CASH_ON_DELIVERY",
+      paymentMethod: "INSTAPAY",
+      buyerPaymentReference: "REF-12345",
+    paymentStatus: "AWAITING_PAYMENT",
+    sellerPayoutStatus: "NOT_READY",
+    refundStatus: "NONE",
       status: "PENDING",
       createdAt: created,
       updatedAt: created,
     })
   );
+
+  // Client cannot understate the platform fee, even with a valid PIN document.
+  const forgedBatch = bobDb.batch();
+  const forgedOrderRef = bobDb.collection("orders").doc("order_forged_fee");
+  forgedBatch.set(forgedOrderRef, {
+    listingId: "listing_bag_1",
+    listingTitle: "شنطة يد جلد طبيعي",
+    listingSize: "متوسط",
+    listingPriceEgp: 600,
+    platformFeeEgp: 1,
+    sellerNetEgp: 599,
+    buyerId: BOB_UID,
+    buyerName: "كريم حسن",
+    buyerPhone: "01198765432",
+    deliveryGovernorate: "القاهرة",
+    deliveryAddress: "مدينة نصر شارع عباس العقاد عمارة 12",
+    sellerId: ALICE_UID,
+    sellerName: "نور علي",
+    paymentMethod: "INSTAPAY",
+    paymentStatus: "AWAITING_PAYMENT",
+    sellerPayoutStatus: "NOT_READY",
+    refundStatus: "NONE",
+    status: "PENDING",
+    createdAt: created,
+    updatedAt: created,
+  });
+  forgedBatch.set(forgedOrderRef.collection("protection").doc("pin"), {
+    orderId: "order_forged_fee",
+    buyerId: BOB_UID,
+    sellerId: ALICE_UID,
+    pin: "482910",
+    createdAt: created,
+  });
+  await assertFails(forgedBatch.commit());
 
   // Atomic batch creating order + protection PIN succeeds
   const batch = bobDb.batch();
@@ -270,7 +322,10 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
     deliveryAddress: "مدينة نصر شارع عباس العقاد عمارة 12",
     sellerId: ALICE_UID,
     sellerName: "نور علي",
-    paymentMethod: "CASH_ON_DELIVERY",
+    paymentMethod: "INSTAPAY",
+    paymentStatus: "AWAITING_PAYMENT",
+    sellerPayoutStatus: "NOT_READY",
+    refundStatus: "NONE",
     status: "PENDING",
     createdAt: created,
     updatedAt: created,
@@ -295,7 +350,38 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
     charlieDb.collection("orders").doc("order_pin_1").collection("protection").doc("pin").get()
   );
 
-  // Order-only confirmation is forbidden: the listing must be reserved atomically.
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
+    email: ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+
+  // Neither buyer nor seller can mark a payment as received or progress before admin confirmation.
+  await assertFails(
+    bobDb.collection("orders").doc("order_pin_1").update({
+      paymentStatus: "CONFIRMED",
+      paymentConfirmedBy: BOB_UID,
+      paymentConfirmedAt: pastDate(4000),
+      updatedAt: pastDate(4000),
+    })
+  );
+  await assertFails(
+    aliceDb.collection("orders").doc("order_pin_1").update({
+      status: "CONFIRMED",
+      updatedAt: pastDate(3000),
+    })
+  );
+
+  // Only the verified administrator can record actual receipt of the transfer.
+  await assertSucceeds(
+    adminDb.collection("orders").doc("order_pin_1").update({
+      paymentStatus: "CONFIRMED",
+      paymentConfirmedBy: ADMIN_UID,
+      paymentConfirmedAt: pastDate(3500),
+      updatedAt: pastDate(3500),
+    })
+  );
+
+  // Order-only confirmation is still forbidden: listing reservation must be atomic.
   await assertFails(
     aliceDb.collection("orders").doc("order_pin_1").update({
       status: "CONFIRMED",
@@ -343,6 +429,26 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
   });
   await assertSucceeds(deliveryBatch.commit());
 
+  // Seller cannot mark their own payout as paid. Admin records the manual transfer.
+  await assertFails(
+    aliceDb.collection("orders").doc("order_pin_1").update({
+      sellerPayoutStatus: "PAID",
+      sellerPayoutReference: "BANK-12345",
+      sellerPayoutBy: ALICE_UID,
+      sellerPayoutAt: pastDate(900),
+      updatedAt: pastDate(900),
+    })
+  );
+  await assertSucceeds(
+    adminDb.collection("orders").doc("order_pin_1").update({
+      sellerPayoutStatus: "PAID",
+      sellerPayoutReference: "BANK-12345",
+      sellerPayoutBy: ADMIN_UID,
+      sellerPayoutAt: pastDate(900),
+      updatedAt: pastDate(900),
+    })
+  );
+
   // Terminal state lock after DELIVERED
   await assertFails(
     aliceDb.collection("orders").doc("order_pin_1").update({
@@ -350,6 +456,102 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
       updatedAt: pastDate(500),
     })
   );
+});
+
+test("Admin refund releases a reserved listing atomically", async () => {
+  const sellerDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const buyerDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
+    email: ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const created = pastDate(10000);
+
+  await assertSucceeds(sellerDb.collection("listings").doc("listing_refund_1").set({
+    sellerId: ALICE_UID,
+    sellerName: "نور علي",
+    title: "شنطة اختبار الاسترداد",
+    description: "حقيبة اختبار مخصصة للتحقق من مسار الاسترداد",
+    category: "HANDBAGS",
+    size: "متوسط",
+    condition: "LIKE_NEW",
+    governorate: "أسيوط",
+    priceEgp: 600,
+    featuredTier: "STANDARD",
+    boostFeePaidEgp: 0,
+    status: "AVAILABLE",
+    createdAt: created,
+    updatedAt: created,
+  }));
+
+  const orderRef = buyerDb.collection("orders").doc("order_refund_1");
+  const batch = buyerDb.batch();
+  batch.set(orderRef, {
+    listingId: "listing_refund_1",
+    listingTitle: "شنطة اختبار الاسترداد",
+    listingSize: "متوسط",
+    listingPriceEgp: 600,
+    platformFeeEgp: 30,
+    sellerNetEgp: 570,
+    buyerId: BOB_UID,
+    buyerName: "كريم حسن",
+    buyerPhone: "01198765432",
+    deliveryGovernorate: "أسيوط",
+    deliveryAddress: "أسيوط شارع الجمهورية",
+    sellerId: ALICE_UID,
+    sellerName: "نور علي",
+    paymentMethod: "INSTAPAY",
+    paymentStatus: "AWAITING_PAYMENT",
+    sellerPayoutStatus: "NOT_READY",
+    refundStatus: "NONE",
+    status: "PENDING",
+    createdAt: created,
+    updatedAt: created,
+  });
+  batch.set(orderRef.collection("protection").doc("pin"), {
+    orderId: "order_refund_1",
+    buyerId: BOB_UID,
+    sellerId: ALICE_UID,
+    pin: "123456",
+    createdAt: created,
+  });
+  await assertSucceeds(batch.commit());
+
+  await assertSucceeds(adminDb.collection("orders").doc("order_refund_1").update({
+    paymentStatus: "CONFIRMED",
+    paymentConfirmedBy: ADMIN_UID,
+    paymentConfirmedAt: pastDate(8000),
+    updatedAt: pastDate(8000),
+  }));
+
+  const reserveBatch = sellerDb.batch();
+  reserveBatch.update(sellerDb.collection("orders").doc("order_refund_1"), {
+    status: "CONFIRMED",
+    updatedAt: pastDate(7000),
+  });
+  reserveBatch.update(sellerDb.collection("listings").doc("listing_refund_1"), {
+    status: "RESERVED",
+    reservedOrderId: "order_refund_1",
+    updatedAt: pastDate(7000),
+  });
+  await assertSucceeds(reserveBatch.commit());
+
+  const refundBatch = adminDb.batch();
+  refundBatch.update(adminDb.collection("orders").doc("order_refund_1"), {
+    status: "CANCELLED",
+    paymentStatus: "REFUNDED",
+    refundStatus: "COMPLETED",
+    refundReference: "REFUND-12345",
+    refundBy: ADMIN_UID,
+    refundAt: pastDate(6000),
+    updatedAt: pastDate(6000),
+  });
+  refundBatch.update(adminDb.collection("listings").doc("listing_refund_1"), {
+    status: "AVAILABLE",
+    reservedOrderId: deleteField(),
+    updatedAt: pastDate(6000),
+  });
+  await assertSucceeds(refundBatch.commit());
 });
 
 // --- 4. SAFETY REPORTS ---

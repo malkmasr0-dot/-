@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.model.ASSIUT_DAIRUT_LOCATIONS
+import com.example.model.isAssiutDairutLocation
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,7 +68,7 @@ fun ProfileBottomSheet(
     var displayName by remember(currentName) { mutableStateOf(currentName) }
     var governorate by remember(currentGovernorate) {
         mutableStateOf(
-            currentGovernorate.takeIf { it.contains("أسيوط") || it.contains("ديروط") }
+            currentGovernorate.takeIf { isAssiutDairutLocation(it) }
                 ?: "أسيوط - المدينة"
         )
     }
@@ -100,7 +101,7 @@ fun ProfileBottomSheet(
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "حسابي في دولاب أسيوط وديروط",
+                        text = "حسابي في دولاب أسيوط وديروط وملوي وديرمواس",
                         style = MaterialTheme.typography.titleLarge
                     )
                     if (!userEmail.isNullOrBlank()) {
@@ -209,7 +210,7 @@ fun ProfileBottomSheet(
                     value = governorate,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("المنطقة الافتراضية (أسيوط / ديروط)") },
+                    label = { Text("المنطقة الافتراضية (أسيوط / ديروط / ملوي / ديرمواس)") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = govExpanded) },
                     modifier = Modifier
                         .menuAnchor(MenuAnchorType.PrimaryNotEditable)

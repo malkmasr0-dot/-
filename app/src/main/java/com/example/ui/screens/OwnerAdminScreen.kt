@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -47,6 +48,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -84,14 +86,17 @@ fun OwnerAdminScreen(
     orderDisputesState: UiState<List<OrderDispute>>,
     isSubmitting: Boolean,
     onBack: () -> Unit,
-    onUpdateConfig: (commissionPercent: Long, boostFeeEgp: Long) -> Unit,
+    onUpdateConfig: (commissionPercent: Long, boostFeeEgp: Long, instapayHandle: String, vodafoneCashNumber: String) -> Unit,
     onCreatePromoCode: (rawCode: String, discountPercent: Long, onSuccess: () -> Unit) -> Unit,
     onTogglePromoCode: (code: String, isActive: Boolean) -> Unit,
     onDeletePromoCode: (code: String) -> Unit,
     onToggleBrokerActive: (code: String, isActive: Boolean) -> Unit,
     onRemoveListing: (listingId: String, reportId: String?) -> Unit,
     onResolveReport: (reportId: String, status: ReportStatus) -> Unit,
-    onResolveOrderDispute: (disputeId: String, status: String) -> Unit
+    onResolveOrderDispute: (disputeId: String, status: String) -> Unit,
+    onConfirmOrderPayment: (orderId: String) -> Unit,
+    onMarkSellerPayout: (orderId: String, reference: String) -> Unit,
+    onRefundOrder: (orderId: String, reference: String) -> Unit
 ) {
     BackHandler(onBack = onBack)
 
@@ -102,6 +107,8 @@ fun OwnerAdminScreen(
         mutableStateOf(platformConfig.boostFeeEgp.toString())
     }
     var configError by remember { mutableStateOf<String?>(null) }
+    var instapayInput by remember(platformConfig.instapayHandle) { mutableStateOf(platformConfig.instapayHandle) }
+    var vodafoneInput by remember(platformConfig.vodafoneCashNumber) { mutableStateOf(platformConfig.vodafoneCashNumber) }
 
     var newPromoCodeInput by remember { mutableStateOf("") }
     var newPromoDiscountInput by remember { mutableStateOf("10") }
@@ -113,6 +120,9 @@ fun OwnerAdminScreen(
     val promoCodes = (promoCodesState as? UiState.Success)?.data.orEmpty()
     val brokers = (brokersState as? UiState.Success)?.data.orEmpty()
     val orderDisputes = (orderDisputesState as? UiState.Success)?.data.orEmpty()
+    var settlementTarget by remember { mutableStateOf<Order?>(null) }
+    var settlementAction by remember { mutableStateOf<String?>(null) }
+    var settlementReference by remember { mutableStateOf("") }
 
     val deliveredOrders = orders.filter { it.statusEnum() == OrderStatus.DELIVERED }
     val pendingOrders = orders.filter {
@@ -178,7 +188,7 @@ fun OwnerAdminScreen(
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = "إجمالي أرباحك الصافية المحققة",
+                                    text = "إجمالي العمولات والرسوم المسجلة",
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
@@ -190,13 +200,78 @@ fun OwnerAdminScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "إجمالي المبيعات المكتملة: ${formatEgp(deliveredGmv)} • صفقات نشطة بعمولة متوقعة: ${formatEgp(pendingCommission)}",
+                                text = "قيمة الطلبات المكتملة: ${formatEgp(deliveredGmv)} • عمولات الطلبات النشطة: ${formatEgp(pendingCommission)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                             )
                         }
                     }
                 }
+
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                        )
+                    ) {
+                        Text(
+                            text = "تنبيه مالي: الأرقام هنا قيود عمولات ورسوم محسوبة داخل التطبيق، وليست إثباتاً لتحصيل الأموال أو تحويل مستحقات البائعين. تأكيد الدفع والصرف اليدوي غير مفعّل بعد.",
+                            modifier = Modifier.padding(14.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                    }
+                }
+
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("إدارة المدفوعات والتسويات", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("لا تؤكد الدفع إلا بعد مراجعة وصول المبلغ فعلياً إلى حساب المنصة.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        orders.forEach { order ->
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                            ) {
+                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(order.listingTitle, fontWeight = FontWeight.Bold)
+                                    Text("طلب ${order.trackingCode()} • المطلوب من المشتري: ${order.effectiveFinalPriceEgp()} ج.م")
+                                    Text("سعر الإعلان: ${order.listingPriceEgp} • الخصم: ${order.discountEgp} • عمولة المنصة: ${order.platformFeeEgp} • مستحق البائع: ${order.sellerNetEgp} ج.م", style = MaterialTheme.typography.bodySmall)
+                                    Text("المشتري: ${order.buyerName} (${order.buyerPhone})")
+                                    Text("مرجع تحويل المشتري: ${order.buyerPaymentReference ?: "غير مسجل"}")
+                                    Text("البائع: ${order.sellerName} • الوسيلة: ${if (order.paymentMethod == "INSTAPAY") "InstaPay" else "فودافون كاش"}")
+                                    Text("الدفع: ${order.paymentStatus} • الطلب: ${order.status} • مستحق البائع: ${order.sellerPayoutStatus}")
+                                    if (order.paymentStatus == "AWAITING_PAYMENT" && order.status == OrderStatus.PENDING.name) {
+                                        Button(onClick = { onConfirmOrderPayment(order.id) }, enabled = !isSubmitting, modifier = Modifier.fillMaxWidth()) {
+                                            Text("تأكيد وصول الدفع")
+                                        }
+                                    }
+                                    if (order.paymentStatus == "CONFIRMED" && order.status == OrderStatus.DELIVERED.name && order.sellerPayoutStatus != "PAID") {
+                                        Button(onClick = {
+                                            settlementTarget = order
+                                            settlementAction = "PAYOUT"
+                                            settlementReference = ""
+                                        }, enabled = !isSubmitting, modifier = Modifier.fillMaxWidth()) {
+                                            Text("تسجيل تحويل مستحق البائع (${order.sellerNetEgp} ج.م)")
+                                        }
+                                    }
+                                    if (order.paymentStatus == "CONFIRMED" && order.status in listOf(OrderStatus.PENDING.name, OrderStatus.CONFIRMED.name, OrderStatus.DECLINED.name)) {
+                                        OutlinedButton(onClick = {
+                                            settlementTarget = order
+                                            settlementAction = "REFUND"
+                                            settlementReference = ""
+                                        }, enabled = !isSubmitting, modifier = Modifier.fillMaxWidth()) {
+                                            Text("تسجيل رد المبلغ للمشتري")
+                                        }
+                                    }
+                                    if (order.sellerPayoutStatus == "PAID") Text("مرجع تحويل البائع: ${order.sellerPayoutReference.orEmpty()}", style = MaterialTheme.typography.bodySmall)
+                                    if (order.refundStatus == "COMPLETED") Text("مرجع رد المبلغ: ${order.refundReference.orEmpty()}", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                }
+
 
                 item {
                     Row(
@@ -330,6 +405,21 @@ fun OwnerAdminScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
+                            OutlinedTextField(
+                                value = instapayInput,
+                                onValueChange = { instapayInput = it.take(100); configError = null },
+                                label = { Text("حساب InstaPay / عنوان الدفع") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = vodafoneInput,
+                                onValueChange = { vodafoneInput = it.filter { ch -> ch.isDigit() }.take(20); configError = null },
+                                label = { Text("رقم فودافون كاش المستلم") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                             if (configError != null) {
                                 Text(
                                     text = configError ?: "",
@@ -346,7 +436,9 @@ fun OwnerAdminScreen(
                                             configError = "نسبة العمولة يجب أن تكون بين ١٪ و٢٥٪"
                                         fee == null || fee !in 10..5000 ->
                                             configError = "رسوم التمييز يجب أن تكون بين ١٠ و٥٠٠٠ ج.م"
-                                        else -> onUpdateConfig(pct, fee)
+                                        instapayInput.trim().length in 1..2 -> configError = "أدخل حساب InstaPay صحيحاً أو اتركه فارغاً"
+                                        vodafoneInput.isNotEmpty() && vodafoneInput.length !in 8..20 -> configError = "رقم فودافون كاش يجب أن يكون من ٨ إلى ٢٠ رقماً"
+                                        else -> onUpdateConfig(pct, fee, instapayInput.trim(), vodafoneInput)
                                     }
                                 },
                                 enabled = !isSubmitting,
@@ -365,7 +457,7 @@ fun OwnerAdminScreen(
                                 } else {
                                     Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("حفظ نسبة العمولة وسعر التمييز")
+                                    Text("حفظ العمولة ورسوم الإعلان وبيانات الدفع")
                                 }
                             }
                         }
@@ -524,7 +616,7 @@ fun OwnerAdminScreen(
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = "الوسطاء بالعمولة في أسيوط وديروط (${brokers.size})",
+                                    text = "الوسطاء بالعمولة في أسيوط وديروط وملوي وديرمواس (${brokers.size})",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -729,6 +821,44 @@ fun OwnerAdminScreen(
             }
         }
     }
+    val actionTarget = settlementTarget
+    if (actionTarget != null && settlementAction != null) {
+        AlertDialog(
+            onDismissRequest = { settlementTarget = null; settlementAction = null },
+            title = { Text(if (settlementAction == "PAYOUT") "تأكيد تحويل مستحق البائع" else "تأكيد رد مبلغ المشتري") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("طلب ${actionTarget.trackingCode()} • ${actionTarget.listingTitle}")
+                    OutlinedTextField(
+                        value = settlementReference,
+                        onValueChange = { settlementReference = it.take(80) },
+                        label = { Text("رقم مرجع التحويل الفعلي") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val orderId = actionTarget.id
+                        val reference = settlementReference.trim()
+                        if (reference.length >= 3) {
+                            if (settlementAction == "PAYOUT") onMarkSellerPayout(orderId, reference)
+                            else onRefundOrder(orderId, reference)
+                            settlementTarget = null
+                            settlementAction = null
+                        }
+                    },
+                    enabled = !isSubmitting && settlementReference.trim().length >= 3
+                ) { Text("تأكيد التسجيل") }
+            },
+            dismissButton = {
+                TextButton(onClick = { settlementTarget = null; settlementAction = null }) { Text("إلغاء") }
+            }
+        )
+    }
+
 }
 
 @Composable
@@ -851,4 +981,5 @@ private fun ReportModerationCard(
             }
         }
     }
+
 }

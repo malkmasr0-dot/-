@@ -80,7 +80,7 @@ import com.example.ui.components.GarmentArtwork
 import com.example.util.formatEgp
 import com.example.util.shareListingAsBrokerPost
 
-private val BROKER_ZONES = listOf("أسيوط وديروط", "أسيوط", "ديروط")
+private val BROKER_ZONES = listOf("أسيوط والمنيا", "أسيوط", "ديروط", "منفلوط", "القوصية", "أبنوب", "أبو تيج", "الغنايم", "ساحل سليم", "البداري", "صدفا", "الفتح", "ملوي", "ديرمواس")
 private val BROKER_COMMISSION_RATES = listOf(3L, 5L, 7L, 10L, 12L, 15L)
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -253,8 +253,8 @@ fun BrokerScreen(
                                                 }
                                                 Button(
                                                     onClick = {
-                                                        val text = "🤝 أنا وسيط معتمد في منصة دولاب أسيوط وديروط للشوزات والشنط!\n" +
-                                                            "⭐ استخدم كود الوسيط (${broker.code}) عند الطلب لضمان المتابعة وأفضل عروض أسيوط وديروط.\n" +
+                                                        val text = "🤝 أنا وسيط معتمد في منصة دولاب أسيوط ومراكزها وملوي وديرمواس للشوزات والشنط!\n" +
+                                                            "⭐ استخدم كود الوسيط (${broker.code}) عند الطلب لضمان المتابعة وأفضل عروض أسيوط ومراكزها وملوي وديرمواس.\n" +
                                                             "📞 للتواصل: ${broker.phone}"
                                                         val intent = Intent(Intent.ACTION_SEND).apply {
                                                             type = "text/plain"
@@ -359,7 +359,7 @@ fun BrokerScreen(
                                 item {
                                     EmptyMarketplaceState(
                                         title = "لا توجد منتجات متاحة للتسويق حالياً",
-                                        subtitle = "بمجرد نشر أعضاء أسيوط وديروط لشوزات أو شنط جديدة ستظهر هنا لحساب عمولتك عليها",
+                                        subtitle = "بمجرد نشر أعضاء أسيوط ومراكزها وملوي وديرمواس لشوزات أو شنط جديدة ستظهر هنا لحساب عمولتك عليها",
                                         modifier = Modifier.padding(vertical = 24.dp)
                                     )
                                 }
@@ -651,14 +651,14 @@ private fun BrokerOnboardingContent(
                             )
                             Spacer(Modifier.width(10.dp))
                             Text(
-                                text = "برنامج الوسيط بالعمولة — أسيوط وديروط",
+                                text = "برنامج الوسيط بالعمولة — أسيوط ومراكزها وملوي وديرمواس",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                         Text(
-                            text = "اكسب عمولة فورية على كل شوز أو شنطة تبيعها أو تتوسط فيها لأهالي أسيوط وديروط بدون رأس مال.",
+                            text = "اكسب عمولة فورية على كل شوز أو شنطة تبيعها أو تتوسط فيها لأهالي أسيوط ومراكزها وملوي وديرمواس بدون رأس مال.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color(0xFFE4E7EC)
                         )
