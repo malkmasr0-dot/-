@@ -50,10 +50,10 @@ jobs:
         run: ./gradlew --no-daemon testDebugUnitTest
       - name: Restore stable Android signing key
         env:
-          MOSTA3MLAK_ANDROID_SIGNING_KEY_BASE64: ${{ secrets.ANDROID_SIGNING_KEY_BASE64 }}
-          MOSTA3MLAK_ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
-          MOSTA3MLAK_ANDROID_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
-          MOSTA3MLAK_ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
+          MOSTA3MLAK_ANDROID_SIGNING_KEY_BASE64: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_KEY_BASE64 }}
+          MOSTA3MLAK_ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_STORE_PASSWORD }}
+          MOSTA3MLAK_ANDROID_SIGNING_KEY_ALIAS: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_KEY_ALIAS }}
+          MOSTA3MLAK_ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           for name in MOSTA3MLAK_ANDROID_SIGNING_KEY_BASE64 MOSTA3MLAK_ANDROID_SIGNING_STORE_PASSWORD MOSTA3MLAK_ANDROID_SIGNING_KEY_ALIAS MOSTA3MLAK_ANDROID_SIGNING_KEY_PASSWORD; do
@@ -64,13 +64,19 @@ jobs:
           done
           printf '%s' "$MOSTA3MLAK_ANDROID_SIGNING_KEY_BASE64" | base64 --decode > app/release.keystore
           keytool -list -keystore app/release.keystore -storepass "$MOSTA3MLAK_ANDROID_SIGNING_STORE_PASSWORD" -alias "$MOSTA3MLAK_ANDROID_SIGNING_KEY_ALIAS" >/dev/null
-          echo "Stable Android signing key loaded and validated."
+          actual_sha1="$(keytool -exportcert -rfc -keystore app/release.keystore -storepass "$MOSTA3MLAK_ANDROID_SIGNING_STORE_PASSWORD" -alias "$MOSTA3MLAK_ANDROID_SIGNING_KEY_ALIAS" | openssl x509 -noout -fingerprint -sha1 | cut -d= -f2 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          expected_sha1="C913DD744F7192229190053CF11520B3EC3FCD4B"
+          if [ "$actual_sha1" != "$expected_sha1" ]; then
+            echo "::error::The Mosta3mlak signing key fingerprint does not match its Firebase Android SHA-1. Configure the dedicated Mosta3mlak keystore; do not use Dolab Masr's key."
+            exit 1
+          fi
+          echo "Dedicated Mosta3mlak signing key and Firebase SHA-1 validated."
       - name: Build signed debug APK
         env:
           ANDROID_KEYSTORE_PATH: release.keystore
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleDebug
       - name: Upload signed debug APK
         if: success()
@@ -83,9 +89,9 @@ jobs:
       - name: Build signed release APK
         env:
           ANDROID_KEYSTORE_PATH: release.keystore
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.MOSTA3MLAK_ANDROID_SIGNING_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease
       - name: Verify release APK signature and Firebase SHA-1
         shell: bash
