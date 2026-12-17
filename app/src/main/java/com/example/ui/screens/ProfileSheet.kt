@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.model.ASSIUT_DAIRUT_LOCATIONS
+import com.example.model.isAssiutDairutLocation
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,7 +68,7 @@ fun ProfileBottomSheet(
     var displayName by remember(currentName) { mutableStateOf(currentName) }
     var governorate by remember(currentGovernorate) {
         mutableStateOf(
-            currentGovernorate.takeIf { it.contains("أسيوط") || it.contains("ديروط") }
+            currentGovernorate.takeIf { isAssiutDairutLocation(it) }
                 ?: "أسيوط - المدينة"
         )
     }
