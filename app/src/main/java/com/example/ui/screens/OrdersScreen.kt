@@ -614,40 +614,12 @@ private fun OrderCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Filled.Phone,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "هاتف التواصل: ${order.buyerPhone}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    TextButton(
-                        onClick = {
-                            val dialIntent = Intent(
-                                Intent.ACTION_DIAL,
-                                Uri.parse("tel:${order.buyerPhone.trim()}")
-                            )
-                            runCatching { context.startActivity(dialIntent) }
-                        },
-                        modifier = Modifier.testTag("call_order_button_${order.id}")
-                    ) {
-                        Icon(Icons.Filled.Phone, contentDescription = null, modifier = Modifier.size(15.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("اتصال", style = MaterialTheme.typography.labelMedium)
-                    }
-                }
+                Text(
+                    text = "تأكيدات الدفع والتحويل تتم حصرياً من خلال إدارة دولاب مصر.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+
                 if (!order.buyerNote.isNullOrBlank()) {
                     Text(
                         text = "ملاحظة: ${order.buyerNote}",
@@ -704,6 +676,15 @@ private fun OrderCard(
                     "لن يظهر لك تأكيد الطلب إلا بعد مراجعة الإدارة وتأكيد وصول المبلغ.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary
+                )
+            }
+
+            if (isSellerView && status == OrderStatus.DELIVERED) {
+                Text(
+                    text = if (order.sellerPayoutStatus == "PAID") "تم تحويل مستحقاتك: ${formatEgp(order.sellerNetEgp)}" else "مستحقاتك قيد المراجعة والتحويل من الإدارة: ${formatEgp(order.sellerNetEgp)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
 
