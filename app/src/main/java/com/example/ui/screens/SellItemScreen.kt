@@ -111,7 +111,7 @@ fun SellItemScreen(
     var title by remember(existingListing?.id) { mutableStateOf(existingListing?.title ?: "") }
     var description by remember(existingListing?.id) { mutableStateOf(existingListing?.description ?: "") }
     var category by remember(existingListing?.id) {
-        mutableStateOf(existingListing?.categoryEnum() ?: ClothingCategory.SNEAKERS)
+        mutableStateOf(existingListing?.categoryEnum()?.takeIf { it in setOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.MEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING) } ?: ClothingCategory.SNEAKERS)
     }
     var size by remember(existingListing?.id) {
         mutableStateOf(
@@ -275,7 +275,7 @@ fun SellItemScreen(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it; errorMessage = null },
-                    label = { Text(if (isKuwaitiProduct) "اسم المنتج" else "اسم القطعة (مثال: كوتشي Nike أو شنطة جلد Zara)") },
+                    label = { Text(if (isKuwaitiProduct) "اسم المنتج" else "اسم القطعة (مثال: كوتشي أو فستان حريمي)") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -291,7 +291,7 @@ fun SellItemScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    ClothingCategory.entries.forEach { cat ->
+                    listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.MEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING).forEach { cat ->
                         FilterChip(
                             selected = category == cat,
                             onClick = {
@@ -459,7 +459,7 @@ fun SellItemScreen(
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it; errorMessage = null },
-                    label = { Text("وصف الشوز أو الشنطة والخامة والحالة") },
+                    label = { Text("وصف الشوز أو قطعة الملابس والخامة والحالة") },
                     minLines = 3,
                     maxLines = 5,
                     modifier = Modifier
