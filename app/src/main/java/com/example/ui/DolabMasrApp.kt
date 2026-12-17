@@ -371,6 +371,13 @@ private fun AuthenticatedPlatformShell(
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        bottomBar = {
+            PlatformBottomNavigation(
+                currentSection = currentSection,
+                onSelectSection = { currentSection = it },
+                onOpenProfile = { showProfileSheet = true }
+            )
+        },
         topBar = {
             PlatformWebHeader(
                 currentSection = currentSection,
@@ -554,208 +561,118 @@ private fun PlatformWebHeader(
     onOpenProfile: () -> Unit
 ) {
     Surface(
-        color = Color.White,
-        shadowElevation = 0.dp
+        color = Color(0xFFFFF8FC),
+        shadowElevation = 3.dp
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // Top Website Announcement Ribbon
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            IconButton(onClick = onOpenProfile, modifier = Modifier.testTag("profile_button")) {
+                Icon(Icons.Filled.AccountCircle, contentDescription = "حسابي", tint = MaterialTheme.colorScheme.primary)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "مستعملك",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFFC51C83)
+                )
+                Text(
+                    text = "بيع • اشتري • بكل سهولة",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFF76516B)
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (isAdminUser) {
+                    IconButton(onClick = onOpenAdmin, modifier = Modifier.testTag("admin_dashboard_button")) {
+                        BadgedBox(badge = { if (openReportsCount > 0) Badge { Text("$openReportsCount") } }) {
+                            Icon(Icons.Filled.AdminPanelSettings, contentDescription = "لوحة المالك", tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                } else {
+                    IconButton(onClick = { onSelectSection(PlatformSection.BROKER) }) {
+                        Icon(Icons.Filled.Handshake, contentDescription = "الوساطة", tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlatformBottomNavigation(
+    currentSection: PlatformSection,
+    onSelectSection: (PlatformSection) -> Unit,
+    onOpenProfile: () -> Unit
+) {
+    Surface(
+        color = Color(0xFFFFFCFE),
+        shadowElevation = 12.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            @Composable
+            fun NavItem(section: PlatformSection, label: String, icon: ImageVector) {
+                val selected = currentSection == section
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onSelectSection(section) }
+                        .padding(vertical = 5.dp)
+                        .testTag(section.testTag),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Icon(icon, contentDescription = label, tint = if (selected) Color(0xFFC51C83) else Color(0xFF927B8C), modifier = Modifier.size(21.dp))
+                    Text(label, style = MaterialTheme.typography.labelSmall, color = if (selected) Color(0xFFC51C83) else Color(0xFF806D7B), fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                }
+            }
+            NavItem(PlatformSection.STOREFRONT, "الرئيسية", Icons.Filled.Storefront)
+            NavItem(PlatformSection.CLOSET, "المفضلة", Icons.Filled.Checkroom)
             Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .size(54.dp)
+                        .clip(CircleShape)
+                        .clickable { onSelectSection(PlatformSection.SELL) }
+                        .testTag("nav_sell"),
+                    color = Color(0xFFD91B8B),
+                    shadowElevation = 5.dp,
+                    shape = CircleShape
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Add, contentDescription = "إضافة إعلان", tint = Color.White, modifier = Modifier.size(30.dp))
+                    }
+                }
+            }
+            NavItem(PlatformSection.ORDERS, "طلباتي", Icons.AutoMirrored.Filled.ReceiptLong)
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.primary)
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center
+                    .weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(onClick = onOpenProfile)
+                    .padding(vertical = 5.dp)
+                    .testTag("nav_profile"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.VerifiedUser,
-                        contentDescription = null,
-                        tint = Color(0xFF5CD6B0),
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = "سوق مستعملك في ملوي وديروط وأسيوط وديرمواس • بيع وشراء بسهولة",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White
-                    )
-                }
+                Icon(Icons.Filled.AccountCircle, contentDescription = "حسابي", tint = Color(0xFF927B8C), modifier = Modifier.size(21.dp))
+                Text("حسابي", style = MaterialTheme.typography.labelSmall, color = Color(0xFF806D7B))
             }
-
-            // Main Website Brand & Action Bar
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    modifier = Modifier
-                        .widthIn(max = 1120.dp)
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable { onSelectSection(PlatformSection.STOREFRONT) }
-                            .padding(end = 6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(MaterialTheme.colorScheme.primary),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Checkroom,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = "متاح لأهالي ملوي وديروط وأسيوط وديرمواس",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Button(
-                            onClick = { onSelectSection(PlatformSection.SELL) },
-                            shape = RoundedCornerShape(6.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            modifier = Modifier
-                                .height(38.dp)
-                                .testTag("header_sell_cta")
-                        ) {
-                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("اعرض قطعة", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                        }
-
-                        if (isAdminUser) {
-                            IconButton(
-                                onClick = onOpenAdmin,
-                                modifier = Modifier.testTag("admin_dashboard_button")
-                            ) {
-                                if (openReportsCount > 0) {
-                                    BadgedBox(badge = { Badge { Text("$openReportsCount") } }) {
-                                        Icon(
-                                            imageVector = Icons.Filled.AdminPanelSettings,
-                                            contentDescription = "لوحة المالك والأرباح",
-                                            tint = MaterialTheme.colorScheme.tertiary
-                                        )
-                                    }
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Filled.AdminPanelSettings,
-                                        contentDescription = "لوحة المالك والأرباح",
-                                        tint = MaterialTheme.colorScheme.tertiary
-                                    )
-                                }
-                            }
-                        }
-
-                        IconButton(
-                            onClick = onOpenProfile,
-                            modifier = Modifier.testTag("profile_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.AccountCircle,
-                                contentDescription = "حسابي",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-            // Website Top Horizontal Underline Navigation Tabs
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    modifier = Modifier
-                        .widthIn(max = 1120.dp)
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    PlatformSection.entries.forEach { section ->
-                        val selected = currentSection == section
-                        Column(
-                            modifier = Modifier
-                                .clickable { onSelectSection(section) }
-                                .padding(top = 10.dp)
-                                .testTag(section.testTag),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                if (section == PlatformSection.ORDERS && pendingIncomingOrdersCount > 0) {
-                                    BadgedBox(badge = { Badge { Text("$pendingIncomingOrdersCount") } }) {
-                                        Icon(
-                                            imageVector = section.icon,
-                                            contentDescription = null,
-                                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                } else {
-                                    Icon(
-                                        imageVector = section.icon,
-                                        contentDescription = null,
-                                        tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                Text(
-                                    text = section.label,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                )
-                            }
-                            Spacer(Modifier.height(7.dp))
-                            Box(
-                                modifier = Modifier
-                                    .width(if (selected) 52.dp else 0.dp)
-                                    .height(2.5.dp)
-                                    .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                            )
-                        }
-                    }
-                }
-            }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }
