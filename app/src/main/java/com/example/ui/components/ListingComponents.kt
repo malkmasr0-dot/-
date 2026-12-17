@@ -104,13 +104,13 @@ fun categoryIcon(category: ClothingCategory): ImageVector = when (category) {
 }
 
 fun categoryTintColors(category: ClothingCategory): List<Color> = when (category) {
-    ClothingCategory.WOMEN_SHOES -> listOf(Color(0xFFF3ECEF), Color(0xFFE3D5DC))
-    ClothingCategory.MEN_SHOES -> listOf(Color(0xFFECEEF1), Color(0xFFD6DAE2))
-    ClothingCategory.SNEAKERS -> listOf(Color(0xFFE1F3EC), Color(0xFFBFE4D7))
+    ClothingCategory.WOMEN_SHOES -> listOf(Color(0xFFFFE4F0), Color(0xFFEFC1D9))
+    ClothingCategory.MEN_SHOES -> listOf(Color(0xFFF3E8F2), Color(0xFFDCC5DE))
+    ClothingCategory.SNEAKERS -> listOf(Color(0xFFFFEAF3), Color(0xFFE7CBE8))
     ClothingCategory.HANDBAGS -> listOf(Color(0xFFF6EFE6), Color(0xFFE7D7C2))
     ClothingCategory.BACKPACKS -> listOf(Color(0xFFE8EEF5), Color(0xFFCCD9E8))
     ClothingCategory.CROSSBODY -> listOf(Color(0xFFF8F0DF), Color(0xFFECD8AE))
-    ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING -> listOf(Color(0xFFF1EAF2), Color(0xFFDED0E2))
+    ClothingCategory.WOMENS_CLOTHING, ClothingCategory.MENS_CLOTHING -> listOf(Color(0xFFFBE6F0), Color(0xFFE7D4EF))
     ClothingCategory.ACCESSORIES -> listOf(Color(0xFFEAF0F5), Color(0xFFD3E0EA))
     ClothingCategory.WATCHES -> listOf(Color(0xFFF4F0E5), Color(0xFFE4D9B9))
     ClothingCategory.KIDS_CLOTHING, ClothingCategory.KIDS_TOYS -> listOf(Color(0xFFFFF1E6), Color(0xFFFFDCC5))
@@ -254,7 +254,7 @@ fun PlatformHeroShowcase(
                 .height(225.dp)
         ) {
             AsyncImage(
-                model = R.drawable.img_shoes_bags_hero_1797142798051,
+                model = R.drawable.img_shoes_editorial_1797142797058,
                 contentDescription = "مستعملك للشوزات والملابس النسائية المستعملة",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -377,7 +377,7 @@ fun PlatformDepartmentSpotlight(
             onClick = onShopBagsClick,
             modifier = Modifier
                 .weight(1f)
-                .testTag("dept_card_bags")
+                .testTag("dept_card_womens_clothing")
         )
     }
 }
