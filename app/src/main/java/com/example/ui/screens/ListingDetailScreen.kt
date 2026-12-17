@@ -1337,6 +1337,10 @@ private fun CheckoutBottomSheet(
                     val cleanAddr = address.trim()
                     when {
                         cleanName.isEmpty() -> validationError = "يرجى إدخال اسمك"
+                        paymentMethod == "INSTAPAY" && platformConfig.instapayHandle.isBlank() ->
+                            validationError = "بيانات InstaPay للمنصة غير مضبوطة بعد"
+                        paymentMethod == "VODAFONE_CASH" && platformConfig.vodafoneCashNumber.isBlank() ->
+                            validationError = "رقم فودافون كاش للمنصة غير مضبوط بعد"
                         buyerPaymentReference.trim().length !in 3..80 -> validationError = "أدخل رقم مرجع التحويل من الإيصال"
                         cleanPhone.length !in 8..20 -> validationError = "يرجى إدخال رقم موبايل صحيح (٨ أرقام على الأقل)"
                         cleanAddr.length !in 5..250 -> validationError = "يرجى كتابة العنوان بالتفصيل (٥ أحرف على الأقل)"
