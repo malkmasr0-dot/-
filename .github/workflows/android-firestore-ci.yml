@@ -32,43 +32,21 @@ jobs:
         run: |
           yes | sdkmanager --licenses >/dev/null
           sdkmanager "platforms;android-36.1" "build-tools;36.0.0"
-      - name: Restore and validate real Firebase Android config
-        env:
-          LO2TA_MARKET_GOOGLE_SERVICES_JSON: ${{ secrets.LO2TA_MARKET_GOOGLE_SERVICES_JSON }}
-          FIREBASE_LO2TA_MARKET_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_LO2TA_MARKET_GOOGLE_SERVICES_JSON }}
-          LO2TA_MARKET_LO2TA_MARKET_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.LO2TA_MARKET_LO2TA_MARKET_GOOGLE_SERVICES_JSON_BASE64 }}
+      - name: Validate لقطة ماركت Firebase Android config
         run: |
           set -euo pipefail
-          if [ -s app/google-services.json ]; then
-            echo "Using the checked-in Firebase Android config for this build."
-          elif [ -n "${LO2TA_MARKET_GOOGLE_SERVICES_JSON:-}" ]; then
-            printf '%s' "$LO2TA_MARKET_GOOGLE_SERVICES_JSON" > app/google-services.json
-          elif [ -n "${FIREBASE_LO2TA_MARKET_GOOGLE_SERVICES_JSON:-}" ]; then
-            printf '%s' "$FIREBASE_LO2TA_MARKET_GOOGLE_SERVICES_JSON" > app/google-services.json
-          elif [ -n "${LO2TA_MARKET_LO2TA_MARKET_GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
-            printf '%s' "$LO2TA_MARKET_LO2TA_MARKET_GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
-          else
-            echo "::error::Missing Firebase config. Add the complete Android google-services.json as a GitHub Actions repository secret named LO2TA_MARKET_GOOGLE_SERVICES_JSON. No placeholder APK will be produced."
-            exit 1
-          fi
-
-          jq -e '.project_info.project_id == "gen-lang-client-0472662070"' app/google-services.json >/dev/null || {
-            echo "::error::Firebase project_id does not match the lo2ta-market project (gen-lang-client-0472662070)."
+          test -s app/google-services.json || {
+            echo "::error::Missing app/google-services.json."
             exit 1
           }
-          jq -e --arg package "com.lo2tamarket.app" '.client | any(.client_info.android_client_info.package_name == $package)' app/google-services.json >/dev/null || {
-            echo "::error::Firebase config does not contain the lo2ta-market Android package com.lo2tamarket.app."
-            exit 1
-          }
-          jq -e '[.client[]?.oauth_client[]? | select(.client_type == 3)] | length > 0' app/google-services.json >/dev/null || {
-            echo "::error::Firebase config is missing the Web OAuth client required for Google Sign-In."
-            exit 1
-          }
+          jq -e '.project_info.project_id == "gen-lang-client-0472662070"' app/google-services.json >/dev/null
+          jq -e --arg package "com.lo2tamarket.app" '.client | any(.client_info.android_client_info.package_name == $package)' app/google-services.json >/dev/null
+          jq -e '[.client[]?.oauth_client[]? | select(.client_type == 3)] | length > 0' app/google-services.json >/dev/null
           jq -e --arg package "com.lo2tamarket.app" --arg sha1 "25dcd56db605e102a102fd5f88083769bbadc30b" '[.client[]?.oauth_client[]? | select(.client_type == 1 and .android_info.package_name == $package and .android_info.certificate_hash == $sha1)] | length > 0' app/google-services.json >/dev/null || {
-            echo "::error::Firebase config is missing the current Android SHA-1 fingerprint."
+            echo "::error::Register this app's signing SHA-1 in Firebase, download the updated google-services.json, and replace app/google-services.json."
             exit 1
           }
-          echo "Real lo2ta-market Firebase config validated (project/package/OAuth); values were not printed."
+          echo "لقطة ماركت Firebase config validated."
       - name: Run Android unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
       - name: Restore stable Android signing key
