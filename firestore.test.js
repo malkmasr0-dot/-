@@ -47,6 +47,12 @@ beforeEach(async () => {
         boostFeeEgp: 40,
         updatedAt: new Date(),
       });
+      // Seed the trusted admin allow-list used by rules tests that exercise
+      // payment confirmation, refund and payout actions.
+      await context.firestore().collection("admins").doc(ADMIN_UID).set({
+        role: "owner",
+        enabled: true,
+      });
     });
   }
 });
