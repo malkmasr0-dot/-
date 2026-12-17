@@ -67,8 +67,8 @@ fun ProfileBottomSheet(
     var displayName by remember(currentName) { mutableStateOf(currentName) }
     var governorate by remember(currentGovernorate) {
         mutableStateOf(
-            currentGovernorate.takeIf { it.contains("أسيوط") || it.contains("ديروط") }
-                ?: "أسيوط - المدينة"
+            currentGovernorate.takeIf { listOf("ملوي", "ديروط", "أسيوط", "ديرمواس").any(it::contains) }
+                ?: "ملوي - المدينة"
         )
     }
     var phone by remember(currentPhone) { mutableStateOf(currentPhone) }
@@ -100,7 +100,7 @@ fun ProfileBottomSheet(
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "حسابي في دولاب أسيوط وديروط",
+                        text = "حسابي في مستعملك",
                         style = MaterialTheme.typography.titleLarge
                     )
                     if (!userEmail.isNullOrBlank()) {
@@ -209,7 +209,7 @@ fun ProfileBottomSheet(
                     value = governorate,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("المنطقة الافتراضية (أسيوط / ديروط)") },
+                    label = { Text("المنطقة الافتراضية") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = govExpanded) },
                     modifier = Modifier
                         .menuAnchor(MenuAnchorType.PrimaryNotEditable)
