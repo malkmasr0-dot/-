@@ -346,7 +346,7 @@ private fun AuthenticatedPlatformShell(
                 onSubmitOffer = { offeredPrice, offerNote ->
                     viewModel.submitPriceOffer(activeDetailListing, offeredPrice, offerNote)
                 },
-                onPlaceOrder = { name, phone, gov, address, note, paymentMethod, promoCode, brokerProfile ->
+                onPlaceOrder = { name, phone, gov, address, note, paymentMethod, paymentReference, promoCode, brokerProfile ->
                     viewModel.placeOrder(
                         listing = activeDetailListing,
                         buyerName = name,
@@ -355,6 +355,7 @@ private fun AuthenticatedPlatformShell(
                         address = address,
                         note = note,
                         paymentMethod = paymentMethod,
+                        buyerPaymentReference = paymentReference,
                         promoCode = promoCode,
                         brokerProfile = brokerProfile,
                         onSuccess = {
