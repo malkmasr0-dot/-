@@ -5,6 +5,7 @@ const {
 } = require("@firebase/rules-unit-testing");
 const { test, before, after, beforeEach } = require("node:test");
 const fs = require("node:fs");
+const { deleteField } = require("firebase/firestore");
 
 let testEnv;
 const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
@@ -448,6 +449,102 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
       updatedAt: pastDate(500),
     })
   );
+});
+
+test("Admin refund releases a reserved listing atomically", async () => {
+  const sellerDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const buyerDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
+    email: ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const created = pastDate(10000);
+
+  await assertSucceeds(sellerDb.collection("listings").doc("listing_refund_1").set({
+    sellerId: ALICE_UID,
+    sellerName: "نور علي",
+    title: "شنطة اختبار الاسترداد",
+    description: "حقيبة اختبار مخصصة للتحقق من مسار الاسترداد",
+    category: "HANDBAGS",
+    size: "متوسط",
+    condition: "LIKE_NEW",
+    governorate: "أسيوط",
+    priceEgp: 600,
+    featuredTier: "STANDARD",
+    boostFeePaidEgp: 0,
+    status: "AVAILABLE",
+    createdAt: created,
+    updatedAt: created,
+  }));
+
+  const orderRef = buyerDb.collection("orders").doc("order_refund_1");
+  const batch = buyerDb.batch();
+  batch.set(orderRef, {
+    listingId: "listing_refund_1",
+    listingTitle: "شنطة اختبار الاسترداد",
+    listingSize: "متوسط",
+    listingPriceEgp: 600,
+    platformFeeEgp: 30,
+    sellerNetEgp: 570,
+    buyerId: BOB_UID,
+    buyerName: "كريم حسن",
+    buyerPhone: "01198765432",
+    deliveryGovernorate: "أسيوط",
+    deliveryAddress: "أسيوط شارع الجمهورية",
+    sellerId: ALICE_UID,
+    sellerName: "نور علي",
+    paymentMethod: "INSTAPAY",
+    paymentStatus: "AWAITING_PAYMENT",
+    sellerPayoutStatus: "NOT_READY",
+    refundStatus: "NONE",
+    status: "PENDING",
+    createdAt: created,
+    updatedAt: created,
+  });
+  batch.set(orderRef.collection("protection").doc("pin"), {
+    orderId: "order_refund_1",
+    buyerId: BOB_UID,
+    sellerId: ALICE_UID,
+    pin: "123456",
+    createdAt: created,
+  });
+  await assertSucceeds(batch.commit());
+
+  await assertSucceeds(orderRef.update({
+    paymentStatus: "CONFIRMED",
+    paymentConfirmedBy: ADMIN_UID,
+    paymentConfirmedAt: pastDate(8000),
+    updatedAt: pastDate(8000),
+  }));
+
+  const reserveBatch = sellerDb.batch();
+  reserveBatch.update(sellerDb.collection("orders").doc("order_refund_1"), {
+    status: "CONFIRMED",
+    updatedAt: pastDate(7000),
+  });
+  reserveBatch.update(sellerDb.collection("listings").doc("listing_refund_1"), {
+    status: "RESERVED",
+    reservedOrderId: "order_refund_1",
+    updatedAt: pastDate(7000),
+  });
+  await assertSucceeds(reserveBatch.commit());
+
+  const refundBatch = adminDb.batch();
+  refundBatch.update(adminDb.collection("orders").doc("order_refund_1"), {
+    status: "CANCELLED",
+    paymentStatus: "REFUNDED",
+    refundStatus: "COMPLETED",
+    refundReference: "REFUND-12345",
+    refundBy: ADMIN_UID,
+    refundAt: pastDate(6000),
+    updatedAt: pastDate(6000),
+  });
+  refundBatch.update(adminDb.collection("listings").doc("listing_refund_1"), {
+    status: "AVAILABLE",
+    reservedOrderId: deleteField(),
+    updatedAt: pastDate(6000),
+  });
+  await assertSucceeds(refundBatch.commit());
 });
 
 // --- 4. SAFETY REPORTS ---
