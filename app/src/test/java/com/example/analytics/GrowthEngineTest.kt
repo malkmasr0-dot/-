@@ -65,7 +65,9 @@ class GrowthEngineTest {
 
         assertEquals(listings.size, result.size)
         assertEquals(listings.map { it.id }.toSet(), result.map { it.listing.id }.toSet())
-        assertTrue(result.take(10).count { it.listing.sellerId == "seller-a" } <= 2)
+        // With only three sellers, a two-per-seller cap yields six first-page slots.
+        val firstPageCapacity = minOf(10, listings.map { it.sellerId }.distinct().size * 2)
+        assertTrue(result.take(firstPageCapacity).count { it.listing.sellerId == "seller-a" } <= 2)
     }
 
     @Test
