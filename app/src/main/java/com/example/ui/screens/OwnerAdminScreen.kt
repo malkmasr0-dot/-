@@ -86,7 +86,7 @@ fun OwnerAdminScreen(
     orderDisputesState: UiState<List<OrderDispute>>,
     isSubmitting: Boolean,
     onBack: () -> Unit,
-    onUpdateConfig: (commissionPercent: Long, boostFeeEgp: Long) -> Unit,
+    onUpdateConfig: (commissionPercent: Long, boostFeeEgp: Long, instapayHandle: String, vodafoneCashNumber: String) -> Unit,
     onCreatePromoCode: (rawCode: String, discountPercent: Long, onSuccess: () -> Unit) -> Unit,
     onTogglePromoCode: (code: String, isActive: Boolean) -> Unit,
     onDeletePromoCode: (code: String) -> Unit,
@@ -107,6 +107,8 @@ fun OwnerAdminScreen(
         mutableStateOf(platformConfig.boostFeeEgp.toString())
     }
     var configError by remember { mutableStateOf<String?>(null) }
+    var instapayInput by remember(platformConfig.instapayHandle) { mutableStateOf(platformConfig.instapayHandle) }
+    var vodafoneInput by remember(platformConfig.vodafoneCashNumber) { mutableStateOf(platformConfig.vodafoneCashNumber) }
 
     var newPromoCodeInput by remember { mutableStateOf("") }
     var newPromoDiscountInput by remember { mutableStateOf("10") }
@@ -401,6 +403,21 @@ fun OwnerAdminScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
+                            OutlinedTextField(
+                                value = instapayInput,
+                                onValueChange = { instapayInput = it.take(100); configError = null },
+                                label = { Text("حساب InstaPay / عنوان الدفع") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = vodafoneInput,
+                                onValueChange = { vodafoneInput = it.filter { ch -> ch.isDigit() }.take(20); configError = null },
+                                label = { Text("رقم فودافون كاش المستلم") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                             if (configError != null) {
                                 Text(
                                     text = configError ?: "",
@@ -417,7 +434,9 @@ fun OwnerAdminScreen(
                                             configError = "نسبة العمولة يجب أن تكون بين ١٪ و٢٥٪"
                                         fee == null || fee !in 10..5000 ->
                                             configError = "رسوم التمييز يجب أن تكون بين ١٠ و٥٠٠٠ ج.م"
-                                        else -> onUpdateConfig(pct, fee)
+                                        instapayInput.trim().length in 1..2 -> configError = "أدخل حساب InstaPay صحيحاً أو اتركه فارغاً"
+                                        vodafoneInput.isNotEmpty() && vodafoneInput.length !in 8..20 -> configError = "رقم فودافون كاش يجب أن يكون من ٨ إلى ٢٠ رقماً"
+                                        else -> onUpdateConfig(pct, fee, instapayInput.trim(), vodafoneInput)
                                     }
                                 },
                                 enabled = !isSubmitting,
@@ -436,7 +455,7 @@ fun OwnerAdminScreen(
                                 } else {
                                     Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("حفظ نسبة العمولة وسعر التمييز")
+                                    Text("حفظ العمولة ورسوم الإعلان وبيانات الدفع")
                                 }
                             }
                         }
