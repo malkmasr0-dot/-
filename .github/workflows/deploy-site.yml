@@ -1,4 +1,4 @@
-name: Deploy Mosta3mlak website
+name: Deploy Mosta3mlak website # publish latest website branch
 on:
   push:
     branches: [main]
