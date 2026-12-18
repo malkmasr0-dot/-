@@ -53,17 +53,21 @@ function render() {
   $("#product-grid").hidden=items.length===0;
 }
 async function loadListings() {
-  if(!state.user){ state.listings=[]; render(); notice("سجّل دخولك بحساب Google لعرض الإعلانات المتاحة."); return; }
+  // Browsing is public; only publishing requires Google sign-in.
   notice("بنحمّل الإعلانات المتاحة…");
   try {
     const q=query(collection(db,"listings"),where("status","==","AVAILABLE"));
     const snap=await getDocs(q);
     state.listings=snap.docs.map(d=>({id:d.id,...d.data()}));
-    notice("الإعلانات المتاحة من سوق مستعملك المحلي.");
+    notice(state.listings.length ? "الإعلانات المتاحة من سوق مستعملك المحلي." : "مفيش إعلانات منشورة لسه — كن أول واحد يعرض منتجه.");
     render();
   } catch(err) {
     console.error(err);
-    notice("تعذر تحميل الإعلانات. تأكد من تفعيل دخول Google وإضافة نطاق الموقع إلى النطاقات المصرح بها في Firebase.",true);
+    state.listings=[];
+    render();
+    notice(err.code==="permission-denied"
+      ? "الموقع شغال، لكن قراءة الإعلانات للزوار محتاجة السماح بالقراءة العامة في قواعد Firestore."
+      : "تعذر تحميل الإعلانات حاليًا. حدّث الصفحة وجرب تاني.",true);
     $("#results-count").textContent="تعذر التحميل";
   }
 }
@@ -76,7 +80,6 @@ onAuthStateChanged(auth,async user=>{
   state.user=user;
   $("#login-btn").textContent=user?"تسجيل الخروج":"دخول بحساب Google";
   $("#user-label").textContent=user?(user.displayName||"أهلاً بيك"):"";
-  await loadListings();
 });
 function openSell() {
   if(!state.user){toast("سجّل دخولك الأول بحساب Google");login();return;}
