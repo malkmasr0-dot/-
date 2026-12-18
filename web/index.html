@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#bd5b91">
+  <meta name="description" content="مستعملك — سوقك المحلي للبيع والشراء في ملوي وديروط. اكتشف العروض وانشر إعلانك بسهولة.">
+  <title>مستعملك | سوقك المحلي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="مستعملك">
+      <span class="brand-mark">م</span><span>مستعملك<small>سوقك المحلي</small></span>
+    </a>
+    <nav class="desktop-nav"><a href="#listings">تصفح المنتجات</a><a href="#how">إزاي تبيع؟</a></nav>
+    <div class="top-actions">
+      <span id="user-label" class="user-label"></span>
+      <button id="login-btn" class="btn btn-ghost">دخول بحساب Google</button>
+      <button id="sell-btn" class="btn btn-primary">＋ أضف إعلان</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow"><i></i> ملوي وديروط بين إيديك</span>
+        <h1>حاجتك ليها قيمة،<br><em>ومستنيّة صاحبها.</em></h1>
+        <p>بيع واشتري بسهولة من أهل منطقتك. اكتشف المنتجات، قارن الأسعار، وانشر إعلانك في دقائق.</p>
+        <div class="hero-actions"><a class="btn btn-primary btn-large" href="#listings">ابدأ التصفح <span>←</span></a><button class="btn btn-light btn-large" id="hero-sell">اعرض حاجتك للبيع</button></div>
+        <div class="hero-proof"><span>📍 ملوي وديروط والقرى القريبة</span><span>🤝 بيع وشراء محلي</span></div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+        <div class="art-card card-back"><span>فرص حلوة</span><b>تستاهل تكتشفها</b><div class="mini-shapes">✦　◒　✧</div></div>
+        <div class="art-card card-front"><div class="bag-icon">🛍️</div><span>مستعملك</span><strong>كل حاجة<br>تبدأ من هنا</strong><small>بيع • اشتري • وفّر</small></div>
+        <div class="float-tag tag-top">✨ اختيارات محلية</div><div class="float-tag tag-bottom">جديد ومستعمل</div>
+      </div>
+    </section>
+
+    <section class="search-wrap" id="listings">
+      <div class="search-heading"><div><span class="section-kicker">اكتشف الموجود</span><h2>دوّر على اللي محتاجه</h2></div><span id="results-count" class="results-count">جاري تحميل الإعلانات…</span></div>
+      <div class="searchbar"><span>⌕</span><input id="search-input" type="search" placeholder="بتدور على إيه؟ اكتب اسم المنتج أو الماركة"><button id="search-clear" aria-label="مسح البحث">×</button></div>
+      <div class="filters">
+        <div class="chips" id="category-chips">
+          <button class="chip active" data-category="ALL">الكل</button>
+          <button class="chip" data-category="WOMEN_SHOES">شوزات حريمي</button>
+          <button class="chip" data-category="WOMENS_CLOTHING">ملابس حريمي</button>
+        </div>
+        <select id="sort-select" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="low">السعر: الأقل أولاً</option><option value="high">السعر: الأعلى أولاً</option></select>
+      </div>
+      <div id="notice" class="notice" role="status">سجّل دخولك بحساب Google لعرض الإعلانات المتاحة.</div>
+      <div id="product-grid" class="product-grid"></div>
+      <div id="empty-state" class="empty-state" hidden><div>🧺</div><h3>لسه مفيش إعلانات هنا</h3><p>جرّب تغيّر البحث أو ارجع شوف المنتجات كلها.</p><button class="btn btn-primary" id="empty-sell">كن أول واحد ينشر إعلان</button></div>
+    </section>
+
+    <section class="how" id="how"><div><span class="section-kicker">ببساطة</span><h2>البيع والشراء أسهل مما تتخيل</h2></div><div class="steps"><article><b>01</b><span>🔎</span><h3>اختار اللي يعجبك</h3><p>تصفح الإعلانات وابحث بالاسم أو القسم.</p></article><article><b>02</b><span>📸</span><h3>اعرض حاجتك</h3><p>ضيف صورة ووصف وسعر واضح لمنتجك.</p></article><article><b>03</b><span>🤝</span><h3>اتفقوا محليًا</h3><p>تواصل واتفق مع البائع على التفاصيل.</p></article></div></section>
+  </main>
+
+  <footer><a class="brand footer-brand" href="./"><span class="brand-mark">م</span><span>مستعملك<small>حاجتك تلاقي اللي محتاجها</small></span></a><span>© <span id="year"></span> مستعملك — ملوي وديروط، مصر</span></footer>
+
+  <dialog id="sell-dialog" class="dialog">
+    <form id="listing-form" class="dialog-card">
+      <button type="button" class="dialog-close" data-close="sell-dialog">×</button>
+      <span class="section-kicker">إعلان جديد</span><h2>اعرض حاجتك للبيع</h2><p class="dialog-sub">املأ البيانات الأساسية، وإعلانك هيتراجع حسب قواعد السوق.</p>
+      <label>اسم المنتج<input name="title" required minlength="3" maxlength="100" placeholder="مثلاً: كوتشي نايك بحالة ممتازة"></label>
+      <div class="form-row"><label>القسم<select name="category" required><option value="WOMEN_SHOES">شوزات حريمي</option><option value="WOMENS_CLOTHING">ملابس حريمي</option></select></label><label>السعر بالجنيه<input name="priceEgp" type="number" min="10" max="500000" required placeholder="مثلاً 450"></label></div>
+      <div class="form-row"><label>المقاس<input name="size" required maxlength="20" placeholder="مثلاً 38 أو M"></label><label>الحالة<select name="condition"><option value="NEW_WITH_TAGS">جديد بالتيكت</option><option value="LIKE_NEW">كالجديد</option><option value="GOOD" selected>استعمال نظيف ممتاز</option><option value="FAIR">حالة جيدة</option></select></label></div>
+      <label>المكان<select name="governorate" required><option>ملوي - المدينة</option><option>ملوي - شارع المجيدي</option><option>ملوي - المحطة</option><option>ملوي - السوق</option><option>ملوي - إبشادات</option><option>ملوي - تندة</option><option>ملوي - أتقا</option><option>ملوي - إتليدم</option><option>ملوي - البرشا</option><option>ملوي - الشيخ عبادة</option><option>ملوي - سنجرج</option><option>ملوي - أم قمص</option><option>ديروط - المدينة</option><option>ديروط - ديروط الشريف</option><option>ديروط - دشلوط</option><option>ديروط - صنبو</option><option>ديروط - مسارة</option><option>ديروط - ساو</option><option>ديروط - نزلة ساو</option><option>ديروط - باويط</option><option>ديروط - نزلة باويط</option><option>ديروط - سرقنا</option><option>ديروط - نزلة سرقنا</option><option>ديروط - زاوية هارون</option><option>ديروط - أبو الهدر</option><option>ديروط - نزلة بدوي</option><option>ديروط - نزلة فرج محمود</option><option>ديروط - المطاوعة</option><option>ديروط - الحواطة الشرقية</option><option>ديروط - الحواطة الغربية</option><option>ديروط - جرف سرحان</option><option>ديروط - كودية الإسلام</option><option>ديروط - كودية النصارى</option><option>ديروط - كوم بوها بحري</option><option>ديروط - كوم انجاشة</option><option>ديروط - بني يحيى بحري</option><option>ديروط - المندرة</option><option>ديروط - شلش</option><option>ديروط - نزلة عبد اللاه</option><option>ديروط - نزلة بلال</option><option>ديروط - مزينة</option><option>ديروط - أبو كريم</option><option>ديروط - بانوب</option><option>ديروط - أمشول</option><option>ديروط - قلانش</option><option>ديروط - أبو جبل بحري</option><option>ديروط - الشيخ مساعد</option><option>ديروط - نزلة العوامر</option><option>ديروط - بني مجد بحري</option><option>ديروط - نزلة مصطفى النديم</option></select></label>
+      <label>وصف المنتج<textarea name="description" required minlength="5" maxlength="600" rows="3" placeholder="اكتب تفاصيل المنتج وحالته..."></textarea></label>
+      <label>صورة المنتج <input name="photo" type="file" accept="image/*"><small>يفضل صورة واضحة، وحجمها هيتقلص تلقائيًا.</small></label>
+      <p id="form-error" class="form-error" aria-live="polite"></p>
+      <button class="btn btn-primary btn-submit" type="submit">نشر الإعلان</button>
+    </form>
+  </dialog>
+
+  <dialog id="detail-dialog" class="dialog"><div id="detail-content" class="dialog-card detail-card"><button type="button" class="dialog-close" data-close="detail-dialog">×</button></div></dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
