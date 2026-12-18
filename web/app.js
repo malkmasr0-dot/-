@@ -1,0 +1,146 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import { getFirestore, collection, query, where, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+// Public Firebase client configuration for the existing مستعملك project.
+const firebaseConfig = {
+  apiKey: "AIzaSyAXdB8fRL1SMNlVLkhUZ7dKgD5b5CRVO80",
+  authDomain: "gen-lang-client-0472662070.firebaseapp.com",
+  projectId: "gen-lang-client-0472662070",
+  storageBucket: "gen-lang-client-0472662070.firebasestorage.app",
+  messagingSenderId: "708529681695",
+  appId: "1:708529681695:android:7a6d7e64f63c611e006c2a"
+};
+const FIRESTORE_DATABASE_ID = "ai-studio-android-7b35a918-7e52-4acd-a366-7885bb8cabb2";
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app, FIRESTORE_DATABASE_ID);
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: "select_account" });
+
+const $ = (s) => document.querySelector(s);
+const state = { user: null, listings: [], category: "ALL", search: "" };
+const money = (v) => new Intl.NumberFormat("ar-EG").format(Number(v || 0)) + " ج.م";
+const categoryNames = { WOMEN_SHOES:"شوزات حريمي", WOMENS_CLOTHING:"ملابس حريمي" };
+const conditionNames = { NEW_WITH_TAGS:"جديد بالتيكت", LIKE_NEW:"كالجديد", GOOD:"استعمال نظيف ممتاز", FAIR:"حالة جيدة" };
+const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+function toast(message) { const el=$("#toast"); el.textContent=message; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2600); }
+function notice(message, error=false) { const el=$("#notice"); el.textContent=message; el.classList.toggle("error",error); }
+function imageSource(value) {
+  if (!value) return "";
+  const s=String(value);
+  if (s.startsWith("data:image/") || s.startsWith("https://")) return s;
+  return "data:image/jpeg;base64,"+s;
+}
+function render() {
+  const term=state.search.trim().toLocaleLowerCase("ar");
+  let items=state.listings.filter(x => (state.category==="ALL" || x.category===state.category) &&
+    (!term || [x.title,x.description,x.brand,x.governorate,x.area].join(" ").toLocaleLowerCase("ar").includes(term)));
+  const sort=$("#sort-select").value;
+  if(sort==="low") items.sort((a,b)=>(a.priceEgp||0)-(b.priceEgp||0));
+  else if(sort==="high") items.sort((a,b)=>(b.priceEgp||0)-(a.priceEgp||0));
+  else items.sort((a,b)=>Number(b.createdAt?.seconds||0)-Number(a.createdAt?.seconds||0));
+  $("#results-count").textContent=items.length+" إعلان";
+  $("#product-grid").innerHTML=items.map(x=>{
+    const img=imageSource(x.imageBase64);
+    return `<article class="product-card" data-id="${safe(x.id)}">
+      <div class="product-image">${img?`<img loading="lazy" src="${img}" alt="${safe(x.title)}">`:'<span class="image-placeholder">🛍️</span>'}
+      <span class="product-tag">${safe(categoryNames[x.category]||"منتج")}</span></div>
+      <div class="product-info"><h3>${safe(x.title)}</h3><div class="product-price">${money(x.priceEgp)}</div>
+      <div class="product-meta"><span>📍 ${safe(x.governorate||"ملوي")}</span><span>${safe(conditionNames[x.condition]||"متاح")}</span></div></div></article>`;
+  }).join("");
+  $("#empty-state").hidden=items.length!==0;
+  $("#product-grid").hidden=items.length===0;
+}
+async function loadListings() {
+  if(!state.user){ state.listings=[]; render(); notice("سجّل دخولك بحساب Google لعرض الإعلانات المتاحة."); return; }
+  notice("بنحمّل الإعلانات المتاحة…");
+  try {
+    const q=query(collection(db,"listings"),where("status","==","AVAILABLE"));
+    const snap=await getDocs(q);
+    state.listings=snap.docs.map(d=>({id:d.id,...d.data()}));
+    notice("الإعلانات المتاحة من سوق مستعملك المحلي.");
+    render();
+  } catch(err) {
+    console.error(err);
+    notice("تعذر تحميل الإعلانات. تأكد من تفعيل دخول Google وإضافة نطاق الموقع إلى النطاقات المصرح بها في Firebase.",true);
+    $("#results-count").textContent="تعذر التحميل";
+  }
+}
+async function login() {
+  try { await signInWithPopup(auth,provider); }
+  catch(err) { console.error(err); toast(err.code==="auth/unauthorized-domain"?"لازم نضيف نطاق الموقع في Firebase أولاً.":"تعذر تسجيل الدخول. جرّب مرة تانية."); }
+}
+$("#login-btn").addEventListener("click",()=>state.user?signOut(auth):login());
+onAuthStateChanged(auth,async user=>{
+  state.user=user;
+  $("#login-btn").textContent=user?"تسجيل الخروج":"دخول بحساب Google";
+  $("#user-label").textContent=user?(user.displayName||"أهلاً بيك"):"";
+  await loadListings();
+});
+function openSell() {
+  if(!state.user){toast("سجّل دخولك الأول بحساب Google");login();return;}
+  $("#form-error").textContent="";
+  $("#sell-dialog").showModal();
+}
+["#sell-btn","#hero-sell","#empty-sell"].forEach(s=>$(s).addEventListener("click",openSell));
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.close).close()));
+$("#search-input").addEventListener("input",e=>{state.search=e.target.value;render();});
+$("#search-clear").addEventListener("click",()=>{$("#search-input").value="";state.search="";render();});
+$("#sort-select").addEventListener("change",render);
+$("#category-chips").addEventListener("click",e=>{
+  const b=e.target.closest("[data-category]"); if(!b)return;
+  state.category=b.dataset.category;
+  document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("active",x===b)); render();
+});
+$("#product-grid").addEventListener("click",e=>{
+  const card=e.target.closest("[data-id]");if(!card)return;
+  const item=state.listings.find(x=>x.id===card.dataset.id);if(!item)return;
+  const img=imageSource(item.imageBase64);
+  $("#detail-content").innerHTML=`<button type="button" class="dialog-close" data-close="detail-dialog">×</button>
+    ${img?`<img class="detail-image" src="${img}" alt="${safe(item.title)}">`:'<div class="product-image">🛍️</div>'}
+    <h2>${safe(item.title)}</h2><div class="detail-price">${money(item.priceEgp)}</div>
+    <div class="detail-meta"><span>${safe(categoryNames[item.category]||"منتج")}</span><span>${safe(conditionNames[item.condition]||"متاح")}</span><span>المقاس: ${safe(item.size||"—")}</span><span>📍 ${safe(item.governorate||"ملوي")}</span></div>
+    <p class="detail-desc">${safe(item.description||"لا يوجد وصف إضافي.")}</p><p class="detail-desc">البائع: ${safe(item.sellerName||"عضو مستعملك")}</p>
+    <button class="btn btn-primary btn-submit" id="detail-contact">تواصل مع البائع من التطبيق</button>`;
+  $("#detail-dialog").showModal();
+  $("#detail-contact").addEventListener("click",()=>toast("التواصل المباشر من التطبيق حاليًا — قريبًا على الموقع."));
+});
+async function compressImage(file) {
+  if(!file)return null;
+  if(!file.type.startsWith("image/"))throw new Error("اختار ملف صورة صحيح.");
+  const url=URL.createObjectURL(file);
+  try {
+    const img=new Image(); img.src=url; await img.decode();
+    const canvas=document.createElement("canvas"); const scale=Math.min(1,1000/Math.max(img.width,img.height));
+    canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+    canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+    let quality=.72, data=canvas.toDataURL("image/jpeg",quality);
+    while(data.length>185000 && quality>.35){quality-=.08;data=canvas.toDataURL("image/jpeg",quality);}
+    if(data.length>200000)throw new Error("الصورة كبيرة جدًا، اختار صورة أصغر.");
+    return data;
+  } finally {URL.revokeObjectURL(url);}
+}
+$("#listing-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!state.user){toast("سجّل دخولك الأول");return;}
+  const form=e.currentTarget, fd=new FormData(form), btn=form.querySelector("button[type=submit]");
+  const error=$("#form-error"); error.textContent="";btn.disabled=true;btn.textContent="جاري نشر الإعلان…";
+  try{
+    const title=String(fd.get("title")||"").trim(), description=String(fd.get("description")||"").trim();
+    const priceEgp=Number(fd.get("priceEgp")), size=String(fd.get("size")||"").trim();
+    const governorate=String(fd.get("governorate")||"");
+    if(title.length<3||description.length<5||!Number.isInteger(priceEgp)||priceEgp<10||priceEgp>500000||!size)throw new Error("راجع البيانات المطلوبة والسعر.");
+    const imageBase64=await compressImage(fd.get("photo"));
+    await addDoc(collection(db,"listings"),{
+      sellerId:state.user.uid,sellerName:(state.user.displayName||"عضو مستعملك").slice(0,60),
+      title,description,category:String(fd.get("category")),size,condition:String(fd.get("condition")),
+      governorate,priceEgp,...(imageBase64?{imageBase64}:{}),
+      featuredTier:"STANDARD",boostFeePaidEgp:0,status:"AVAILABLE",
+      createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    form.reset();$("#sell-dialog").close();toast("تم نشر إعلانك بنجاح 🎉");await loadListings();
+  }catch(err){console.error(err);error.textContent=err.code==="permission-denied"?"قواعد Firestore رفضت العملية. تأكد من إعدادات المشروع.":(err.message||"حصل خطأ أثناء النشر.");}
+  finally{btn.disabled=false;btn.textContent="نشر الإعلان";}
+});
+$("#year").textContent=new Date().getFullYear();
