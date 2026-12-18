@@ -202,7 +202,15 @@ test("Listings: Malawy women's categories, featured upgrade, and cross-user isol
     })
   );
 
-  // Buyer filtered query succeeds; unfiltered fails
+  // Public visitors can browse only AVAILABLE listings without signing in.
+  const publicDb = testEnv.unauthenticatedContext().firestore();
+  await assertSucceeds(
+    publicDb.collection("listings").where("status", "==", "AVAILABLE").get()
+  );
+  await assertSucceeds(publicDb.collection("listings").doc("listing_1").get());
+  await assertFails(publicDb.collection("listings").get());
+
+  // Signed-in buyer can browse; unfiltered query remains denied.
   await assertSucceeds(
     bobDb.collection("listings").where("status", "==", "AVAILABLE").get()
   );
