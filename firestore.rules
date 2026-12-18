@@ -45,8 +45,8 @@ service cloud.firestore {
       return cat in ['WOMEN_SHOES', 'WOMENS_CLOTHING'];
     }
 
-    function isMalawyLocation(location) {
-      return location is string && location.matches('.*ملوي.*');
+    function isLaunchLocation(location) {
+      return location is string && (location.matches('.*ملوي.*') || location.matches('.*ديروط.*'));
     }
 
     function isValidCondition(cond) {
@@ -58,7 +58,7 @@ service cloud.firestore {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
              data.governorate is string && data.governorate.size() >= 2 && data.governorate.size() <= 40 &&
-             isMalawyLocation(data.governorate) &&
+             isLaunchLocation(data.governorate) &&
              (!('phone' in data) || (data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20));
     }
 
@@ -70,7 +70,7 @@ service cloud.firestore {
              data.size is string && data.size.size() >= 1 && data.size.size() <= 20 &&
              data.governorate is string && data.governorate.size() >= 2 && data.governorate.size() <= 40 &&
              isLaunchCategory(data.category) &&
-             isMalawyLocation(data.governorate) &&
+             isLaunchLocation(data.governorate) &&
              (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 200000));
     }
 
@@ -115,7 +115,7 @@ service cloud.firestore {
              data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 60 &&
              data.buyerPhone is string && data.buyerPhone.size() >= 8 && data.buyerPhone.size() <= 20 &&
              data.deliveryGovernorate is string && data.deliveryGovernorate.size() >= 2 && data.deliveryGovernorate.size() <= 40 &&
-             isMalawyLocation(data.deliveryGovernorate) &&
+             isLaunchLocation(data.deliveryGovernorate) &&
              data.deliveryAddress is string && data.deliveryAddress.size() >= 5 && data.deliveryAddress.size() <= 250 &&
              (!('buyerNote' in data) || (data.buyerNote is string && data.buyerNote.size() <= 200)) &&
              isValidId(data.sellerId) &&
@@ -146,7 +146,7 @@ service cloud.firestore {
              data.brokerName is string && data.brokerName.size() >= 1 && data.brokerName.size() <= 60 &&
              data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 &&
              data.zone is string && data.zone.size() >= 2 && data.zone.size() <= 40 &&
-             isMalawyLocation(data.zone) &&
+             isLaunchLocation(data.zone) &&
              data.commissionPercent is int && data.commissionPercent >= 2 && data.commissionPercent <= 15 &&
              data.isActive is bool;
     }
@@ -262,7 +262,7 @@ service cloud.firestore {
                        isValidId(listingId) &&
                        isValidListing(incoming()) &&
                         isLaunchCategory(incoming().category) &&
-                        isMalawyLocation(incoming().governorate) &&
+                        isLaunchLocation(incoming().governorate) &&
                        incoming().sellerId == request.auth.uid &&
                        incoming().status == 'AVAILABLE' &&
                        (
@@ -300,7 +300,7 @@ service cloud.firestore {
                               (
                                 // Action: Edit listing details (preserves status & boost fields)
                                 (isLaunchCategory(incoming().category) &&
-                                 isMalawyLocation(incoming().governorate) &&
+                                 isLaunchLocation(incoming().governorate) &&
                                  incoming().status == existing().status &&
                                  incoming().featuredTier == existing().featuredTier &&
                                  incoming().boostFeePaidEgp == existing().boostFeePaidEgp &&
@@ -345,7 +345,7 @@ service cloud.firestore {
                        get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'AVAILABLE' &&
                        get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId &&
                         isLaunchCategory(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.category) &&
-                        isMalawyLocation(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.governorate);
+                        isLaunchLocation(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.governorate);
 
       allow update: if isSignedIn() &&
                        isValidId(orderId) &&
@@ -476,7 +476,7 @@ service cloud.firestore {
                        get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'AVAILABLE' &&
                        get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId &&
                        isLaunchCategory(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.category) &&
-                       isMalawyLocation(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.governorate);
+                       isLaunchLocation(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.governorate);
       allow update: if isSignedIn() &&
                        isValidId(offerId) &&
                        isValidPriceOffer(incoming()) &&
