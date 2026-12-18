@@ -1,4 +1,4 @@
-name: Deploy Mosta3mlak website # publish public-browse fix and current website source
+name: Deploy Mosta3mlak website # deploy after disabling legacy competing Pages workflow
 on:
   push:
     branches: [main]
