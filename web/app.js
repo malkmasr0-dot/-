@@ -4,12 +4,12 @@ import { getFirestore, collection, query, where, getDocs, addDoc, serverTimestam
 
 // Public Firebase client configuration for the existing مستعملك project.
 const firebaseConfig = {
-  apiKey: "AIzaSyAXdB8fRL1SMNlVLkhUZ7dKgD5b5CRVO80",
+  apiKey: "AIzaSyAN-sNPyPBeX3d5QES3ubeJvCokK2OR-pI",
   authDomain: "gen-lang-client-0472662070.firebaseapp.com",
   projectId: "gen-lang-client-0472662070",
   storageBucket: "gen-lang-client-0472662070.firebasestorage.app",
   messagingSenderId: "708529681695",
-  appId: "1:708529681695:android:7a6d7e64f63c611e006c2a"
+  appId: "1:708529681695:web:9a2700971200b9ea006c2a"
 };
 const FIRESTORE_DATABASE_ID = "ai-studio-android-7b35a918-7e52-4acd-a366-7885bb8cabb2";
 const app = initializeApp(firebaseConfig);
