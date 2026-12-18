@@ -9,3 +9,17 @@ After the first successful Pages deployment:
 4. Test Google sign-in, listing browse, and listing creation with a normal user account.
 
 The website uses the existing Firestore `listings` collection and its current security rules. It does not change Android app code or security rules.
+
+
+## Public listing browse
+
+The website lets signed-out visitors browse only listings whose `status` is `AVAILABLE`.
+The matching rule is in the repository root `firestore.rules`; publishing website files to GitHub Pages does **not** publish Firestore rules.
+
+To activate public browsing in the live Firebase project:
+1. Open Firebase Console → Firestore Database → Rules.
+2. In the existing `match /listings/{listingId}` block, replace only the `allow get` and `allow list` rules with the public-read rules from the repository's `firestore.rules`.
+3. Keep `allow create`, `allow update`, and `allow delete` unchanged.
+4. Publish the rules, then open the website in a private/incognito browser window to test signed-out browsing.
+
+Do not replace the whole Firestore ruleset with a permissive rule. The rest of the collections must remain protected.
