@@ -250,12 +250,13 @@ service cloud.firestore {
     }
 
     match /listings/{listingId} {
-      allow get: if isSignedIn() &&
-                    isValidId(listingId) &&
-                    (existing().status == 'AVAILABLE' || existing().sellerId == request.auth.uid || isAdmin());
+      // Public visitors may read available listings; private states remain owner/admin only.
+      allow get: if isValidId(listingId) &&
+                    (existing().status == 'AVAILABLE' ||
+                     (isSignedIn() && (existing().sellerId == request.auth.uid || isAdmin())));
 
-      allow list: if isSignedIn() &&
-                     (existing().status == 'AVAILABLE' || existing().sellerId == request.auth.uid || isAdmin());
+      allow list: if existing().status == 'AVAILABLE' ||
+                     (isSignedIn() && (existing().sellerId == request.auth.uid || isAdmin()));
 
       allow create: if isSignedIn() &&
                        isValidId(listingId) &&
