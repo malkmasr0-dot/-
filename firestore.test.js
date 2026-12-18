@@ -98,7 +98,7 @@ test("Platform Config: verified admin can update; spoofed unverified email & reg
 
 // --- 2. LISTINGS WITH FEATURED BOOST ---
 
-test("Listings: shoes/bags enforcement, featured upgrade, and cross-user isolation", async () => {
+test("Launch listings: women shoes/clothing only, featured upgrade, and cross-user isolation", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
   const created = pastDate(10000);
@@ -109,12 +109,12 @@ test("Listings: shoes/bags enforcement, featured upgrade, and cross-user isolati
       sellerName: "نور علي",
       title: "شوز كاجوال جلد أصلي مقاس 42",
       description: "شوز بحالة ممتازة استخدام مرتين فقط بدون أي عيوب",
-      category: "MEN_SHOES",
-      size: "42",
+      category: "WOMEN_SHOES",
+      size: "38",
       condition: "LIKE_NEW",
       brand: "Zara",
-      governorate: "القاهرة",
-      area: "المعادي",
+      governorate: "ملوي - المدينة",
+      area: "المحطة",
       priceEgp: 550,
       originalPriceEgp: 1200,
       featuredTier: "STANDARD",
@@ -132,10 +132,10 @@ test("Listings: shoes/bags enforcement, featured upgrade, and cross-user isolati
       sellerName: "نور",
       title: "جاكيت شتوي",
       description: "جاكيت قطن مريح جداً",
-      category: "WOMEN",
+      category: "MEN_SHOES",
       size: "L",
       condition: "GOOD",
-      governorate: "الجيزة",
+      governorate: "ملوي - المدينة",
       priceEgp: 350,
       featuredTier: "STANDARD",
       boostFeePaidEgp: 0,
@@ -169,35 +169,19 @@ test("Listings: shoes/bags enforcement, featured upgrade, and cross-user isolati
   await assertFails(bobDb.collection("listings").get());
 });
 
-test("Kuwaiti products accept only internal seller metadata, product name and price", async () => {
+test("Launch catalog rejects products outside women's shoes and clothing", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const created = pastDate(10000);
-  const minimalListing = {
-    sellerId: ALICE_UID,
-    sellerName: "نور علي",
-    title: "شوكولاتة كويتية",
-    category: "KUWAITI_PRODUCTS",
-    priceEgp: 250,
-    status: "AVAILABLE",
-    createdAt: created,
-    updatedAt: created,
-  };
-
-  await assertSucceeds(
-    aliceDb.collection("listings").doc("kuwaiti_product_minimal").set(minimalListing)
-  );
-
   await assertFails(
-    aliceDb.collection("listings").doc("kuwaiti_product_with_description").set({
-      ...minimalListing,
-      description: "وصف إضافي غير مسموح",
-    })
-  );
-
-  await assertFails(
-    aliceDb.collection("listings").doc("kuwaiti_product_bad_price").set({
-      ...minimalListing,
-      priceEgp: 0,
+    aliceDb.collection("listings").doc("out_of_scope_product").set({
+      sellerId: ALICE_UID,
+      sellerName: "نور علي",
+      title: "منتج خارج نطاق الإطلاق",
+      category: "KUWAITI_PRODUCTS",
+      priceEgp: 250,
+      status: "AVAILABLE",
+      createdAt: created,
+      updatedAt: created,
     })
   );
 });
@@ -216,10 +200,10 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
       sellerName: "نور علي",
       title: "شنطة يد جلد طبيعي",
       description: "حقيبة يد جلد طبيعي لون جملي حالة ممتازة",
-      category: "HANDBAGS",
-      size: "متوسط",
+      category: "WOMEN_SHOES",
+      size: "38",
       condition: "LIKE_NEW",
-      governorate: "الإسكندرية",
+      governorate: "ملوي - المدينة",
       priceEgp: 600,
       featuredTier: "STANDARD",
       boostFeePaidEgp: 0,
@@ -241,7 +225,7 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
       buyerId: BOB_UID,
       buyerName: "كريم حسن",
       buyerPhone: "01198765432",
-      deliveryGovernorate: "القاهرة",
+      deliveryGovernorate: "ملوي - المدينة",
       deliveryAddress: "مدينة نصر شارع عباس العقاد",
       sellerId: ALICE_UID,
       sellerName: "نور علي",
