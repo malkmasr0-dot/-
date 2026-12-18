@@ -41,6 +41,14 @@ service cloud.firestore {
       ];
     }
 
+    function isLaunchCategory(cat) {
+      return cat in ['WOMEN_SHOES', 'WOMENS_CLOTHING'];
+    }
+
+    function isLaunchLocation(location) {
+      return location is string && (location.matches('.*ملوي.*') || location.matches('.*ديروط.*'));
+    }
+
     function isValidCondition(cond) {
       return cond in ['NEW_WITH_TAGS', 'LIKE_NEW', 'GOOD', 'FAIR'];
     }
@@ -50,6 +58,7 @@ service cloud.firestore {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
              data.governorate is string && data.governorate.size() >= 2 && data.governorate.size() <= 40 &&
+             isLaunchLocation(data.governorate) &&
              (!('phone' in data) || (data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20));
     }
 
@@ -60,7 +69,8 @@ service cloud.firestore {
              data.priceEgp is int && data.priceEgp >= 10 && data.priceEgp <= 500000 &&
              data.size is string && data.size.size() >= 1 && data.size.size() <= 20 &&
              data.governorate is string && data.governorate.size() >= 2 && data.governorate.size() <= 40 &&
-             isValidCategory(data.category) &&
+             isLaunchCategory(data.category) &&
+             isLaunchLocation(data.governorate) &&
              (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 200000));
     }
 
@@ -105,6 +115,7 @@ service cloud.firestore {
              data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 60 &&
              data.buyerPhone is string && data.buyerPhone.size() >= 8 && data.buyerPhone.size() <= 20 &&
              data.deliveryGovernorate is string && data.deliveryGovernorate.size() >= 2 && data.deliveryGovernorate.size() <= 40 &&
+             isLaunchLocation(data.deliveryGovernorate) &&
              data.deliveryAddress is string && data.deliveryAddress.size() >= 5 && data.deliveryAddress.size() <= 250 &&
              (!('buyerNote' in data) || (data.buyerNote is string && data.buyerNote.size() <= 200)) &&
              isValidId(data.sellerId) &&
@@ -135,6 +146,7 @@ service cloud.firestore {
              data.brokerName is string && data.brokerName.size() >= 1 && data.brokerName.size() <= 60 &&
              data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 &&
              data.zone is string && data.zone.size() >= 2 && data.zone.size() <= 40 &&
+             isLaunchLocation(data.zone) &&
              data.commissionPercent is int && data.commissionPercent >= 2 && data.commissionPercent <= 15 &&
              data.isActive is bool;
     }
@@ -238,16 +250,19 @@ service cloud.firestore {
     }
 
     match /listings/{listingId} {
-      allow get: if isSignedIn() &&
-                    isValidId(listingId) &&
-                    (existing().status == 'AVAILABLE' || existing().sellerId == request.auth.uid || isAdmin());
+      // Public visitors may read available listings; private states remain owner/admin only.
+      allow get: if isValidId(listingId) &&
+                    (existing().status == 'AVAILABLE' ||
+                     (isSignedIn() && (existing().sellerId == request.auth.uid || isAdmin())));
 
-      allow list: if isSignedIn() &&
-                     (existing().status == 'AVAILABLE' || existing().sellerId == request.auth.uid || isAdmin());
+      allow list: if existing().status == 'AVAILABLE' ||
+                     (isSignedIn() && (existing().sellerId == request.auth.uid || isAdmin()));
 
       allow create: if isSignedIn() &&
                        isValidId(listingId) &&
                        isValidListing(incoming()) &&
+                        isLaunchCategory(incoming().category) &&
+                        isLaunchLocation(incoming().governorate) &&
                        incoming().sellerId == request.auth.uid &&
                        incoming().status == 'AVAILABLE' &&
                        (
@@ -284,7 +299,9 @@ service cloud.firestore {
                              (existing().category != 'KUWAITI_PRODUCTS' &&
                               (
                                 // Action: Edit listing details (preserves status & boost fields)
-                                (incoming().status == existing().status &&
+                                (isLaunchCategory(incoming().category) &&
+                                 isLaunchLocation(incoming().governorate) &&
+                                 incoming().status == existing().status &&
                                  incoming().featuredTier == existing().featuredTier &&
                                  incoming().boostFeePaidEgp == existing().boostFeePaidEgp &&
                                  incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'updatedAt'])) ||
@@ -326,7 +343,9 @@ service cloud.firestore {
                        existsAfter(/databases/$(database)/documents/orders/$(orderId)/protection/pin) &&
                        exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
                        get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'AVAILABLE' &&
-                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId;
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId &&
+                        isLaunchCategory(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.category) &&
+                        isLaunchLocation(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.governorate);
 
       allow update: if isSignedIn() &&
                        isValidId(orderId) &&
@@ -455,7 +474,9 @@ service cloud.firestore {
                        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
                        exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
                        get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'AVAILABLE' &&
-                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId;
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId &&
+                       isLaunchCategory(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.category) &&
+                       isLaunchLocation(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.governorate);
       allow update: if isSignedIn() &&
                        isValidId(offerId) &&
                        isValidPriceOffer(incoming()) &&
