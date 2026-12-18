@@ -1,8 +1,9 @@
 name: Deploy Mosta3mlak website # deploy after disabling legacy competing Pages workflow
 on:
   push:
-    branches: [main]
+    branches: [main, feat/malawy-v17]
     paths:
+      - "web/**"
       - ".github/workflows/deploy-site.yml"
   workflow_dispatch:
 permissions:
