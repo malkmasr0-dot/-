@@ -5,6 +5,7 @@ on:
     paths:
       - "web/**"
       - ".github/workflows/deploy-site.yml"
+      - "web/**"
   workflow_dispatch:
 permissions:
   contents: read
