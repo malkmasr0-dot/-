@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import { getFirestore, collection, query, where, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 // Public Firebase client configuration for the existing مستعملك project.
@@ -72,9 +72,28 @@ async function loadListings() {
   }
 }
 async function login() {
-  try { await signInWithPopup(auth,provider); }
-  catch(err) { console.error(err); toast(err.code==="auth/unauthorized-domain"?"لازم نضيف نطاق الموقع في Firebase أولاً.":"تعذر تسجيل الدخول. جرّب مرة تانية."); }
+  try {
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (isMobile) {
+      await signInWithRedirect(auth, provider);
+      return;
+    }
+    await signInWithPopup(auth, provider);
+  } catch(err) {
+    console.error(err);
+    const messages = {
+      "auth/unauthorized-domain":"ضيف نطاق الموقع في Firebase Authentication أولاً.",
+      "auth/popup-blocked":"المتصفح منع نافذة الدخول. جرّب السماح بالنوافذ المنبثقة.",
+      "auth/operation-not-allowed":"فعّل تسجيل الدخول باستخدام Google من Firebase.",
+      "auth/network-request-failed":"اتأكد من اتصال الإنترنت وجرب تاني."
+    };
+    toast(messages[err.code] || "تعذر تسجيل الدخول. جرّب مرة تانية.");
+  }
 }
+getRedirectResult(auth).catch(err => {
+  console.error(err);
+  if (err.code === "auth/unauthorized-domain") toast("ضيف نطاق الموقع في Firebase Authentication أولاً.");
+});
 $("#login-btn").addEventListener("click",()=>state.user?signOut(auth):login());
 onAuthStateChanged(auth,user=>{
   state.user=user;
