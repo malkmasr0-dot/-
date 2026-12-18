@@ -22,6 +22,7 @@ const $ = (s) => document.querySelector(s);
 const state = { user: null, listings: [], category: "ALL", search: "" };
 const money = (v) => new Intl.NumberFormat("ar-EG").format(Number(v || 0)) + " ج.م";
 const categoryNames = { WOMEN_SHOES:"شوزات حريمي", WOMENS_CLOTHING:"ملابس حريمي" };
+const isLaunchArea = (value) => /ملوي|ديروط/.test(String(value || ""));
 const conditionNames = { NEW_WITH_TAGS:"جديد بالتيكت", LIKE_NEW:"كالجديد", GOOD:"استعمال نظيف ممتاز", FAIR:"حالة جيدة" };
 const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 function toast(message) { const el=$("#toast"); el.textContent=message; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2600); }
@@ -58,7 +59,7 @@ async function loadListings() {
   try {
     const q=query(collection(db,"listings"),where("status","==","AVAILABLE"));
     const snap=await getDocs(q);
-    state.listings=snap.docs.map(d=>({id:d.id,...d.data()}));
+    state.listings=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>isLaunchArea(x.governorate));
     notice(state.listings.length ? "الإعلانات المتاحة من سوق مستعملك المحلي." : "مفيش إعلانات منشورة لسه — كن أول واحد يعرض منتجه.");
     render();
   } catch(err) {
@@ -125,9 +126,9 @@ $("#product-grid").addEventListener("click",e=>{
     <h2>${safe(item.title)}</h2><div class="detail-price">${money(item.priceEgp)}</div>
     <div class="detail-meta"><span>${safe(categoryNames[item.category]||"منتج")}</span><span>${safe(conditionNames[item.condition]||"متاح")}</span><span>المقاس: ${safe(item.size||"—")}</span><span>📍 ${safe(item.governorate||"ملوي")}</span></div>
     <p class="detail-desc">${safe(item.description||"لا يوجد وصف إضافي.")}</p><p class="detail-desc">البائع: ${safe(item.sellerName||"عضو مستعملك")}</p>
-    <button class="btn btn-primary btn-submit" id="detail-contact">تواصل مع البائع من التطبيق</button>`;
+    <button class="btn btn-primary btn-submit" id="detail-contact">التواصل المباشر قريبًا</button>`;
   $("#detail-dialog").showModal();
-  $("#detail-contact").addEventListener("click",()=>toast("التواصل المباشر من التطبيق حاليًا — قريبًا على الموقع."));
+  $("#detail-contact").addEventListener("click",()=>toast("التواصل المباشر من الموقع لسه مش متاح."));
 });
 async function compressImage(file) {
   if(!file)return null;
