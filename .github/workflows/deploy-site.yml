@@ -1,7 +1,7 @@
 name: Deploy Mosta3mlak website # deploy after disabling legacy competing Pages workflow
 on:
   push:
-    branches: [main, feat/malawy-v17]
+    branches: [main]
     paths:
       - "web/**"
       - ".github/workflows/deploy-site.yml"
@@ -23,7 +23,7 @@ jobs:
       - name: Checkout website source
         uses: actions/checkout@v4
         with:
-          ref: feat/malawy-v17
+          ref: main
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload website
