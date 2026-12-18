@@ -76,10 +76,11 @@ async function login() {
   catch(err) { console.error(err); toast(err.code==="auth/unauthorized-domain"?"لازم نضيف نطاق الموقع في Firebase أولاً.":"تعذر تسجيل الدخول. جرّب مرة تانية."); }
 }
 $("#login-btn").addEventListener("click",()=>state.user?signOut(auth):login());
-onAuthStateChanged(auth,async user=>{
+onAuthStateChanged(auth,user=>{
   state.user=user;
   $("#login-btn").textContent=user?"تسجيل الخروج":"دخول بحساب Google";
   $("#user-label").textContent=user?(user.displayName||"أهلاً بيك"):"";
+  loadListings();
 });
 function openSell() {
   if(!state.user){toast("سجّل دخولك الأول بحساب Google");login();return;}
