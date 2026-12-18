@@ -1,4 +1,4 @@
-name: Deploy Mosta3mlak website # publish latest website branch
+name: Deploy Mosta3mlak website # publish public-browse fix and current website source
 on:
   push:
     branches: [main]
