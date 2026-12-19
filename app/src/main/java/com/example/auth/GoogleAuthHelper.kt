@@ -618,7 +618,7 @@ fun AuthScreen(
                         title = "قسم الشوزات",
                         subtitle = "كاجوال • رياضي • حريمي",
                         imageRes = R.drawable.img_shoes_editorial_1797142797058,
-                        onClick = { triggerSignIn(ClothingCategory.SNEAKERS) },
+                        onClick = { triggerSignIn(ClothingCategory.WOMEN_SHOES) },
                         modifier = Modifier.weight(1f)
                     )
                     LandingPhotoDepartmentCard(
@@ -651,7 +651,7 @@ fun AuthScreen(
                         )
                     }
 
-                    listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.MEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING).chunked(2).forEach { pair ->
+                    listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.WOMENS_CLOTHING).chunked(2).forEach { pair ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
