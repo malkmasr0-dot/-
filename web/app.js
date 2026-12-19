@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import { getFirestore, collection, query, where, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 // Public Firebase client configuration for the existing مستعملك project.
@@ -84,41 +84,29 @@ function authErrorMessage(err) {
     "auth/popup-blocked":"المتصفح منع نافذة الدخول. افتح الموقع في Chrome وجرب تاني.",
     "auth/operation-not-allowed":"تسجيل الدخول باستخدام Google غير مفعّل في Firebase.",
     "auth/network-request-failed":"مشكلة في الاتصال بالإنترنت. حاول تاني.",
-    "auth/unauthorized-continue-uri":"رابط الرجوع بعد تسجيل الدخول غير مسموح به."
+    "auth/unauthorized-continue-uri":"رابط الرجوع بعد تسجيل الدخول غير مسموح به.",
+    "auth/popup-closed-by-user":"تم إغلاق نافذة Google قبل اكتمال تسجيل الدخول.",
+    "auth/cancelled-popup-request":"فيه محاولة دخول أخرى مفتوحة. اقفلها وجرب تاني.",
+    "auth/web-storage-unsupported":"المتصفح مانع التخزين اللازم لتسجيل الدخول. افتح الموقع في Chrome."
   };
   return messages[err?.code] || "تعذر تسجيل الدخول. افتح الموقع في Chrome وحاول مرة تانية.";
 }
 async function login() {
   if (loginPending) return;
   loginPending = true;
-  let redirectStarted = false;
   updateLoginButton();
   try {
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if (isMobile) {
-      await signInWithRedirect(auth, provider);
-      redirectStarted = true;
-      return;
-    }
+    // Use a Google popup on mobile and desktop. The previous mobile redirect
+    // flow returned to GitHub Pages without reliably restoring the Firebase session.
     await signInWithPopup(auth, provider);
   } catch(err) {
-    console.error("Google sign-in failed:", err);
+    console.error("Google sign-in failed:", err?.code, err);
     toast(authErrorMessage(err));
   } finally {
-    // A successful redirect navigates away; this restores the button only on failure/return.
-    if (!redirectStarted) {
-      loginPending = false;
-      updateLoginButton();
-    }
+    loginPending = false;
+    updateLoginButton();
   }
 }
-getRedirectResult(auth).catch(err => {
-  console.error("Google redirect result failed:", err);
-  toast(authErrorMessage(err));
-}).finally(() => {
-  loginPending = false;
-  updateLoginButton();
-});
 $("#login-btn").addEventListener("click", async () => {
   if (state.user) {
     try { await signOut(auth); }
