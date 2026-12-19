@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
 enum class DepartmentFilter(val labelAr: String) {
     ALL("الكل"),
     SHOES("الشوزات المستعملة"),
-    BAGS("الشنط"),
+    BAGS("ملابس حريمي"),
     CLOTHING_AND_ACCESSORIES("الملابس النسائية"),
     KIDS("الأطفال"),
     FOOD("منتجات كويتية")
@@ -94,8 +94,6 @@ class MarketplaceViewModel(
             .map { listings -> listings.filter { listing ->
                 isAssiutDairutLocation(listing.governorate) && listing.categoryEnum() in setOf(
                     ClothingCategory.WOMEN_SHOES,
-                    ClothingCategory.MEN_SHOES,
-                    ClothingCategory.SNEAKERS,
                     ClothingCategory.WOMENS_CLOTHING
                 )
             } }
