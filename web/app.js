@@ -60,7 +60,7 @@ async function loadListings() {
   try {
     const q=query(collection(db,"listings"),where("status","==","AVAILABLE"));
     const snap=await getDocs(q);
-    state.listings=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>isLaunchArea(x.governorate));
+    state.listings=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>isLaunchArea(x.governorate) && ["WOMEN_SHOES","WOMENS_CLOTHING"].includes(x.category));
     notice(state.listings.length ? "الإعلانات المتاحة من سوق مستعملك المحلي." : "مفيش إعلانات منشورة لسه — كن أول واحد يعرض منتجه.");
     render();
   } catch(err) {
