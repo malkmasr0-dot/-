@@ -186,3 +186,24 @@ body.market-home::before{
     border:1px solid rgba(239,204,224,.7);
   }
 }
+
+
+/* Same editorial bag image used by the Android browse screen */
+body.market-home{
+  background-color:#fff3f9;
+  background-image:
+    linear-gradient(180deg,rgba(255,239,248,.78),rgba(255,249,252,.84) 42%,rgba(255,246,250,.88)),
+    url("https://raw.githubusercontent.com/malkmasr0-dot/-/main/app/src/main/res/drawable/img_bags_editorial_1797142797796.jpg");
+  background-size:cover;
+  background-position:center top;
+  background-attachment:fixed;
+  background-repeat:no-repeat;
+}
+.home-content{
+  background:linear-gradient(180deg,rgba(255,249,252,.72),rgba(255,255,255,.84) 38%,rgba(255,249,252,.78));
+  backdrop-filter:blur(1.5px);
+}
+@media(max-width:680px){
+  body.market-home{background-attachment:scroll;background-position:center top}
+  .home-content{background:rgba(255,249,252,.78)}
+}
