@@ -1,11 +1,8 @@
 {
   "name": "mosta3mlak-web",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "scripts": {
-    "start": "serve -s . -l ${PORT:-8080}"
-  },
-  "dependencies": {
-    "serve": "^14.2.4"
+    "start": "node server.js"
   }
 }
