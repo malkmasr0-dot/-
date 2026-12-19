@@ -217,12 +217,17 @@ $("#year").textContent=new Date().getFullYear();
 
 
 // Homepage interactions
-document.querySelectorAll(".category-tile").forEach(tile=>tile.addEventListener("click",()=>{
+// Category tiles use delegation so taps keep working after any UI re-render.
+$("#category-tiles")?.addEventListener("click", e=>{
+  const tile=e.target.closest(".category-tile[data-category]");
+  if(!tile) return;
+  e.preventDefault();
   state.category=tile.dataset.category;
   state.view="all";
   document.querySelectorAll(".chip").forEach(chip=>chip.classList.toggle("active",chip.dataset.category===state.category));
-  render(); $("#product-grid").scrollIntoView({behavior:"smooth",block:"start"});
-}));
+  render();
+  $("#product-grid")?.scrollIntoView({behavior:"smooth",block:"start"});
+});
 $("#show-all").addEventListener("click",()=>{
   state.category="ALL";state.view="all";
   document.querySelectorAll(".chip").forEach(chip=>chip.classList.toggle("active",chip.dataset.category==="ALL"));
