@@ -28,9 +28,9 @@ enum class ClothingCategory(
 
     companion object {
         fun fromRaw(raw: String?): ClothingCategory = when (raw) {
-            "SHOES" -> SNEAKERS
+            "SHOES" -> WOMEN_SHOES
             "BAGS" -> HANDBAGS
-            else -> entries.firstOrNull { it.name == raw } ?: SNEAKERS
+            else -> entries.firstOrNull { it.name == raw } ?: WOMEN_SHOES
         }
     }
 }
@@ -195,7 +195,7 @@ data class FavoriteItem(
     val priceEgp: Long = 0L,
     val size: String = "",
     val governorate: String = "",
-    val category: String = ClothingCategory.SNEAKERS.name,
+    val category: String = ClothingCategory.WOMEN_SHOES.name,
     val imageBase64: String? = null,
     @ServerTimestamp val createdAt: Timestamp? = null
 ) {
