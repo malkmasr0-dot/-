@@ -1,0 +1,60 @@
+name: Publish Android APK to website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-android.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish-android
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout website
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download verified release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: mosta3mlak-v1.2-release-apk
+          path: downloaded-apk
+          run-id: 50460225800
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish APK into website
+        run: |
+          APK_PATH="$(find downloaded-apk -type f -name '*.apk' | head -n 1)"
+          test -n "$APK_PATH"
+          mkdir -p web/downloads
+          cp "$APK_PATH" web/downloads/mosta3mlak.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/downloads/mosta3mlak.apk
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified Mosta3mlak Android APK"
+            git push origin HEAD:main
+          fi
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+      - name: Deploy website
+        uses: actions/deploy-pages@v4
