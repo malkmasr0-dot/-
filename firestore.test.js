@@ -98,7 +98,7 @@ test("Platform Config: verified admin can update; spoofed unverified email & reg
 
 // --- 2. LISTINGS WITH FEATURED BOOST ---
 
-test("Launch listings: women shoes/clothing only, featured upgrade, and cross-user isolation", async () => {
+test("Marketplace listings: any category, featured upgrade, and cross-user isolation", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
   const created = pastDate(10000);
@@ -125,8 +125,8 @@ test("Launch listings: women shoes/clothing only, featured upgrade, and cross-us
     })
   );
 
-  // Reject non-shoe/bag category
-  await assertFails(
+  // Any valid marketplace category is accepted for a signed-in seller.
+  await assertSucceeds(
     aliceDb.collection("listings").doc("listing_bad_cat").set({
       sellerId: ALICE_UID,
       sellerName: "نور",
@@ -169,14 +169,14 @@ test("Launch listings: women shoes/clothing only, featured upgrade, and cross-us
   await assertFails(bobDb.collection("listings").get());
 });
 
-test("Launch catalog rejects products outside women's shoes and clothing", async () => {
+test("Legacy marketplace category remains valid for signed-in sellers", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const created = pastDate(10000);
-  await assertFails(
+  await assertSucceeds(
     aliceDb.collection("listings").doc("out_of_scope_product").set({
       sellerId: ALICE_UID,
       sellerName: "نور علي",
-      title: "منتج خارج نطاق الإطلاق",
+      title: "منتج من قسم جديد",
       category: "KUWAITI_PRODUCTS",
       priceEgp: 250,
       status: "AVAILABLE",
@@ -200,8 +200,8 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
       sellerName: "نور علي",
       title: "شنطة يد جلد طبيعي",
       description: "حقيبة يد جلد طبيعي لون جملي حالة ممتازة",
-      category: "WOMEN_SHOES",
-      size: "38",
+      category: "BAGS",
+      size: "متوسط",
       condition: "LIKE_NEW",
       governorate: "ملوي - المدينة",
       priceEgp: 600,
