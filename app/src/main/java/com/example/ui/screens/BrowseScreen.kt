@@ -51,9 +51,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.data.UiState
 import com.example.model.ASSIUT_DAIRUT_LOCATIONS
 import com.example.model.ASSIUT_DAIRUT_ZONES
@@ -76,7 +78,6 @@ import com.example.ui.components.MerchantInviteBanner
 import com.example.ui.components.PlatformBrandsStrip
 import com.example.ui.components.PlatformDepartmentSpotlight
 import com.example.ui.components.PlatformFooter
-import com.example.ui.components.PlatformImageBanners
 import com.example.ui.components.PlatformTrustStrip
 
 @Composable
@@ -143,6 +144,19 @@ fun BrowseScreen(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
+        // Full-page fashion photo background; content stays readable above it.
+        AsyncImage(
+            model = com.example.R.drawable.img_shoes_editorial_1797142797058,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.White.copy(alpha = 0.78f))
+        )
+
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 156.dp),
             modifier = Modifier
@@ -313,13 +327,6 @@ fun BrowseScreen(
 
             // Women's fashion storefront: editorial hero, merchant invite, departments and trust
             if (!hasActiveFilters) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    PlatformImageBanners(
-                        onShopShoesClick = { onDepartmentSelect(DepartmentFilter.SHOES) },
-                        onShopClothesClick = { onDepartmentSelect(DepartmentFilter.CLOTHING_AND_ACCESSORIES) }
-                    )
-                }
-
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     MerchantInviteBanner(onStartSellingClick = onSellClick)
                 }
