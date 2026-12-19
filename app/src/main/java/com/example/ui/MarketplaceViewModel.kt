@@ -41,6 +41,15 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+private val MARKETPLACE_CATEGORIES = setOf(
+    ClothingCategory.WOMENS_CLOTHING,
+    ClothingCategory.WOMEN_SHOES,
+    ClothingCategory.BAGS,
+    ClothingCategory.ACCESSORIES,
+    ClothingCategory.WATCHES,
+    ClothingCategory.BEAUTY
+)
+
 enum class DepartmentFilter(val labelAr: String) {
     ALL("الكل"),
     SHOES("الشوزات المستعملة"),
@@ -92,24 +101,21 @@ class MarketplaceViewModel(
     val availableListingsState: StateFlow<UiState<List<Listing>>> =
         repository.observeAvailableListings()
             .map { listings -> listings.filter { listing ->
-                isAssiutDairutLocation(listing.governorate) && listing.categoryEnum() in setOf(
-                    ClothingCategory.WOMEN_SHOES,
-                    ClothingCategory.WOMENS_CLOTHING
-                )
+                isAssiutDairutLocation(listing.governorate) && listing.categoryEnum() in MARKETPLACE_CATEGORIES
             } }
             .toUiStateFlow("available_listings")
 
     val myListingsState: StateFlow<UiState<List<Listing>>> =
         repository.observeMyListings(currentUserId)
             .map { listings -> listings.filter { listing ->
-                listing.categoryEnum() in setOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.WOMENS_CLOTHING)
+                listing.categoryEnum() in MARKETPLACE_CATEGORIES
             } }
             .toUiStateFlow("my_listings")
 
     val favoritesState: StateFlow<UiState<List<FavoriteItem>>> =
         repository.observeFavorites(currentUserId)
             .map { favorites -> favorites.filter { favorite ->
-                favorite.categoryEnum() in setOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.WOMENS_CLOTHING)
+                favorite.categoryEnum() in MARKETPLACE_CATEGORIES
             } }
             .toUiStateFlow("favorites")
 
@@ -243,8 +249,13 @@ class MarketplaceViewModel(
                         val matchesDept = when (filter.selectedDepartment) {
                             DepartmentFilter.ALL -> true
                             DepartmentFilter.SHOES -> catEnum.isShoeCategory
-                            DepartmentFilter.BAGS -> catEnum == ClothingCategory.WOMENS_CLOTHING
-                            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> catEnum == ClothingCategory.WOMENS_CLOTHING
+                            DepartmentFilter.BAGS -> catEnum == ClothingCategory.BAGS
+                            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> catEnum in setOf(
+                                ClothingCategory.WOMENS_CLOTHING,
+                                ClothingCategory.ACCESSORIES,
+                                ClothingCategory.WATCHES,
+                                ClothingCategory.BEAUTY
+                            )
                             DepartmentFilter.KIDS -> catEnum == ClothingCategory.KIDS_CLOTHING || catEnum == ClothingCategory.KIDS_TOYS
                             DepartmentFilter.FOOD -> catEnum.isFoodCategory
                         }
@@ -309,8 +320,10 @@ class MarketplaceViewModel(
         val keepCat = when (department) {
             DepartmentFilter.ALL -> currentCat
             DepartmentFilter.SHOES -> currentCat?.takeIf { it.isShoeCategory }
-            DepartmentFilter.BAGS -> currentCat?.takeIf { it.isBagCategory }
-            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> currentCat?.takeIf { it == ClothingCategory.WOMENS_CLOTHING }
+            DepartmentFilter.BAGS -> currentCat?.takeIf { it == ClothingCategory.BAGS }
+            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> currentCat?.takeIf {
+                it in setOf(ClothingCategory.WOMENS_CLOTHING, ClothingCategory.ACCESSORIES, ClothingCategory.WATCHES, ClothingCategory.BEAUTY)
+            }
             DepartmentFilter.KIDS -> currentCat?.takeIf { it == ClothingCategory.KIDS_CLOTHING || it == ClothingCategory.KIDS_TOYS }
             DepartmentFilter.FOOD -> currentCat?.takeIf { it.isFoodCategory }
         }
@@ -329,7 +342,10 @@ class MarketplaceViewModel(
             category.isBagCategory -> DepartmentFilter.BAGS
             category.isFoodCategory -> DepartmentFilter.FOOD
             category != null && category in setOf(
-                ClothingCategory.WOMENS_CLOTHING
+                ClothingCategory.WOMENS_CLOTHING,
+                ClothingCategory.ACCESSORIES,
+                ClothingCategory.WATCHES,
+                ClothingCategory.BEAUTY
             ) -> DepartmentFilter.CLOTHING_AND_ACCESSORIES
             else -> DepartmentFilter.KIDS
         }
