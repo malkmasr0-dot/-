@@ -100,10 +100,18 @@ class MarketplaceViewModel(
             .toUiStateFlow("available_listings")
 
     val myListingsState: StateFlow<UiState<List<Listing>>> =
-        repository.observeMyListings(currentUserId).toUiStateFlow("my_listings")
+        repository.observeMyListings(currentUserId)
+            .map { listings -> listings.filter { listing ->
+                listing.categoryEnum() in setOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.WOMENS_CLOTHING)
+            } }
+            .toUiStateFlow("my_listings")
 
     val favoritesState: StateFlow<UiState<List<FavoriteItem>>> =
-        repository.observeFavorites(currentUserId).toUiStateFlow("favorites")
+        repository.observeFavorites(currentUserId)
+            .map { favorites -> favorites.filter { favorite ->
+                favorite.categoryEnum() in setOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.WOMENS_CLOTHING)
+            } }
+            .toUiStateFlow("favorites")
 
     val profileState: StateFlow<UiState<UserProfile?>> =
         repository.observeUserProfile(currentUserId).toUiStateFlow("profile")
