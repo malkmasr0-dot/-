@@ -27,10 +27,11 @@ enum class ClothingCategory(
     KUWAITI_PRODUCTS("منتجات كويتية", false, false, true);
 
     companion object {
-        fun fromRaw(raw: String?): ClothingCategory = when (raw) {
-            "SHOES" -> WOMEN_SHOES
-            "BAGS" -> HANDBAGS
-            else -> entries.firstOrNull { it.name == raw } ?: WOMEN_SHOES
+        fun fromRaw(raw: String?): ClothingCategory = when (raw?.trim()?.uppercase()) {
+            "SHOES", "WOMEN_SHOES" -> WOMEN_SHOES
+            // Older releases used bag categories before the marketplace changed to women's clothing.
+            "BAGS", "HANDBAGS", "BACKPACKS", "CROSSBODY" -> WOMENS_CLOTHING
+            else -> entries.firstOrNull { it.name == raw?.trim()?.uppercase() } ?: WOMEN_SHOES
         }
     }
 }
