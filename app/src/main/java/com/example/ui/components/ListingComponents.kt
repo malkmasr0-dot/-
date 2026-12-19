@@ -235,6 +235,87 @@ fun DemoCatalogGridCard(
     }
 }
 
+
+@Composable
+fun PlatformImageBanners(
+    onShopShoesClick: () -> Unit,
+    onShopClothesClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        ImageBannerCard(
+            title = "شوزات حريمي",
+            subtitle = "اختاري اللي يناسبك",
+            imageRes = R.drawable.img_shoes_editorial_1797142797058,
+            onClick = onShopShoesClick,
+            modifier = Modifier.weight(1f)
+        )
+        ImageBannerCard(
+            title = "ملابس حريمي",
+            subtitle = "جددي دولابك بسعر مناسب",
+            imageRes = R.drawable.img_shoes_bags_hero_1797142798051,
+            onClick = onShopClothesClick,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun ImageBannerCard(
+    title: String,
+    subtitle: String,
+    @DrawableRes imageRes: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .height(154.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            AsyncImage(
+                model = imageRes,
+                contentDescription = title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, Color(0xCC17121A))
+                        )
+                    )
+            )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = title,
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = subtitle,
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun PlatformHeroShowcase(
     availableCount: Int,
