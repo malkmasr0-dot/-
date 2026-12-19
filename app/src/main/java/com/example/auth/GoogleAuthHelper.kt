@@ -208,7 +208,7 @@ fun onGoogleSignInClicked(
                     detail?.contains("API key", ignoreCase = true) == true ->
                         "مفتاح Firebase غير صحيح. راجع إعدادات تطبيق Android في Firebase."
                     detail?.contains("developer error", ignoreCase = true) == true ||
-                        detail?.contains("10", ignoreCase = true) == true ->
+                        detail?.contains("DEVELOPER_ERROR", ignoreCase = true) == true ->
                         "بيانات توقيع التطبيق أو OAuth في Firebase غير متطابقة. نحتاج مطابقة SHA-1."
                     detail != null -> "تعذر تسجيل الدخول: $detail"
                     else -> "فشل تسجيل الدخول بحساب Google (${e.javaClass.simpleName})."
