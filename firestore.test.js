@@ -177,7 +177,6 @@ test("Legacy marketplace category remains valid for signed-in sellers", async ()
       sellerId: ALICE_UID,
       sellerName: "نور علي",
       title: "منتج من قسم جديد",
-      description: "إعلان تجريبي لقسم جديد في السوق",
       category: "KUWAITI_PRODUCTS",
       priceEgp: 250,
       status: "AVAILABLE",
