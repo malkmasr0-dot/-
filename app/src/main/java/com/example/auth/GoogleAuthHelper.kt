@@ -169,13 +169,31 @@ fun onGoogleSignInClicked(
 
     scope.launch {
         try {
-            val cred = credentialManager.getCredential(activity, request).credential
-            if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
+            // First try Google's dedicated sign-in button flow.
+            val credential = try {
+                credentialManager.getCredential(activity, request).credential
+            } catch (cancelled: GetCredentialCancellationException) {
+                throw cancelled
+            } catch (firstError: Exception) {
+                // Some devices have no eligible credential for the dedicated option.
+                // Fall back to the account picker so the user can choose any Google account.
+                Log.w("Auth", "Dedicated Google sign-in unavailable; opening account picker", firstError)
+                val fallbackOption = GetGoogleIdOption.Builder()
+                    .setFilterByAuthorizedAccounts(false)
+                    .setServerClientId(clientId)
+                    .setAutoSelectEnabled(false)
+                    .build()
+                val fallbackRequest = GetCredentialRequest.Builder()
+                    .addCredentialOption(fallbackOption)
+                    .build()
+                credentialManager.getCredential(activity, fallbackRequest).credential
+            }
+            if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                val token = GoogleIdTokenCredential.createFrom(credential.data).idToken
                 Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
                 onAuthSuccess()
             } else {
-                onAuthError("نوع بيانات الدخول غير مدعوم")
+                onAuthError("Google رجّع نوع بيانات دخول غير مدعوم. جرّب اختيار حساب Google مرة تانية.")
             }
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
@@ -183,8 +201,19 @@ fun onGoogleSignInClicked(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e("Auth", "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "فشل تسجيل الدخول بحساب Google")
+            Log.e("Auth", "Google Sign-In failed [${e.javaClass.simpleName}]", e)
+            val detail = e.localizedMessage?.takeIf { it.isNotBlank() }
+            onAuthError(
+                when {
+                    detail?.contains("API key", ignoreCase = true) == true ->
+                        "مفتاح Firebase غير صحيح. راجع إعدادات تطبيق Android في Firebase."
+                    detail?.contains("developer error", ignoreCase = true) == true ||
+                        detail?.contains("10", ignoreCase = true) == true ->
+                        "بيانات توقيع التطبيق أو OAuth في Firebase غير متطابقة. نحتاج مطابقة SHA-1."
+                    detail != null -> "تعذر تسجيل الدخول: $detail"
+                    else -> "فشل تسجيل الدخول بحساب Google (${e.javaClass.simpleName})."
+                }
+            )
         }
     }
 }
@@ -285,7 +314,7 @@ fun AuthScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.94f))
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                            .padding(horizontal = 14.dp, vertical = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Row(
@@ -317,7 +346,7 @@ fun AuthScreen(
                             modifier = Modifier
                                 .widthIn(max = 1120.dp)
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -395,7 +424,7 @@ fun AuthScreen(
                                 Column(
                                     modifier = Modifier
                                         .clickable { pendingCategory = cat }
-                                        .padding(top = 10.dp),
+                                        .padding(top = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Row(
@@ -416,7 +445,7 @@ fun AuthScreen(
                                             fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Medium
                                         )
                                     }
-                                    Spacer(Modifier.height(7.dp))
+                                    Spacer(Modifier.height(4.dp))
                                     Box(
                                         modifier = Modifier
                                             .width(if (isChosen) 44.dp else 0.dp)
@@ -453,8 +482,8 @@ fun AuthScreen(
                     .widthIn(max = 1040.dp)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 if (pendingCategory != null) {
                     Surface(
@@ -499,7 +528,7 @@ fun AuthScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(235.dp)
+                            .height(190.dp)
                     ) {
                         AsyncImage(
                             model = R.drawable.img_shoes_editorial_1797142797058,
@@ -523,7 +552,7 @@ fun AuthScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(20.dp),
+                                .padding(14.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -629,43 +658,6 @@ fun AuthScreen(
                     )
                 }
 
-                // Visual Categories Showcase (2x3 Grid directly on Landing Storefront)
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "تصفح حسب التصنيف",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "شوزات وملابس نسائية فقط",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.secondary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.WOMENS_CLOTHING).chunked(2).forEach { pair ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            pair.forEach { category ->
-                                LandingCategoryCard(
-                                    category = category,
-                                    selected = pendingCategory == category,
-                                    onClick = { triggerSignIn(category) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    }
-                }
-
                 // Platform Protection & Guarantees Section
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -752,7 +744,7 @@ private fun LandingPhotoDepartmentCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(110.dp)
+                    .height(88.dp)
                     .background(
                         Brush.linearGradient(
                             category?.let { categoryTintColors(it) }
