@@ -243,7 +243,7 @@ class MarketplaceViewModel(
                         val matchesDept = when (filter.selectedDepartment) {
                             DepartmentFilter.ALL -> true
                             DepartmentFilter.SHOES -> catEnum.isShoeCategory
-                            DepartmentFilter.BAGS -> catEnum.isBagCategory
+                            DepartmentFilter.BAGS -> catEnum == ClothingCategory.WOMENS_CLOTHING
                             DepartmentFilter.CLOTHING_AND_ACCESSORIES -> catEnum == ClothingCategory.WOMENS_CLOTHING
                             DepartmentFilter.KIDS -> catEnum == ClothingCategory.KIDS_CLOTHING || catEnum == ClothingCategory.KIDS_TOYS
                             DepartmentFilter.FOOD -> catEnum.isFoodCategory
