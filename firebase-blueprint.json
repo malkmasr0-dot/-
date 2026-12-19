@@ -16,7 +16,7 @@
     },
     "FavoriteItem": {
       "title": "FavoriteItem",
-      "description": "Saved secondhand shoes or bag listing in a user's favorites subcollection.",
+      "description": "Saved secondhand women's shoes or clothing listing in a user's favorites subcollection.",
       "type": "object",
       "properties": {
         "userId": { "type": "string", "description": "Owner Firebase UID." },
@@ -25,7 +25,7 @@
         "priceEgp": { "type": "integer", "description": "Listing price in EGP." },
         "size": { "type": "string", "description": "Shoe or bag size." },
         "governorate": { "type": "string", "description": "Seller governorate." },
-        "category": { "type": "string", "enum": ["WOMEN_SHOES", "MEN_SHOES", "SNEAKERS", "HANDBAGS", "BACKPACKS", "CROSSBODY"] },
+        "category": { "type": "string", "enum": ["WOMEN_SHOES", "WOMENS_CLOTHING"] },
         "imageBase64": { "type": "string", "description": "Optional compressed JPEG base64 thumbnail." },
         "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when saved (submitted via FieldValue.serverTimestamp())." }
       },
@@ -33,14 +33,14 @@
     },
     "Listing": {
       "title": "Listing",
-      "description": "Secondhand shoes or bag item listed for sale in Egypt.",
+      "description": "Secondhand women's shoes or clothing item listed for sale in Egypt.",
       "type": "object",
       "properties": {
         "sellerId": { "type": "string", "description": "Seller Firebase UID." },
         "sellerName": { "type": "string", "description": "Seller display name." },
         "title": { "type": "string", "description": "Item title." },
         "description": { "type": "string", "description": "Item details, material, and condition notes." },
-        "category": { "type": "string", "enum": ["WOMEN_SHOES", "MEN_SHOES", "SNEAKERS", "HANDBAGS", "BACKPACKS", "CROSSBODY"] },
+        "category": { "type": "string", "enum": ["WOMEN_SHOES", "WOMENS_CLOTHING"] },
         "size": { "type": "string", "description": "Shoe or bag size." },
         "condition": { "type": "string", "enum": ["NEW_WITH_TAGS", "LIKE_NEW", "GOOD", "FAIR"] },
         "brand": { "type": "string", "description": "Optional brand name." },
