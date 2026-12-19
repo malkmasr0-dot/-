@@ -622,7 +622,7 @@ fun AuthScreen(
                         modifier = Modifier.weight(1f)
                     )
                     LandingPhotoDepartmentCard(
-                        title = "ملابس نسائية",
+                        title = "ملابس حريمي مستعملة",
                         subtitle = "فساتين • بلوزات • كاجوال",
                         imageRes = null,
                         category = ClothingCategory.WOMENS_CLOTHING,
