@@ -21,7 +21,8 @@ provider.setCustomParameters({ prompt: "select_account" });
 const $ = (s) => document.querySelector(s);
 const state = { user: null, listings: [], category: "ALL", search: "", view: "all" };
 const money = (v) => new Intl.NumberFormat("ar-EG").format(Number(v || 0)) + " ج.م";
-const MARKET_CATEGORIES = [["WOMEN_SHOES","شوزات حريمي","👠"],["WOMENS_CLOTHING","ملابس حريمي","👗"],["MENS_CLOTHING","ملابس رجالي","👔"],["KIDS_CLOTHING","ملابس أطفال","🧒"],["BAGS","شنط","👜"],["ACCESSORIES","إكسسوارات","💍"],["WATCHES","ساعات","⌚"],["GLASSES","نظارات","🕶️"],["BEAUTY","ميك أب وعناية","💄"],["PHONES","موبايلات","📱"],["ELECTRONICS","إلكترونيات","🎧"],["HOME_APPLIANCES","أجهزة منزلية","🧺"],["FURNITURE","أثاث","🛋️"],["GAMES_TOYS","ألعاب","🧸"],["SPORTS","رياضة","⚽"],["OTHER","أخرى","📦"]];
+const MARKET_CATEGORIES = [["WOMENS_CLOTHING","ملابس حريمي","👗"],["WOMEN_SHOES","شوزات حريمي","👠"],["BAGS","شنط","👜"],["ACCESSORIES","إكسسوارات","💍"],["WATCHES","ساعات","⌚"],["BEAUTY","ميك أب وعناية","💄"]];
+const ALLOWED_CATEGORIES = new Set(MARKET_CATEGORIES.map(([id])=>id));
 const categoryNames = Object.fromEntries(MARKET_CATEGORIES.map(([id,label])=>[id,label]));
 function setupCategories() {
   const tiles=$("#category-tiles"), chips=$("#category-chips"), select=document.querySelector('[name="category"]');
@@ -75,7 +76,7 @@ async function loadListings() {
   try {
     const q=query(collection(db,"listings"),where("status","==","AVAILABLE"));
     const snap=await getDocs(q);
-    state.listings=snap.docs.map(d=>{const data=d.data();return {id:d.id,...data,category:normalizeCategory(data.category)};}).filter(x=>isLaunchArea(x.governorate) );
+    state.listings=snap.docs.map(d=>{const data=d.data();return {id:d.id,...data,category:normalizeCategory(data.category)};}).filter(x=>isLaunchArea(x.governorate) && ALLOWED_CATEGORIES.has(x.category));
     notice(state.listings.length ? "الإعلانات المتاحة من سوق مستعملك المحلي." : "مفيش إعلانات منشورة لسه — كن أول واحد يعرض منتجه.");
     render();
   } catch(err) {
