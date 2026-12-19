@@ -77,12 +77,23 @@ let loginPending = false;
 function updateLoginButton() {
   const button = $("#login-btn");
   button.disabled = loginPending;
-  button.innerHTML = loginPending
-    ? '<span class="login-icon" aria-hidden="true">…</span><span>جاري</span>'
-    : state.user
-      ? '<span class="login-icon" aria-hidden="true">👤</span><span>حسابي</span>'
-      : '<span class="login-icon" aria-hidden="true">↪</span><span>دخول</span>';
-  button.title = loginPending ? "جاري تسجيل الدخول" : (state.user ? "حسابي" : "تسجيل الدخول");
+  if (loginPending) {
+    button.innerHTML = '<span class="login-label">جاري…</span>';
+    button.title = "جاري تسجيل الدخول";
+    button.setAttribute("aria-label", button.title);
+    return;
+  }
+  if (state.user) {
+    const photo = state.user.photoURL
+      ? `<img class="header-avatar" src="${safe(state.user.photoURL)}" alt="">`
+      : '<span class="header-avatar avatar-fallback">👤</span>';
+    const name = safe((state.user.displayName || state.user.email || "حسابي").split(" ")[0]);
+    button.innerHTML = `${photo}<span class="account-short-name">${name}</span>`;
+    button.title = state.user.displayName || state.user.email || "حسابي";
+  } else {
+    button.innerHTML = '<span class="login-icon" aria-hidden="true">↪</span><span class="login-label">دخول</span>';
+    button.title = "تسجيل الدخول";
+  }
   button.setAttribute("aria-label", button.title);
 }
 function authErrorMessage(err) {
@@ -142,6 +153,9 @@ $("#login-btn").addEventListener("click", async () => {
   if (state.user) {
     $("#account-name").textContent = state.user.displayName || "حسابي";
     $("#account-email").textContent = state.user.email || "";
+    $("#account-avatar").innerHTML = state.user.photoURL
+      ? `<img src="${safe(state.user.photoURL)}" alt="صورة الحساب">`
+      : "👤";
     $("#account-dialog").showModal();
   } else {
     await login();
@@ -160,6 +174,9 @@ onAuthStateChanged(auth,user=>{
   state.user=user;
   updateLoginButton();
   $("#user-label").textContent=user?(user.displayName||"أهلاً بيك"):"";
+  $("#account-name").textContent=user?.displayName||"حسابي";
+  $("#account-email").textContent=user?.email||"";
+  $("#account-avatar").innerHTML=user?.photoURL? `<img src="${safe(user.photoURL)}" alt="صورة الحساب">` : "👤";
   loadListings();
 });
 function openSell() {
