@@ -707,7 +707,7 @@ fun BrowseScreen(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 PlatformFooter(
                     onShopShoes = { onDepartmentSelect(DepartmentFilter.SHOES) },
-                    onShopBags = { onDepartmentSelect(DepartmentFilter.BAGS) },
+                    onShopBags = { onDepartmentSelect(DepartmentFilter.CLOTHING_AND_ACCESSORIES) },
                     onSellClick = onSellClick
                 )
             }
