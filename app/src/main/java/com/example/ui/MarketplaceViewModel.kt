@@ -53,8 +53,8 @@ private val MARKETPLACE_CATEGORIES = setOf(
 enum class DepartmentFilter(val labelAr: String) {
     ALL("الكل"),
     SHOES("الشوزات المستعملة"),
-    BAGS("ملابس حريمي"),
-    CLOTHING_AND_ACCESSORIES("الملابس النسائية"),
+    BAGS("شنط"),
+    CLOTHING_AND_ACCESSORIES("ملابس وإكسسوارات وجمال"),
     KIDS("الأطفال"),
     FOOD("منتجات كويتية")
 }
@@ -318,7 +318,7 @@ class MarketplaceViewModel(
     fun selectDepartment(department: DepartmentFilter) {
         val currentCat = _filters.value.selectedCategory
         val keepCat = when (department) {
-            DepartmentFilter.ALL -> currentCat
+            DepartmentFilter.ALL -> null
             DepartmentFilter.SHOES -> currentCat?.takeIf { it.isShoeCategory }
             DepartmentFilter.BAGS -> currentCat?.takeIf { it == ClothingCategory.BAGS }
             DepartmentFilter.CLOTHING_AND_ACCESSORIES -> currentCat?.takeIf {
@@ -337,7 +337,7 @@ class MarketplaceViewModel(
 
     fun selectCategory(category: ClothingCategory?) {
         val dept = when {
-            category == null -> _filters.value.selectedDepartment
+            category == null -> DepartmentFilter.ALL
             category.isShoeCategory -> DepartmentFilter.SHOES
             category.isBagCategory -> DepartmentFilter.BAGS
             category.isFoodCategory -> DepartmentFilter.FOOD
