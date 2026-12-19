@@ -33,12 +33,7 @@ service cloud.firestore {
     }
 
     function isValidCategory(cat) {
-      return cat in [
-        'WOMEN_SHOES', 'MEN_SHOES', 'SNEAKERS',
-        'HANDBAGS', 'BACKPACKS', 'CROSSBODY',
-        'WOMENS_CLOTHING', 'MENS_CLOTHING', 'ACCESSORIES',
-        'WATCHES', 'KIDS_CLOTHING', 'KIDS_TOYS', 'KUWAITI_PRODUCTS'
-      ];
+      return cat in ['WOMEN_SHOES', 'WOMENS_CLOTHING'];
     }
 
     function isLaunchCategory(cat) {
