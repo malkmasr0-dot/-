@@ -272,29 +272,20 @@ service cloud.firestore {
                            existing().sellerId == request.auth.uid &&
                            existing().status != 'SOLD' &&
                            (
-                             (existing().category == 'KUWAITI_PRODUCTS' &&
-                              incoming().category == 'KUWAITI_PRODUCTS' &&
-                              (
-                                incoming().diff(existing()).affectedKeys().hasOnly(['title', 'priceEgp', 'updatedAt']) ||
-                                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
-                              )) ||
-                             (existing().category != 'KUWAITI_PRODUCTS' &&
-                              (
-                                // Action: Edit listing details (preserves status & boost fields)
-                                (isLaunchCategory(incoming().category) &&
-                                 isLaunchLocation(incoming().governorate) &&
-                                 incoming().status == existing().status &&
-                                 incoming().featuredTier == existing().featuredTier &&
-                                 incoming().boostFeePaidEgp == existing().boostFeePaidEgp &&
-                                 incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'updatedAt'])) ||
-                                // Action: Upgrade listing to FEATURED
-                                (existing().featuredTier == 'STANDARD' &&
-                                 incoming().featuredTier == 'FEATURED' &&
-                                 incoming().boostFeePaidEgp >= 10 &&
-                                 incoming().diff(existing()).affectedKeys().hasOnly(['featuredTier', 'boostFeePaidEgp', 'updatedAt'])) ||
-                                // Action: Transition listing status
-                                (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
-                              ))
+                             // Action: Edit listing details (preserves status & boost fields)
+                             (isLaunchCategory(incoming().category) &&
+                              isLaunchLocation(incoming().governorate) &&
+                              incoming().status == existing().status &&
+                              incoming().featuredTier == existing().featuredTier &&
+                              incoming().boostFeePaidEgp == existing().boostFeePaidEgp &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'updatedAt'])) ||
+                             // Action: Upgrade listing to FEATURED
+                             (existing().featuredTier == 'STANDARD' &&
+                              incoming().featuredTier == 'FEATURED' &&
+                              incoming().boostFeePaidEgp >= 10 &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['featuredTier', 'boostFeePaidEgp', 'updatedAt'])) ||
+                             // Action: Transition listing status
+                             (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
                            )
                          )
                        );
