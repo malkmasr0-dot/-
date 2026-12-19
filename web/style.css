@@ -311,3 +311,87 @@ body.market-home{
 .login-action{width:auto;min-width:66px;padding:0 15px;border-radius:24px;font-family:"Cairo",sans-serif;font-size:14px;font-weight:900;white-space:nowrap}
 .login-action:disabled{opacity:.75;cursor:wait}
 @media(max-width:520px){.login-action{min-width:58px;height:41px;padding:0 12px;font-size:13px}}
+
+
+/* Fashion editorial background + stronger boutique storefront */
+body.market-home{
+  background-color:#fff2f8;
+  background-image:
+    linear-gradient(180deg,rgba(255,239,248,.70),rgba(255,247,251,.84) 44%,rgba(255,249,252,.94)),
+    url("https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1800&q=85");
+  background-size:cover;
+  background-position:center 18%;
+  background-attachment:fixed;
+}
+.mobile-header{
+  background:linear-gradient(110deg,rgba(255,224,241,.96),rgba(255,248,252,.92) 55%,rgba(244,224,242,.94));
+  border-bottom:1px solid rgba(218,137,183,.25);
+}
+.home-content{
+  background:linear-gradient(180deg,rgba(255,247,251,.76),rgba(255,255,255,.88) 36%,rgba(255,246,251,.83));
+}
+.promo-banner{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  min-height:320px;
+  background:
+    linear-gradient(90deg,rgba(255,225,241,.96) 0%,rgba(255,231,244,.91) 44%,rgba(255,231,244,.20) 100%),
+    url("https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1400&q=85");
+  background-size:cover;
+  background-position:center 35%;
+  border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 18px 42px rgba(145,45,105,.17);
+}
+.promo-banner:after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0 0 0 38%;
+  background:linear-gradient(90deg,rgba(255,230,244,.1),rgba(255,230,244,0));
+  pointer-events:none;
+}
+.promo-copy{position:relative;z-index:2;width:min(62%,520px)}
+.promo-copy h1{
+  display:inline-block;
+  padding:5px 13px;
+  border-radius:14px;
+  background:rgba(255,255,255,.65);
+  box-shadow:0 5px 18px rgba(143,48,105,.08);
+}
+.promo-copy h2{max-width:390px;line-height:1.8}
+.promo-art{opacity:.12}
+.category-tile{
+  background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(255,224,240,.96) 60%,rgba(239,220,239,.94));
+  border-color:#edbfd9;
+}
+.benefits article{background:linear-gradient(145deg,#fff,#fff0f7 72%,#f4e7f1)}
+.market-home .product-card{
+  background:rgba(255,255,255,.96);
+  border-radius:22px;
+  border-color:#f1d4e5;
+}
+.market-home .product-image{height:225px}
+.market-home .section-heading h2{letter-spacing:-.3px}
+.market-home .chip.active{background:linear-gradient(120deg,#d94b98,#8c286c);border-color:transparent}
+.login-action{box-shadow:0 8px 20px rgba(143,45,105,.2)}
+@media(max-width:680px){
+  body.market-home{
+    background-attachment:scroll;
+    background-position:center top;
+    background-image:
+      linear-gradient(180deg,rgba(255,239,248,.76),rgba(255,249,252,.91) 55%,rgba(255,249,252,.96)),
+      url("https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1000&q=80");
+  }
+  .promo-banner{
+    min-height:265px;
+    background-position:58% center;
+    background-image:
+      linear-gradient(90deg,rgba(255,228,242,.97) 0%,rgba(255,231,244,.87) 50%,rgba(255,231,244,.24) 100%),
+      url("https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=80");
+  }
+  .promo-copy{width:76%}
+  .promo-copy h1{font-size:25px}
+  .promo-copy h2{font-size:14px}
+  .market-home .product-image{height:175px}
+}
