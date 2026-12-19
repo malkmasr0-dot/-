@@ -79,6 +79,7 @@ import com.example.ui.components.MerchantInviteBanner
 import com.example.ui.components.PlatformBrandsStrip
 import com.example.ui.components.PlatformDepartmentSpotlight
 import com.example.ui.components.PlatformFooter
+import com.example.ui.components.PlatformHeroShowcase
 import com.example.ui.components.PlatformTrustStrip
 
 @Composable
@@ -328,6 +329,15 @@ fun BrowseScreen(
 
             // Women's fashion storefront: editorial hero, merchant invite, departments and trust
             if (!hasActiveFilters) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    PlatformHeroShowcase(
+                        availableCount = allAvailableListings.size,
+                        onShopShoesClick = { onDepartmentSelect(DepartmentFilter.SHOES) },
+                        onShopBagsClick = { onDepartmentSelect(DepartmentFilter.CLOTHING_AND_ACCESSORIES) },
+                        onSellClick = onSellClick
+                    )
+                }
+
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     MerchantInviteBanner(onStartSellingClick = onSellClick)
                 }
