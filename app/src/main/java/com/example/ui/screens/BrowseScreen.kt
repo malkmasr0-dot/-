@@ -147,7 +147,7 @@ fun BrowseScreen(
     ) {
         // Full-page fashion photo background; content stays readable above it.
         AsyncImage(
-            model = com.example.R.drawable.img_shoes_editorial_1797142797058,
+            model = com.example.R.drawable.img_bags_editorial_1797142797796,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
@@ -155,7 +155,7 @@ fun BrowseScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.White.copy(alpha = 0.78f))
+                .background(Color(0xFFFFEAF2).copy(alpha = 0.66f))
         )
 
         LazyVerticalGrid(
