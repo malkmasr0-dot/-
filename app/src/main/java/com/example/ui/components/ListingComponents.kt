@@ -335,8 +335,8 @@ fun PlatformHeroShowcase(
                 .height(238.dp)
         ) {
             AsyncImage(
-                model = R.drawable.img_shoes_editorial_1797142797058,
-                contentDescription = "مستعملك للشوزات والملابس النسائية المستعملة",
+                model = "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1400&q=90",
+                contentDescription = "عارضات أزياء نسائية لمستعملك",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -346,9 +346,9 @@ fun PlatformHeroShowcase(
                     .background(
                         Brush.horizontalGradient(
                             colors = listOf(
-                                Color(0xEE111111),
-                                Color(0xB8111111),
-                                Color(0x2E111111)
+                                Color(0x66111111),
+                                Color(0x44111111),
+                                Color(0x11111111)
                             )
                         )
                     )
