@@ -346,9 +346,9 @@ fun PlatformHeroShowcase(
                     .background(
                         Brush.horizontalGradient(
                             colors = listOf(
-                                Color(0x66111111),
-                                Color(0x44111111),
-                                Color(0x11111111)
+                                Color(0xB8000000),
+                                Color(0x99000000),
+                                Color(0x55000000)
                             )
                         )
                     )
