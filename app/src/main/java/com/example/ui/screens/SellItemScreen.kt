@@ -110,7 +110,7 @@ fun SellItemScreen(
     var title by remember(existingListing?.id) { mutableStateOf(existingListing?.title ?: "") }
     var description by remember(existingListing?.id) { mutableStateOf(existingListing?.description ?: "") }
     var category by remember(existingListing?.id) {
-        mutableStateOf(existingListing?.categoryEnum()?.takeIf { it in setOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING) } ?: ClothingCategory.SNEAKERS)
+        mutableStateOf(existingListing?.categoryEnum()?.takeIf { it in setOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.WOMENS_CLOTHING) } ?: ClothingCategory.WOMEN_SHOES)
     }
     var size by remember(existingListing?.id) {
         mutableStateOf(
@@ -290,7 +290,7 @@ fun SellItemScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING).forEach { cat ->
+                    listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.WOMENS_CLOTHING).forEach { cat ->
                         FilterChip(
                             selected = category == cat,
                             onClick = {
