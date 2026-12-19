@@ -392,7 +392,7 @@ fun AuthScreen(
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.SNEAKERS, ClothingCategory.WOMENS_CLOTHING).forEach { cat ->
+                            listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.WOMENS_CLOTHING).forEach { cat ->
                                 val isChosen = pendingCategory == cat
                                 Column(
                                     modifier = Modifier
