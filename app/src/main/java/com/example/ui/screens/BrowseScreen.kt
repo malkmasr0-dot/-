@@ -123,6 +123,8 @@ fun BrowseScreen(
             filters.selectedCategory?.isFoodCategory == true || filters.selectedDepartment == DepartmentFilter.FOOD -> emptyList()
             filters.selectedCategory?.isShoeCategory == true || filters.selectedDepartment == DepartmentFilter.SHOES ->
                 SHOE_SIZES
+            filters.selectedCategory?.isBagCategory == true || filters.selectedDepartment == DepartmentFilter.BAGS ->
+                BAG_SIZES
             filters.selectedCategory == ClothingCategory.WOMENS_CLOTHING || filters.selectedDepartment == DepartmentFilter.CLOTHING_AND_ACCESSORIES ->
                 emptyList()
             else -> listOf("38", "39", "40", "41", "42", "43", "متوسط", "كبير")
@@ -135,9 +137,22 @@ fun BrowseScreen(
 
     val visibleCategories = remember(filters.selectedDepartment) {
         when (filters.selectedDepartment) {
-            DepartmentFilter.ALL -> listOf(ClothingCategory.WOMEN_SHOES, ClothingCategory.WOMENS_CLOTHING)
+            DepartmentFilter.ALL -> listOf(
+                ClothingCategory.WOMENS_CLOTHING,
+                ClothingCategory.WOMEN_SHOES,
+                ClothingCategory.BAGS,
+                ClothingCategory.ACCESSORIES,
+                ClothingCategory.WATCHES,
+                ClothingCategory.BEAUTY
+            )
             DepartmentFilter.SHOES -> listOf(ClothingCategory.WOMEN_SHOES)
-            DepartmentFilter.BAGS, DepartmentFilter.CLOTHING_AND_ACCESSORIES -> listOf(ClothingCategory.WOMENS_CLOTHING)
+            DepartmentFilter.BAGS -> listOf(ClothingCategory.BAGS)
+            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> listOf(
+                ClothingCategory.WOMENS_CLOTHING,
+                ClothingCategory.ACCESSORIES,
+                ClothingCategory.WATCHES,
+                ClothingCategory.BEAUTY
+            )
             DepartmentFilter.KIDS, DepartmentFilter.FOOD -> emptyList()
         }
     }
@@ -206,7 +221,7 @@ fun BrowseScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        items(listOf(DepartmentFilter.ALL, DepartmentFilter.SHOES, DepartmentFilter.CLOTHING_AND_ACCESSORIES)) { dept ->
+                        items(listOf(DepartmentFilter.ALL)) { dept ->
                             FilterChip(
                                 selected = filters.selectedDepartment == dept,
                                 onClick = { onDepartmentSelect(dept) },
@@ -333,7 +348,7 @@ fun BrowseScreen(
                     PlatformHeroShowcase(
                         availableCount = allAvailableListings.size,
                         onShopShoesClick = { onDepartmentSelect(DepartmentFilter.SHOES) },
-                        onShopBagsClick = { onDepartmentSelect(DepartmentFilter.CLOTHING_AND_ACCESSORIES) },
+                        onShopBagsClick = { onDepartmentSelect(DepartmentFilter.BAGS) },
                         onSellClick = onSellClick
                     )
                 }
@@ -345,7 +360,7 @@ fun BrowseScreen(
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     PlatformDepartmentSpotlight(
                         onShopShoesClick = { onDepartmentSelect(DepartmentFilter.SHOES) },
-                        onShopBagsClick = { onDepartmentSelect(DepartmentFilter.CLOTHING_AND_ACCESSORIES) }
+                        onShopBagsClick = { onDepartmentSelect(DepartmentFilter.BAGS) }
                     )
                 }
 
