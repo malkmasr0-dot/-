@@ -395,3 +395,40 @@ body.market-home{
   .promo-copy h2{font-size:14px}
   .market-home .product-image{height:175px}
 }
+
+
+/* Visible real fashion photography: keep the models clearly visible */
+body.market-home{
+  background-color:#fff2f8;
+  background-image:
+    linear-gradient(180deg,rgba(255,240,248,.30),rgba(255,247,251,.52) 48%,rgba(255,249,252,.70)),
+    url("https://images.unsplash.com/photo-1773864931052-ea56474bcc84?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=85&w=2200");
+  background-size:cover;
+  background-position:center 20%;
+  background-attachment:fixed;
+}
+.promo-banner{
+  background-image:
+    linear-gradient(90deg,rgba(255,225,241,.78) 0%,rgba(255,231,244,.55) 42%,rgba(255,231,244,.05) 100%),
+    url("https://www.grazia-magazin.de/sites/default/files/styles/16x9/public/2023-05/4-frauen-in-bunten-kleidern.jpg?itok=CC5TvGuc");
+  background-size:cover;
+  background-position:center 38%;
+}
+.promo-copy{width:58%}
+.promo-copy h1,.promo-copy h2{ text-shadow:0 1px 8px rgba(255,255,255,.55) }
+@media(max-width:680px){
+  body.market-home{
+    background-attachment:scroll;
+    background-position:center top;
+    background-image:
+      linear-gradient(180deg,rgba(255,240,248,.38),rgba(255,247,251,.66) 58%,rgba(255,249,252,.82)),
+      url("https://images.unsplash.com/photo-1773864931052-ea56474bcc84?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=85&w=1400");
+  }
+  .promo-banner{
+    background-image:
+      linear-gradient(90deg,rgba(255,225,241,.84) 0%,rgba(255,231,244,.62) 52%,rgba(255,231,244,.08) 100%),
+      url("https://www.grazia-magazin.de/sites/default/files/styles/16x9/public/2023-05/4-frauen-in-bunten-kleidern.jpg?itok=CC5TvGuc");
+    background-position:58% center;
+  }
+  .promo-copy{width:70%}
+}
