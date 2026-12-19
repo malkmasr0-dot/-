@@ -361,8 +361,8 @@ fun PlatformDepartmentSpotlight(
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         DepartmentPhotoCard(
-            title = "قسم الشوزات",
-            subtitle = "سنيكرز • كاجوال • رياضي",
+            title = "شوزات حريمي مستعملة",
+            subtitle = "كاجوال • رياضي • خروج",
             imageRes = R.drawable.img_shoes_editorial_1797142797058,
             onClick = onShopShoesClick,
             modifier = Modifier
@@ -370,7 +370,7 @@ fun PlatformDepartmentSpotlight(
                 .testTag("dept_card_shoes")
         )
         DepartmentPhotoCard(
-            title = "ملابس نسائية",
+            title = "ملابس حريمي مستعملة",
             subtitle = "فساتين • بلوزات • بناطيل",
             imageRes = null,
             category = ClothingCategory.WOMENS_CLOTHING,
@@ -1114,11 +1114,11 @@ fun PlatformFooter(
                 TextButton(
                     onClick = onShopShoes,
                     colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
-                ) { Text("الشوزات") }
+                ) { Text("شوزات حريمي مستعملة") }
                 TextButton(
                     onClick = onShopBags,
                     colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
-                ) { Text("ملابس نسائية") }
+                ) { Text("ملابس حريمي مستعملة") }
                 TextButton(
                     onClick = onSellClick,
                     colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFDFB5))
