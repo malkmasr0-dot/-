@@ -72,7 +72,26 @@ async function loadListings() {
     $("#results-count").textContent="تعذر التحميل";
   }
 }
+let loginPending = false;
+function updateLoginButton() {
+  const button = $("#login-btn");
+  button.disabled = loginPending;
+  button.textContent = loginPending ? "جاري فتح Google…" : (state.user ? "تسجيل الخروج" : "دخول بحساب Google");
+}
+function authErrorMessage(err) {
+  const messages = {
+    "auth/unauthorized-domain":"نطاق الموقع غير مضاف في Firebase Authentication.",
+    "auth/popup-blocked":"المتصفح منع نافذة الدخول. افتح الموقع في Chrome وجرب تاني.",
+    "auth/operation-not-allowed":"تسجيل الدخول باستخدام Google غير مفعّل في Firebase.",
+    "auth/network-request-failed":"مشكلة في الاتصال بالإنترنت. حاول تاني.",
+    "auth/unauthorized-continue-uri":"رابط الرجوع بعد تسجيل الدخول غير مسموح به."
+  };
+  return messages[err?.code] || "تعذر تسجيل الدخول. افتح الموقع في Chrome وحاول مرة تانية.";
+}
 async function login() {
+  if (loginPending) return;
+  loginPending = true;
+  updateLoginButton();
   try {
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     if (isMobile) {
@@ -81,24 +100,34 @@ async function login() {
     }
     await signInWithPopup(auth, provider);
   } catch(err) {
-    console.error(err);
-    const messages = {
-      "auth/unauthorized-domain":"ضيف نطاق الموقع في Firebase Authentication أولاً.",
-      "auth/popup-blocked":"المتصفح منع نافذة الدخول. جرّب السماح بالنوافذ المنبثقة.",
-      "auth/operation-not-allowed":"فعّل تسجيل الدخول باستخدام Google من Firebase.",
-      "auth/network-request-failed":"اتأكد من اتصال الإنترنت وجرب تاني."
-    };
-    toast(messages[err.code] || "تعذر تسجيل الدخول. جرّب مرة تانية.");
+    console.error("Google sign-in failed:", err);
+    toast(authErrorMessage(err));
+  } finally {
+    // A successful redirect navigates away; this restores the button only on failure/return.
+    if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || !loginPending) {
+      loginPending = false;
+      updateLoginButton();
+    }
   }
 }
 getRedirectResult(auth).catch(err => {
-  console.error(err);
-  if (err.code === "auth/unauthorized-domain") toast("ضيف نطاق الموقع في Firebase Authentication أولاً.");
+  console.error("Google redirect result failed:", err);
+  toast(authErrorMessage(err));
+}).finally(() => {
+  loginPending = false;
+  updateLoginButton();
 });
-$("#login-btn").addEventListener("click",()=>state.user?signOut(auth):login());
+$("#login-btn").addEventListener("click", async () => {
+  if (state.user) {
+    try { await signOut(auth); }
+    catch(err) { console.error("Sign-out failed:", err); toast("تعذر تسجيل الخروج. حاول تاني."); }
+  } else {
+    await login();
+  }
+});
 onAuthStateChanged(auth,user=>{
   state.user=user;
-  $("#login-btn").textContent=user?"تسجيل الخروج":"دخول بحساب Google";
+  updateLoginButton();
   $("#user-label").textContent=user?(user.displayName||"أهلاً بيك"):"";
   loadListings();
 });
