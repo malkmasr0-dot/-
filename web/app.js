@@ -77,8 +77,9 @@ let loginPending = false;
 function updateLoginButton() {
   const button = $("#login-btn");
   button.disabled = loginPending;
-  button.textContent = loginPending ? "…" : (state.user ? "✓" : "♟");
+  button.textContent = loginPending ? "جاري..." : (state.user ? "خروج" : "دخول");
   button.title = loginPending ? "جاري تسجيل الدخول" : (state.user ? "تسجيل الخروج" : "تسجيل الدخول");
+  button.setAttribute("aria-label", button.title);
 }
 function authErrorMessage(err) {
   const messages = {
