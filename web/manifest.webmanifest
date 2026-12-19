@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "مستعملك",
+  "short_name": "مستعملك",
+  "description": "سوق مستعملك للشوزات والملابس النسائية المستعملة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff8fc",
+  "theme_color": "#e83b9b",
+  "categories": [
+    "shopping",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
