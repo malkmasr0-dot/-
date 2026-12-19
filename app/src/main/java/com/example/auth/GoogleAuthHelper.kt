@@ -615,7 +615,7 @@ fun AuthScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     LandingPhotoDepartmentCard(
-                        title = "قسم الشوزات",
+                        title = "شوزات حريمي مستعملة",
                         subtitle = "كاجوال • رياضي • حريمي",
                         imageRes = R.drawable.img_shoes_editorial_1797142797058,
                         onClick = { triggerSignIn(ClothingCategory.WOMEN_SHOES) },
