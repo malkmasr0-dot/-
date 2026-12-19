@@ -543,3 +543,65 @@ body.market-home{
 .promo-art:before{content:"";position:absolute;inset:0;background-image:url('https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=88');background-size:cover;background-position:center 30%;border-radius:0 24px 24px 0;opacity:1;mask-image:linear-gradient(90deg,black 55%,transparent 100%)}
 .promo-copy{background:rgba(255,235,246,.90);border-radius:22px;padding:14px 12px;backdrop-filter:blur(2px)}
 @media(max-width:520px){.promo-banner{background-position:center;background-image:linear-gradient(90deg,rgba(255,226,241,.96) 0%,rgba(255,226,241,.82) 58%,rgba(255,226,241,.22) 100%),url('https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1000&q=88')}.promo-art{width:42%}.promo-copy{width:66%;padding:10px 8px}}
+
+
+/* Compact mobile storefront layout: reduce oversized blocks and repeated whitespace */
+@media(max-width:680px){
+  .mobile-header{min-height:88px;padding:9px 14px 7px;grid-template-columns:38px minmax(0,1fr) auto;gap:6px}
+  .brand-logo{gap:6px}
+  .brand-logo b{font-size:29px;letter-spacing:-1px}
+  .brand-logo small{font-size:10px;margin-top:2px}
+  .logo-bag{width:45px;height:52px;font-size:27px;border-width:2px;border-radius:10px 10px 15px 15px}
+  .round-action{width:36px;height:36px;font-size:19px}
+  .login-action{height:36px;min-width:40px;padding:0 8px}
+  .home-content{padding:0 12px}
+  .home-search{padding:5px 0 9px}
+  .market-home .searchbar{height:43px;padding:0 13px;border-width:1px}
+  .market-home .searchbar>span{font-size:26px}
+  .market-home .searchbar input{font-size:12px}
+  .category-tiles{gap:8px;margin:0 0 10px}
+  .market-home .category-tile{min-height:72px;padding:5px;border-radius:17px}
+  .market-home .category-tile b{font-size:11px;padding:5px 6px;border-radius:10px}
+  .market-home .category-tile i{width:22px;height:22px;flex-basis:22px;font-size:19px}
+  .market-home .promo-banner{min-height:158px;border-radius:17px;margin:0 0 10px;padding:10px 9px;background-position:center 42%}
+  .market-home .promo-copy{width:66%;padding:8px 7px;border-radius:13px}
+  .market-home .promo-pill{font-size:16px;padding:3px 11px}
+  .market-home .promo-copy h1{font-size:18px;margin:5px 0;padding:3px 7px}
+  .market-home .promo-copy h2{font-size:11px;line-height:1.45;margin:3px 0 7px}
+  .market-home .promo-copy a{font-size:9px;padding:5px 8px}
+  .market-home .promo-art{width:35%}
+  .benefits{gap:5px;margin:0 0 13px}
+  .benefits article{min-height:67px;padding:5px 2px;border-radius:12px;gap:2px}
+  .benefits article span{font-size:21px}
+  .benefits article b{font-size:8px;line-height:1.2}
+  .listings-section{padding-bottom:12px}
+  .section-heading{margin-bottom:8px}
+  .section-heading h2{font-size:18px}
+  .section-heading>a{font-size:9px;padding:4px 8px}
+  .listing-tools{margin-bottom:7px;gap:4px}
+  .market-home .chips{gap:4px}
+  .market-home .chip{padding:4px 7px;font-size:8px}
+  .listing-tools select{padding:5px 7px;font-size:9px}
+  .market-home .notice{padding:7px 9px;font-size:9px;margin-bottom:6px}
+  .market-home .results-count{font-size:9px;margin-bottom:5px}
+  .market-home .product-grid{gap:7px}
+  .market-home .product-image{height:clamp(100px,30vw,140px)}
+  .market-home .product-info{padding:6px 5px 7px}
+  .market-home .product-info h3{font-size:9px}
+  .market-home .product-price{font-size:13px}
+  .market-home .product-meta{font-size:8px;margin-top:3px}
+  .bottom-nav{min-height:62px;padding:4px 7px max(4px,env(safe-area-inset-bottom));border-radius:18px 18px 0 0}
+  .nav-item{min-width:42px}
+  .nav-item span{font-size:21px}
+  .nav-item b{font-size:9px}
+  .nav-add{width:48px;height:48px;font-size:30px;margin-top:-18px}
+  .nav-add small{top:50px;font-size:8px}
+  body.market-home{padding-bottom:72px}
+}
+@media(max-width:380px){
+  .mobile-header{min-height:82px;padding-left:10px;padding-right:10px}
+  .brand-logo b{font-size:26px}
+  .logo-bag{width:40px;height:47px;font-size:24px}
+  .home-content{padding-left:9px;padding-right:9px}
+  .market-home .category-tile b{font-size:10px}
+}
