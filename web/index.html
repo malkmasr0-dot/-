@@ -21,7 +21,7 @@
       <span class="logo-bag">م</span>
       <span><b>مستعملك</b><small>اشتري .. وبيع بكل سهولة</small></span>
     </a>
-    <button class="round-action profile-action login-action" id="login-btn" aria-label="تسجيل الدخول"><span class="login-icon" aria-hidden="true">↪</span><span>دخول</span></button>
+    <button class="round-action profile-action login-action" id="login-btn" aria-label="تسجيل الدخول"><span class="login-icon" aria-hidden="true">↪</span><span class="login-label">دخول</span></button>
     <span id="user-label" class="user-label"></span>
   </header>
 
@@ -91,7 +91,7 @@
   <dialog id="account-dialog" class="dialog account-dialog">
     <div class="dialog-card account-card">
       <button type="button" class="dialog-close" data-close="account-dialog" aria-label="إغلاق">×</button>
-      <div class="account-avatar" aria-hidden="true">👤</div>
+      <div class="account-avatar" id="account-avatar" aria-hidden="true">👤</div>
       <span class="section-kicker">حسابك على مستعملك</span>
       <h2 id="account-name">حسابي</h2>
       <p id="account-email" class="dialog-sub"></p>
@@ -103,7 +103,7 @@
   </dialog>
   <dialog id="detail-dialog" class="dialog"><div id="detail-content" class="dialog-card detail-card"><button type="button" class="dialog-close" data-close="detail-dialog">×</button></div></dialog>
   <div id="toast" class="toast" role="status"></div>
-  <script type="module" src="./app.js?v=20261219-3"></script>
+  <script type="module" src="./app.js?v=20261219-4"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
