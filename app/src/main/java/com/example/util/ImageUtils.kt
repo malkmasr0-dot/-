@@ -79,7 +79,10 @@ fun decodeBase64ToImageBitmap(base64: String?): ImageBitmap? {
     if (base64.isNullOrBlank()) return null
     decodedImageCache.get(base64)?.let { return it }
     return try {
-        val bytes = Base64.decode(base64, Base64.DEFAULT)
+        // The website stores photos as data URLs (data:image/jpeg;base64,...),
+        // while the Android publisher stores raw Base64. Accept both formats.
+        val encodedPayload = base64.substringAfter("base64,", base64).trim()
+        val bytes = Base64.decode(encodedPayload, Base64.DEFAULT)
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()?.also { bitmap ->
             decodedImageCache.put(base64, bitmap)
         }
