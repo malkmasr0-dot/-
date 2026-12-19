@@ -82,7 +82,7 @@ val AppShapes = Shapes(
 )
 
 @Composable
-fun DolabMasrTheme(
+fun Mosta3mlakTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
