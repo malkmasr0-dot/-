@@ -15,6 +15,7 @@ enum class ClothingCategory(
     WOMEN_SHOES("شوزات حريمي مستعملة", true),
     MEN_SHOES("شوزات رجالي", true),
     SNEAKERS("كوتشي وسنيكرز", true),
+    BAGS("شنط", false, true),
     HANDBAGS("شنط يد وكتف", false, true),
     BACKPACKS("شنط ظهر وسفر", false, true),
     CROSSBODY("شنط كروس", false, true),
@@ -22,6 +23,7 @@ enum class ClothingCategory(
     MENS_CLOTHING("ملابس رجالي", false),
     ACCESSORIES("إكسسوارات", false),
     WATCHES("ساعات", false),
+    BEAUTY("ميك أب وعناية", false),
     KIDS_CLOTHING("ملابس أطفال", false),
     KIDS_TOYS("ألعاب أطفال", false),
     KUWAITI_PRODUCTS("منتجات كويتية", false, false, true);
@@ -29,8 +31,8 @@ enum class ClothingCategory(
     companion object {
         fun fromRaw(raw: String?): ClothingCategory = when (raw?.trim()?.uppercase()) {
             "SHOES", "WOMEN_SHOES" -> WOMEN_SHOES
-            // Older releases used bag categories before the marketplace changed to women's clothing.
-            "BAGS", "HANDBAGS", "BACKPACKS", "CROSSBODY" -> WOMENS_CLOTHING
+            // Legacy bag values now resolve to the dedicated bags category.
+            "HANDBAGS", "BACKPACKS", "CROSSBODY" -> BAGS
             else -> entries.firstOrNull { it.name == raw?.trim()?.uppercase() } ?: WOMEN_SHOES
         }
     }
