@@ -366,9 +366,9 @@ fun PlatformHeroShowcase(
                     ) {
                         Text(
                             text = if (availableCount > 0) {
-                                "أسيوط وديروط فقط • $availableCount قطعة مستعملة متاحة"
+                                "ملوي وأسيوط • $availableCount قطعة مستعملة متاحة"
                             } else {
-                                "دولاب أسيوط وديروط • لأهالي أسيوط وديروط فقط"
+                                "مستعملك • ملوي وأسيوط ومراكزها"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White,
@@ -383,7 +383,7 @@ fun PlatformHeroShowcase(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "بيع وشراء الشوزات والملابس النسائية المستعملة داخل منطقتك مع كود حماية عند الاستلام",
+                        text = "بيع وشراء الشوزات والملابس النسائية المستعملة في ملوي وأسيوط ومراكزهما مع كود حماية عند الاستلام",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.92f),
                         maxLines = 2
