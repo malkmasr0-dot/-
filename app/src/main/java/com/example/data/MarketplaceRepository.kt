@@ -638,8 +638,8 @@ class MarketplaceRepository(
             if (category != ClothingCategory.KUWAITI_PRODUCTS) {
                 require(cleanDesc.length in 5..600) { "الوصف يجب أن يكون ٥ أحرف على الأقل" }
                 require(cleanSize.length in 1..20) { "يرجى تحديد المقاس" }
-                require(cleanGov.length in 2..40 && isAssiutDairutLocation(cleanGov)) {
-                    "النشر متاح لأهالي أسيوط وديروط فقط"
+                require(cleanGov.length in 2..40 && isAssiutDairutLocation("$cleanGov ${cleanArea.orEmpty()}")) {
+                    "النشر متاح في ملوي وأسيوط ومراكزهما"
                 }
                 if (cleanBrand != null) require(cleanBrand.length <= 50) { "اسم الماركة طويل جداً" }
                 if (cleanArea != null) require(cleanArea.length <= 50) { "اسم المنطقة طويل جداً" }
