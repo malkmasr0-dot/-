@@ -19,7 +19,7 @@ const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
 
 const $ = (s) => document.querySelector(s);
-const state = { user: null, listings: [], category: "ALL", search: "" };
+const state = { user: null, listings: [], category: "ALL", search: "", view: "all" };
 const money = (v) => new Intl.NumberFormat("ar-EG").format(Number(v || 0)) + " ج.م";
 const categoryNames = { WOMEN_SHOES:"شوزات حريمي", WOMENS_CLOTHING:"ملابس حريمي" };
 const isLaunchArea = (value) => /ملوي|ديروط/.test(String(value || ""));
@@ -36,6 +36,7 @@ function imageSource(value) {
 function render() {
   const term=state.search.trim().toLocaleLowerCase("ar");
   let items=state.listings.filter(x => (state.category==="ALL" || x.category===state.category) &&
+    (state.view!=="mine" || (state.user && x.sellerId===state.user.uid)) &&
     (!term || [x.title,x.description,x.brand,x.governorate,x.area].join(" ").toLocaleLowerCase("ar").includes(term)));
   const sort=$("#sort-select").value;
   if(sort==="low") items.sort((a,b)=>(a.priceEgp||0)-(b.priceEgp||0));
@@ -76,7 +77,8 @@ let loginPending = false;
 function updateLoginButton() {
   const button = $("#login-btn");
   button.disabled = loginPending;
-  button.textContent = loginPending ? "جاري فتح Google…" : (state.user ? "تسجيل الخروج" : "دخول بحساب Google");
+  button.textContent = loginPending ? "…" : (state.user ? "✓" : "♟");
+  button.title = loginPending ? "جاري تسجيل الدخول" : (state.user ? "تسجيل الخروج" : "تسجيل الدخول");
 }
 function authErrorMessage(err) {
   const messages = {
@@ -187,3 +189,25 @@ $("#listing-form").addEventListener("submit",async e=>{
   finally{btn.disabled=false;btn.textContent="نشر الإعلان";}
 });
 $("#year").textContent=new Date().getFullYear();
+
+
+// Homepage interactions
+document.querySelectorAll(".category-tile").forEach(tile=>tile.addEventListener("click",()=>{
+  state.category=tile.dataset.category;
+  state.view="all";
+  document.querySelectorAll(".chip").forEach(chip=>chip.classList.toggle("active",chip.dataset.category===state.category));
+  render(); $("#product-grid").scrollIntoView({behavior:"smooth",block:"start"});
+}));
+$("#show-all").addEventListener("click",()=>{
+  state.category="ALL";state.view="all";
+  document.querySelectorAll(".chip").forEach(chip=>chip.classList.toggle("active",chip.dataset.category==="ALL"));
+  render();
+});
+$("#my-listings-nav").addEventListener("click",()=>{
+  if(!state.user){toast("سجّلي الدخول لعرض إعلاناتك");login();return;}
+  state.view="mine";state.category="ALL";render();
+  $("#product-grid").scrollIntoView({behavior:"smooth",block:"start"});
+});
+$("#messages-nav").addEventListener("click",()=>toast("المحادثات قيد التجهيز."));
+$("#more-nav").addEventListener("click",()=>toast("المزيد من خدمات مستعملك قريبًا."));
+$("#notification-btn").addEventListener("click",()=>toast("مركز الإشعارات قيد التجهيز."));
