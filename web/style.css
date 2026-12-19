@@ -446,3 +446,14 @@ body.market-home{
 }
 .shoes-tile b{color:#762052}
 @media(max-width:520px){.shoes-tile .heels-emoji{font-size:46px}}
+
+/* Clear account entry and compact profile menu */
+.login-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;min-width:76px;padding:0 14px;border-radius:24px;font-family:"Cairo",sans-serif;font-size:13px;font-weight:900;white-space:nowrap}
+.login-action .login-icon{font-size:17px;line-height:1}
+.login-action:disabled{opacity:.72;cursor:wait}
+.account-card{text-align:center;padding-top:34px}
+.account-avatar{width:66px;height:66px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:#f8eaf1;font-size:30px}
+.account-card h2{overflow-wrap:anywhere}
+.account-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.account-actions .btn{min-height:44px}
+@media(max-width:520px){.login-action{min-width:68px;height:40px;padding:0 11px;font-size:12px}.account-actions{grid-template-columns:1fr}}
