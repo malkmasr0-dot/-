@@ -22,6 +22,13 @@ const $ = (s) => document.querySelector(s);
 const state = { user: null, listings: [], category: "ALL", search: "", view: "all" };
 const money = (v) => new Intl.NumberFormat("ar-EG").format(Number(v || 0)) + " ج.م";
 const categoryNames = { WOMEN_SHOES:"شوزات حريمي مستعملة", WOMENS_CLOTHING:"ملابس حريمي مستعملة" };
+// Keep listings created before the bags-to-women's-clothing change visible.
+const normalizeCategory = (value) => {
+  const category = String(value || "").trim().toUpperCase();
+  if (["BAGS", "HANDBAGS", "BACKPACKS", "CROSSBODY"].includes(category)) return "WOMENS_CLOTHING";
+  if (category === "SHOES") return "WOMEN_SHOES";
+  return category;
+};
 const isLaunchArea = (value) => /ملوي|ديروط/.test(String(value || ""));
 const conditionNames = { NEW_WITH_TAGS:"جديد بالتيكت", LIKE_NEW:"كالجديد", GOOD:"استعمال نظيف ممتاز", FAIR:"حالة جيدة" };
 const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -60,7 +67,7 @@ async function loadListings() {
   try {
     const q=query(collection(db,"listings"),where("status","==","AVAILABLE"));
     const snap=await getDocs(q);
-    state.listings=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>isLaunchArea(x.governorate) && ["WOMEN_SHOES","WOMENS_CLOTHING"].includes(x.category));
+    state.listings=snap.docs.map(d=>{const data=d.data();return {id:d.id,...data,category:normalizeCategory(data.category)};}).filter(x=>isLaunchArea(x.governorate) && ["WOMEN_SHOES","WOMENS_CLOTHING"].includes(x.category));
     notice(state.listings.length ? "الإعلانات المتاحة من سوق مستعملك المحلي." : "مفيش إعلانات منشورة لسه — كن أول واحد يعرض منتجه.");
     render();
   } catch(err) {
