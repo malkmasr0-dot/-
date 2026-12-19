@@ -183,6 +183,8 @@ test("Legacy marketplace category remains valid for signed-in sellers", async ()
       condition: "GOOD",
       governorate: "ملوي - المدينة",
       priceEgp: 250,
+      featuredTier: "STANDARD",
+      boostFeePaidEgp: 0,
       status: "AVAILABLE",
       createdAt: created,
       updatedAt: created,
