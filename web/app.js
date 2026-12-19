@@ -21,7 +21,7 @@ provider.setCustomParameters({ prompt: "select_account" });
 const $ = (s) => document.querySelector(s);
 const state = { user: null, listings: [], category: "ALL", search: "", view: "all" };
 const money = (v) => new Intl.NumberFormat("ar-EG").format(Number(v || 0)) + " ج.م";
-const categoryNames = { WOMEN_SHOES:"شوزات حريمي", WOMENS_CLOTHING:"ملابس حريمي" };
+const categoryNames = { WOMEN_SHOES:"شوزات حريمي مستعملة", WOMENS_CLOTHING:"ملابس حريمي مستعملة" };
 const isLaunchArea = (value) => /ملوي|ديروط/.test(String(value || ""));
 const conditionNames = { NEW_WITH_TAGS:"جديد بالتيكت", LIKE_NEW:"كالجديد", GOOD:"استعمال نظيف ممتاز", FAIR:"حالة جيدة" };
 const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
