@@ -143,3 +143,46 @@ body.market-home{background:linear-gradient(180deg,#ffe6f3 0,#fff7fb 44%,#fff9fc
  .nav-add{width:60px;height:60px;font-size:39px;margin-top:-26px}
  .nav-add small{top:64px;font-size:10px}
 }
+
+
+/* Unified feminine boutique atmosphere across the website and Android app */
+body.market-home{
+  background:
+    radial-gradient(ellipse at 8% 18%,rgba(244,177,214,.34) 0,transparent 28%),
+    radial-gradient(ellipse at 94% 38%,rgba(236,197,218,.42) 0,transparent 30%),
+    linear-gradient(180deg,#fff0f7 0%,#fff9fc 42%,#f8eee8 100%);
+}
+body.market-home::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:-1;
+  opacity:.45;
+  background:
+    radial-gradient(circle at 12% 34%,#f6c5df 0 2px,transparent 3px),
+    radial-gradient(circle at 88% 17%,#e8c4d9 0 3px,transparent 4px),
+    radial-gradient(circle at 91% 72%,#f2c8dd 0 2px,transparent 3px);
+  background-size:94px 112px,137px 149px,113px 127px;
+}
+.home-content{
+  background:linear-gradient(180deg,rgba(255,250,253,.88),rgba(255,255,255,.96) 38%,rgba(255,250,252,.94));
+}
+.category-tile{
+  background:linear-gradient(135deg,#ffe7f3 0%,#f8c9e1 55%,#f6dfd2 100%);
+}
+.promo-banner{
+  background:
+    radial-gradient(circle at 18% 72%,rgba(255,255,255,.55) 0 8%,transparent 9%),
+    radial-gradient(circle at 83% 15%,#f8c3df 0,transparent 34%),
+    linear-gradient(125deg,#efacd0 0%,#fbe0eb 52%,#ead8cf 100%);
+}
+.benefits article{
+  background:linear-gradient(145deg,#fffafd 0%,#ffeaf4 70%,#f7eee8 100%);
+}
+@media(min-width:900px){
+  .home-content{
+    background:linear-gradient(180deg,rgba(255,250,253,.94),rgba(255,255,255,.98) 38%,rgba(255,250,252,.96));
+    border:1px solid rgba(239,204,224,.7);
+  }
+}
