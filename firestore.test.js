@@ -190,6 +190,12 @@ test("Legacy marketplace category remains valid for signed-in sellers", async ()
       updatedAt: created,
     })
   );
+  await assertSucceeds(
+    aliceDb.collection("listings").doc("out_of_scope_product").update({
+      title: "منتج قديم تم تعديله",
+      updatedAt: pastDate(1000),
+    })
+  );
 });
 
 // --- 3. ORDERS + COMMISSION + 6-DIGIT HANDOVER PROTECTION PIN ---
