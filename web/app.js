@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import { getFirestore, collection, query, where, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 // Public Firebase client configuration for the existing مستعملك project.
@@ -90,7 +90,10 @@ function authErrorMessage(err) {
     "auth/unauthorized-continue-uri":"رابط الرجوع بعد تسجيل الدخول غير مسموح به.",
     "auth/popup-closed-by-user":"تم إغلاق نافذة Google قبل اكتمال تسجيل الدخول.",
     "auth/cancelled-popup-request":"فيه محاولة دخول أخرى مفتوحة. اقفلها وجرب تاني.",
-    "auth/web-storage-unsupported":"المتصفح مانع التخزين اللازم لتسجيل الدخول. افتح الموقع في Chrome."
+    "auth/web-storage-unsupported":"المتصفح مانع التخزين اللازم لتسجيل الدخول. افتح الموقع في Chrome.",
+    "auth/invalid-api-key":"مفتاح Firebase غير صحيح؛ راجع إعدادات المشروع.",
+    "auth/invalid-continue-uri":"رابط الرجوع بعد تسجيل الدخول غير صحيح.",
+    "auth/operation-not-supported-in-this-environment":"المتصفح لا يدعم طريقة تسجيل الدخول دي. افتح الموقع في Chrome."
   };
   return messages[err?.code] || "تعذر تسجيل الدخول. افتح الموقع في Chrome وحاول مرة تانية.";
 }
@@ -98,18 +101,39 @@ async function login() {
   if (loginPending) return;
   loginPending = true;
   updateLoginButton();
+  const mobileBrowser = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   try {
-    // Use a Google popup on mobile and desktop. The previous mobile redirect
-    // flow returned to GitHub Pages without reliably restoring the Firebase session.
+    // Redirect is more reliable than popups in Android in-app browsers.
+    if (mobileBrowser) {
+      await signInWithRedirect(auth, provider);
+      return;
+    }
     await signInWithPopup(auth, provider);
   } catch(err) {
     console.error("Google sign-in failed:", err?.code, err);
-    toast(authErrorMessage(err));
+    // A blocked desktop popup gets one redirect-based recovery attempt.
+    if (err?.code === "auth/popup-blocked") {
+      try {
+        await signInWithRedirect(auth, provider);
+        return;
+      } catch(redirectErr) {
+        console.error("Google redirect sign-in failed:", redirectErr?.code, redirectErr);
+        toast(authErrorMessage(redirectErr));
+      }
+    } else {
+      toast(authErrorMessage(err));
+    }
   } finally {
     loginPending = false;
     updateLoginButton();
   }
 }
+
+// Complete and surface errors from Google redirect sign-in after returning.
+getRedirectResult(auth).catch(err => {
+  console.error("Google redirect result failed:", err?.code, err);
+  toast(authErrorMessage(err));
+});
 $("#login-btn").addEventListener("click", async () => {
   if (state.user) {
     try { await signOut(auth); }
