@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, setPersistence, browserLocalPersistence, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import { getFirestore, collection, query, where, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 // Public Firebase client configuration for the existing مستعملك project.
@@ -116,18 +116,14 @@ async function login() {
   if (loginPending) return;
   loginPending = true;
   updateLoginButton();
-  const mobileBrowser = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   try {
-    // Redirect is more reliable than popups in Android in-app browsers.
-    if (mobileBrowser) {
-      await signInWithRedirect(auth, provider);
-      return;
-    }
+    // Keep the user session on this browser, then prefer the direct popup flow.
+    await setPersistence(auth, browserLocalPersistence);
     await signInWithPopup(auth, provider);
   } catch(err) {
     console.error("Google sign-in failed:", err?.code, err);
-    // A blocked desktop popup gets one redirect-based recovery attempt.
-    if (err?.code === "auth/popup-blocked") {
+    // Some mobile browsers block popups; use redirect only as a fallback.
+    if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(err?.code)) {
       try {
         await signInWithRedirect(auth, provider);
         return;
@@ -145,7 +141,13 @@ async function login() {
 }
 
 // Complete and surface errors from Google redirect sign-in after returning.
-getRedirectResult(auth).catch(err => {
+getRedirectResult(auth).then(result => {
+  if (result?.user) {
+    state.user = result.user;
+    updateLoginButton();
+    toast("تم تسجيل الدخول بنجاح.");
+  }
+}).catch(err => {
   console.error("Google redirect result failed:", err?.code, err);
   toast(authErrorMessage(err));
 });
