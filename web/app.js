@@ -21,11 +21,19 @@ provider.setCustomParameters({ prompt: "select_account" });
 const $ = (s) => document.querySelector(s);
 const state = { user: null, listings: [], category: "ALL", search: "", view: "all" };
 const money = (v) => new Intl.NumberFormat("ar-EG").format(Number(v || 0)) + " ج.م";
-const categoryNames = { WOMEN_SHOES:"شوزات حريمي مستعملة", WOMENS_CLOTHING:"ملابس حريمي مستعملة" };
+const MARKET_CATEGORIES = [["WOMEN_SHOES","شوزات حريمي","👠"],["WOMENS_CLOTHING","ملابس حريمي","👗"],["MENS_CLOTHING","ملابس رجالي","👔"],["KIDS_CLOTHING","ملابس أطفال","🧒"],["BAGS","شنط","👜"],["ACCESSORIES","إكسسوارات","💍"],["WATCHES","ساعات","⌚"],["GLASSES","نظارات","🕶️"],["BEAUTY","ميك أب وعناية","💄"],["PHONES","موبايلات","📱"],["ELECTRONICS","إلكترونيات","🎧"],["HOME_APPLIANCES","أجهزة منزلية","🧺"],["FURNITURE","أثاث","🛋️"],["GAMES_TOYS","ألعاب","🧸"],["SPORTS","رياضة","⚽"],["OTHER","أخرى","📦"]];
+const categoryNames = Object.fromEntries(MARKET_CATEGORIES.map(([id,label])=>[id,label]));
+function setupCategories() {
+  const tiles=$("#category-tiles"), chips=$("#category-chips"), select=document.querySelector('[name="category"]');
+  if (tiles) tiles.innerHTML=MARKET_CATEGORIES.map(([id,label,emoji])=>`<button type="button" class="category-tile" data-category="${id}"><span class="category-emoji">${emoji}</span><b>${label}</b><i>‹</i></button>`).join("");
+  if (chips) chips.innerHTML='<button class="chip active" data-category="ALL">الكل</button>'+MARKET_CATEGORIES.map(([id,label])=>`<button class="chip" data-category="${id}">${label}</button>`).join("");
+  if (select) select.innerHTML=MARKET_CATEGORIES.map(([id,label])=>`<option value="${id}">${label}</option>`).join("");
+}
+setupCategories();
 // Keep listings created before the bags-to-women's-clothing change visible.
 const normalizeCategory = (value) => {
   const category = String(value || "").trim().toUpperCase();
-  if (["BAGS", "HANDBAGS", "BACKPACKS", "CROSSBODY"].includes(category)) return "WOMENS_CLOTHING";
+  if (["HANDBAGS", "BACKPACKS", "CROSSBODY"].includes(category)) return "BAGS";
   if (category === "SHOES") return "WOMEN_SHOES";
   return category;
 };
@@ -67,7 +75,7 @@ async function loadListings() {
   try {
     const q=query(collection(db,"listings"),where("status","==","AVAILABLE"));
     const snap=await getDocs(q);
-    state.listings=snap.docs.map(d=>{const data=d.data();return {id:d.id,...data,category:normalizeCategory(data.category)};}).filter(x=>isLaunchArea(x.governorate) && ["WOMEN_SHOES","WOMENS_CLOTHING"].includes(x.category));
+    state.listings=snap.docs.map(d=>{const data=d.data();return {id:d.id,...data,category:normalizeCategory(data.category)};}).filter(x=>isLaunchArea(x.governorate) );
     notice(state.listings.length ? "الإعلانات المتاحة من سوق مستعملك المحلي." : "مفيش إعلانات منشورة لسه — كن أول واحد يعرض منتجه.");
     render();
   } catch(err) {
@@ -239,9 +247,9 @@ $("#listing-form").addEventListener("submit",async e=>{
   const error=$("#form-error"); error.textContent="";btn.disabled=true;btn.textContent="جاري نشر الإعلان…";
   try{
     const title=String(fd.get("title")||"").trim(), description=String(fd.get("description")||"").trim();
-    const priceEgp=Number(fd.get("priceEgp")), size=String(fd.get("size")||"").trim();
+    const priceEgp=Number(fd.get("priceEgp")), size=String(fd.get("size")||"غير مطلوب").trim() || "غير مطلوب";
     const governorate=String(fd.get("governorate")||"");
-    if(title.length<3||description.length<5||!Number.isInteger(priceEgp)||priceEgp<10||priceEgp>500000||!size)throw new Error("راجع البيانات المطلوبة والسعر.");
+    if(title.length<3||description.length<5||!Number.isInteger(priceEgp)||priceEgp<10||priceEgp>500000||size.length>20)throw new Error("راجع البيانات المطلوبة والسعر.");
     const imageBase64=await compressImage(fd.get("photo"));
     await addDoc(collection(db,"listings"),{
       sellerId:state.user.uid,sellerName:(state.user.displayName||"عضو مستعملك").slice(0,60),
