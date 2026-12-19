@@ -12,7 +12,7 @@ enum class ClothingCategory(
     val isBagCategory: Boolean = false,
     val isFoodCategory: Boolean = false
 ) {
-    WOMEN_SHOES("شوزات حريمي", true),
+    WOMEN_SHOES("شوزات حريمي مستعملة", true),
     MEN_SHOES("شوزات رجالي", true),
     SNEAKERS("كوتشي وسنيكرز", true),
     HANDBAGS("شنط يد وكتف", false, true),
