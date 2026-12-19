@@ -1,4 +1,4 @@
-const CACHE = "mosta3mlak-shell-v4";
+const CACHE = "mosta3mlak-shell-v5";
 const SHELL = ["/", "/index.html", "/style.css", "/manifest.webmanifest", "/icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
