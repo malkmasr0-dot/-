@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f8c8e2">
-  <meta name="description" content="مستعملك — اشتري وبيع الشوزات والملابس النسائية المستعملة بسهولة في ملوي وديروط.">
+  <meta name="description" content="مستعملك — سوق البنات للملابس والشوزات والشنط والإكسسوارات والساعات والعناية في ملوي وديروط.">
   <title>مستعملك | اشتري وبيع بكل سهولة</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,7 +27,7 @@
 
   <main class="home-content">
     <section class="home-search" id="listings">
-      <div class="searchbar"><span>⌕</span><input id="search-input" type="search" placeholder="ابحث عن أي منتج..." aria-label="ابحث عن منتج"><button id="search-clear" aria-label="مسح البحث">×</button></div>
+      <div class="searchbar"><span>⌕</span><input id="search-input" type="search" placeholder="ابحثي عن ملابس أو شوزات أو شنط..." aria-label="ابحث عن منتج"><button id="search-clear" aria-label="مسح البحث">×</button></div>
     </section>
 
     <section class="category-tiles" id="category-tiles" aria-label="الأقسام">
@@ -36,7 +36,7 @@
     </section>
 
     <section class="promo-banner">
-      <div class="promo-copy"><span class="promo-pill">مستعملك</span><h1>كل اللي محتاجه</h1><h2>بيع واشتري أي حاجة مستعملة بسهولة</h2><a href="#product-grid">ابدئي التسوق الآن <b>‹</b></a></div>
+      <div class="promo-copy"><span class="promo-pill">مستعملك</span><h1>كل احتياجاتك البناتي</h1><h2>ملابس وشوزات وشنط وإكسسوارات وجمال في مكان واحد</h2><a href="#product-grid">ابدئي التسوق <b>‹</b></a></div>
       <div class="promo-art" aria-hidden="true"><span class="promo-heart">♡</span><span class="promo-bag" aria-hidden="true"></span><span class="promo-spark">✦</span></div>
     </section>
 
@@ -77,7 +77,7 @@
   <dialog id="sell-dialog" class="dialog">
     <form id="listing-form" class="dialog-card">
       <button type="button" class="dialog-close" data-close="sell-dialog">×</button>
-      <span class="section-kicker">إعلان جديد</span><h2>اعرض منتجك للبيع</h2><p class="dialog-sub">اختار القسم واكتب التفاصيل، وإعلانك هيظهر على مستعملك.</p>
+      <span class="section-kicker">إعلان جديد</span><h2>اعرضي منتجك للبيع</h2><p class="dialog-sub">اختاري القسم واكتبي التفاصيل، وإعلانك هيظهر على مستعملك.</p>
       <label>اسم المنتج<input name="title" required minlength="3" maxlength="100" placeholder="مثلاً: كوتشي أبيض بحالة ممتازة"></label>
       <div class="form-row"><label>القسم<select name="category" required><option value="WOMEN_SHOES">شوزات حريمي مستعملة</option><option value="WOMENS_CLOTHING">ملابس حريمي مستعملة</option></select></label><label>السعر بالجنيه<input name="priceEgp" type="number" min="10" max="500000" required placeholder="مثلاً 450"></label></div>
       <div class="form-row"><label>المقاس / التفاصيل الإضافية<input name="size" maxlength="20" placeholder="اختياري — مثال: 38 أو مقاس موحد"></label><label>الحالة<select name="condition"><option value="NEW_WITH_TAGS">جديد بالتيكت</option><option value="LIKE_NEW">كالجديد</option><option value="GOOD" selected>استعمال نظيف ممتاز</option><option value="FAIR">حالة جيدة</option></select></label></div>
@@ -103,7 +103,7 @@
   </dialog>
   <dialog id="detail-dialog" class="dialog"><div id="detail-content" class="dialog-card detail-card"><button type="button" class="dialog-close" data-close="detail-dialog">×</button></div></dialog>
   <div id="toast" class="toast" role="status"></div>
-  <script type="module" src="./app.js?v=20261219-marketplace-1"></script>
+  <script type="module" src="./app.js?v=20261219-girls-six-1"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
