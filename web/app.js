@@ -77,8 +77,12 @@ let loginPending = false;
 function updateLoginButton() {
   const button = $("#login-btn");
   button.disabled = loginPending;
-  button.textContent = loginPending ? "جاري..." : (state.user ? "خروج" : "دخول");
-  button.title = loginPending ? "جاري تسجيل الدخول" : (state.user ? "تسجيل الخروج" : "تسجيل الدخول");
+  button.innerHTML = loginPending
+    ? '<span class="login-icon" aria-hidden="true">…</span><span>جاري</span>'
+    : state.user
+      ? '<span class="login-icon" aria-hidden="true">👤</span><span>حسابي</span>'
+      : '<span class="login-icon" aria-hidden="true">↪</span><span>دخول</span>';
+  button.title = loginPending ? "جاري تسجيل الدخول" : (state.user ? "حسابي" : "تسجيل الدخول");
   button.setAttribute("aria-label", button.title);
 }
 function authErrorMessage(err) {
@@ -136,11 +140,21 @@ getRedirectResult(auth).catch(err => {
 });
 $("#login-btn").addEventListener("click", async () => {
   if (state.user) {
-    try { await signOut(auth); }
-    catch(err) { console.error("Sign-out failed:", err); toast("تعذر تسجيل الخروج. حاول تاني."); }
+    $("#account-name").textContent = state.user.displayName || "حسابي";
+    $("#account-email").textContent = state.user.email || "";
+    $("#account-dialog").showModal();
   } else {
     await login();
   }
+});
+$("#account-signout").addEventListener("click", async () => {
+  try { await signOut(auth); $("#account-dialog").close(); toast("تم تسجيل الخروج."); }
+  catch(err) { console.error("Sign-out failed:", err); toast("تعذر تسجيل الخروج. حاول تاني."); }
+});
+$("#account-listings").addEventListener("click", () => {
+  $("#account-dialog").close();
+  state.view = "mine"; state.category = "ALL"; render();
+  $("#product-grid").scrollIntoView({behavior:"smooth",block:"start"});
 });
 onAuthStateChanged(auth,user=>{
   state.user=user;
