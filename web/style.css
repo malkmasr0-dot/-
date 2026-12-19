@@ -207,3 +207,101 @@ body.market-home{
   body.market-home{background-attachment:scroll;background-position:center top}
   .home-content{background:rgba(255,249,252,.78)}
 }
+
+
+/* Boutique refresh: softer, more feminine, and photo-first */
+:root{
+  --pink:#d94b98;
+  --pink-deep:#8c286c;
+  --pink-dark:#51213f;
+  --pink-soft:#ffe8f3;
+  --ink:#48283e;
+  --muted:#947d8d;
+}
+body.market-home{
+  background-color:#fff7fb;
+  background-image:
+    linear-gradient(180deg,rgba(255,244,250,.70),rgba(255,250,252,.82) 48%,rgba(255,247,250,.90)),
+    url("https://raw.githubusercontent.com/malkmasr0-dot/-/main/app/src/main/res/drawable/img_bags_editorial_1797142797796.jpg");
+  background-size:cover;
+  background-position:center top;
+}
+.mobile-header{
+  background:linear-gradient(135deg,rgba(255,237,247,.94),rgba(255,250,252,.86));
+  border-radius:0 0 30px 30px;
+  box-shadow:0 8px 28px rgba(143,54,108,.08);
+}
+.brand-logo b{color:#92266f;text-shadow:0 2px 0 #fff}
+.brand-logo small{color:#a65a87;letter-spacing:.2px}
+.logo-bag{
+  background:linear-gradient(145deg,#f3a7ce,#bd438d 70%,#8e286d);
+  border:3px solid #fff1f8;
+  box-shadow:0 10px 22px rgba(153,43,111,.22);
+}
+.round-action{
+  background:rgba(255,255,255,.88);
+  border:1px solid #f4d7e7;
+  box-shadow:0 6px 18px rgba(143,54,108,.10);
+}
+.profile-action{background:linear-gradient(145deg,#c85b9b,#8f3478);color:#fff}
+.home-content{
+  border-radius:32px;
+  box-shadow:0 16px 50px rgba(111,52,88,.07);
+  border:1px solid rgba(244,213,230,.65);
+}
+.category-tile{
+  min-height:124px;
+  border:1px solid #efc6dc;
+  background:linear-gradient(140deg,rgba(255,255,255,.96),rgba(255,224,240,.95) 58%,rgba(247,226,218,.94));
+  box-shadow:0 9px 22px rgba(147,54,108,.10);
+  transition:transform .22s,box-shadow .22s;
+}
+.category-tile:hover{transform:translateY(-4px);box-shadow:0 14px 28px rgba(147,54,108,.16)}
+.category-emoji{font-size:54px;filter:drop-shadow(0 7px 5px rgba(117,45,91,.16))}
+.category-tile b{color:#762452}
+.category-tile i{background:linear-gradient(135deg,#e77bb4,#b73b88)}
+.promo-banner{
+  min-height:300px;
+  border:1px solid rgba(255,255,255,.72);
+  background:
+    linear-gradient(100deg,rgba(247,202,226,.28),rgba(255,236,246,.82)),
+    radial-gradient(circle at 17% 75%,#f4b2d3 0,transparent 34%),
+    linear-gradient(125deg,#efb1d0,#fbe7ef 55%,#ead8cf);
+  box-shadow:0 13px 30px rgba(139,54,105,.13);
+}
+.promo-copy{width:65%}
+.promo-pill{background:linear-gradient(110deg,#9b3479,#d65b9e);letter-spacing:.4px}
+.promo-copy h1{color:#67234e;background:rgba(255,255,255,.48)}
+.promo-copy h2{color:#71365d}
+.promo-copy a{background:linear-gradient(110deg,#8c286c,#c94d91);box-shadow:0 7px 16px rgba(117,27,88,.18)}
+.promo-bag{filter:drop-shadow(0 16px 12px rgba(104,39,81,.22))}
+.benefits article{
+  border:1px solid #f1d8e6;
+  box-shadow:0 7px 18px rgba(147,54,108,.07);
+  border-radius:24px;
+}
+.benefits article span{filter:drop-shadow(0 3px 3px rgba(115,53,90,.12))}
+.section-heading h2{color:#592044}
+.section-heading>a{background:linear-gradient(110deg,#e88cba,#c34b91);box-shadow:0 5px 12px rgba(153,48,111,.14)}
+.market-home .product-card{
+  border:1px solid rgba(242,215,231,.9);
+  box-shadow:0 8px 22px rgba(107,51,86,.09);
+  transition:transform .22s,box-shadow .22s;
+}
+.market-home .product-card:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(107,51,86,.15)}
+.market-home .product-image{background:linear-gradient(145deg,#fff0f7,#f5e6ed)}
+.market-home .product-tag{box-shadow:0 3px 9px rgba(100,30,77,.15)}
+.market-home .product-price{color:#b12d7c}
+.bottom-nav{
+  border-color:#f0d5e5;
+  box-shadow:0 -8px 28px rgba(113,48,88,.12);
+}
+.nav-item.active{background:linear-gradient(145deg,#ffedf6,#fbd8ea)}
+.nav-add{background:linear-gradient(145deg,#e76aab,#a92f7d);box-shadow:0 9px 22px rgba(169,47,125,.32)}
+@media(max-width:520px){
+  .mobile-header{border-radius:0 0 24px 24px}
+  .home-content{border-radius:26px 26px 0 0}
+  .category-tile{min-height:100px;border-radius:25px}
+  .promo-banner{min-height:245px}
+  .benefits article{border-radius:19px}
+}
