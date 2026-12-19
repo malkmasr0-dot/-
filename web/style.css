@@ -432,3 +432,17 @@ body.market-home{
   }
   .promo-copy{width:70%}
 }
+
+
+/* High-heels spotlight for the women shoes category */
+.shoes-tile{
+  background:linear-gradient(135deg,#f9d4e8 0%,#f3b9d8 52%,#e8c8e8 100%);
+  border:1px solid #e9a9ce;
+}
+.shoes-tile .heels-emoji{
+  font-size:58px;
+  filter:drop-shadow(0 8px 5px rgba(126,31,91,.24));
+  transform:rotate(-8deg);
+}
+.shoes-tile b{color:#762052}
+@media(max-width:520px){.shoes-tile .heels-emoji{font-size:46px}}
