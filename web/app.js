@@ -153,7 +153,7 @@ function openSell() {
   $("#form-error").textContent="";
   $("#sell-dialog").showModal();
 }
-["#sell-btn","#hero-sell","#empty-sell"].forEach(s=>$(s).addEventListener("click",openSell));
+["#sell-btn","#hero-sell","#empty-sell"].forEach(s=>{const el=$(s);if(el)el.addEventListener("click",openSell);});
 document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.close).close()));
 $("#search-input").addEventListener("input",e=>{state.search=e.target.value;render();});
 $("#search-clear").addEventListener("click",()=>{$("#search-input").value="";state.search="";render();});
