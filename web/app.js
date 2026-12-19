@@ -154,13 +154,14 @@ function openSell() {
   $("#sell-dialog").showModal();
 }
 ["#sell-btn","#hero-sell","#empty-sell"].forEach(s=>{const el=$(s);if(el)el.addEventListener("click",openSell);});
-document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.close).close()));
+document.addEventListener("click",e=>{const close=e.target.closest("[data-close]");if(!close)return;const dialog=$("#"+close.dataset.close);if(dialog?.open)dialog.close();});
 $("#search-input").addEventListener("input",e=>{state.search=e.target.value;render();});
 $("#search-clear").addEventListener("click",()=>{$("#search-input").value="";state.search="";render();});
 $("#sort-select").addEventListener("change",render);
 $("#category-chips").addEventListener("click",e=>{
   const b=e.target.closest("[data-category]"); if(!b)return;
   state.category=b.dataset.category;
+  state.view="all";
   document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("active",x===b)); render();
 });
 $("#product-grid").addEventListener("click",e=>{
@@ -239,5 +240,5 @@ $("#my-listings-nav").addEventListener("click",()=>{
   $("#product-grid").scrollIntoView({behavior:"smooth",block:"start"});
 });
 $("#messages-nav").addEventListener("click",()=>toast("المحادثات قيد التجهيز."));
-$("#more-nav").addEventListener("click",()=>toast("المزيد من خدمات مستعملك قريبًا."));
+$("#more-nav").addEventListener("click",()=>{$("#how")?.scrollIntoView({behavior:"smooth",block:"start"});});
 $("#notification-btn").addEventListener("click",()=>toast("مركز الإشعارات قيد التجهيز."));
