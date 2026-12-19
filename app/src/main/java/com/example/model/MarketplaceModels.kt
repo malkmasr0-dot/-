@@ -18,7 +18,7 @@ enum class ClothingCategory(
     HANDBAGS("شنط يد وكتف", false, true),
     BACKPACKS("شنط ظهر وسفر", false, true),
     CROSSBODY("شنط كروس", false, true),
-    WOMENS_CLOTHING("ملابس حريمي", false),
+    WOMENS_CLOTHING("ملابس حريمي مستعملة", false),
     MENS_CLOTHING("ملابس رجالي", false),
     ACCESSORIES("إكسسوارات", false),
     WATCHES("ساعات", false),
