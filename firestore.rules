@@ -70,14 +70,7 @@ service cloud.firestore {
     }
 
     function isValidListing(data) {
-      return data.category == 'KUWAITI_PRODUCTS'
-        ? data.keys().hasOnly(['sellerId', 'sellerName', 'title', 'category', 'priceEgp', 'status', 'createdAt', 'updatedAt']) &&
-          data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
-          data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
-          data.title is string && data.title.size() >= 3 && data.title.size() <= 100 &&
-          data.priceEgp is int && data.priceEgp >= 10 && data.priceEgp <= 500000 &&
-          data.status in ['AVAILABLE', 'RESERVED', 'SOLD']
-        : data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
+      return data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
           data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
           data.title is string && data.title.size() >= 3 && data.title.size() <= 100 &&
           data.description is string && data.description.size() >= 5 && data.description.size() <= 600 &&
@@ -260,16 +253,10 @@ service cloud.firestore {
                         isLaunchLocation(incoming().governorate) &&
                        incoming().sellerId == request.auth.uid &&
                        incoming().status == 'AVAILABLE' &&
-                       (
-                         incoming().category == 'KUWAITI_PRODUCTS'
-                           ? incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'category', 'priceEgp', 'status', 'createdAt', 'updatedAt'])
-                           : (
-                               ((incoming().featuredTier == 'STANDARD' && incoming().boostFeePaidEgp == 0) ||
-                                (incoming().featuredTier == 'FEATURED' && incoming().boostFeePaidEgp >= 10)) &&
-                               incoming().keys().hasAll(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'governorate', 'priceEgp', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt']) &&
-                               incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt'])
-                             )
-                       ) &&
+                       ((incoming().featuredTier == 'STANDARD' && incoming().boostFeePaidEgp == 0) ||
+                        (incoming().featuredTier == 'FEATURED' && incoming().boostFeePaidEgp >= 10)) &&
+                       incoming().keys().hasAll(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'governorate', 'priceEgp', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt']) &&
                        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
 
