@@ -535,3 +535,11 @@ body.market-home{
   .market-home .promo-pill{font-size:22px;padding:5px 18px}
   .market-home .promo-copy h2{font-size:15px}
 }
+
+/* Final fashion hero: fully visible editorial photo, no bag illustration */
+.promo-banner{background-image:linear-gradient(90deg,rgba(255,226,241,.96) 0%,rgba(255,226,241,.78) 48%,rgba(255,226,241,.10) 100%),url('https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1600&q=90');background-size:cover;background-position:center 38%;background-color:#f3a7cf;opacity:1}
+.promo-art{left:0;width:43%;background:linear-gradient(90deg,transparent,rgba(255,230,243,.08));}
+.promo-bag{display:none}
+.promo-art:before{content:"";position:absolute;inset:0;background-image:url('https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=88');background-size:cover;background-position:center 30%;border-radius:0 24px 24px 0;opacity:1;mask-image:linear-gradient(90deg,black 55%,transparent 100%)}
+.promo-copy{background:rgba(255,235,246,.90);border-radius:22px;padding:14px 12px;backdrop-filter:blur(2px)}
+@media(max-width:520px){.promo-banner{background-position:center;background-image:linear-gradient(90deg,rgba(255,226,241,.96) 0%,rgba(255,226,241,.82) 58%,rgba(255,226,241,.22) 100%),url('https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1000&q=88')}.promo-art{width:42%}.promo-copy{width:66%;padding:10px 8px}}
