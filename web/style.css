@@ -471,3 +471,67 @@ body.market-home{
 .account-avatar{width:76px;height:76px;margin:5px auto 12px;border-radius:50%;background:#ffe7f4;color:#8c176e;display:grid;place-items:center;font-size:35px;overflow:hidden;border:3px solid #f5c6e0;box-shadow:0 5px 16px #9b397022}
 .account-avatar img{width:100%;height:100%;object-fit:cover}
 @media(max-width:380px){.mobile-header{padding-left:13px;padding-right:13px}.login-action{max-width:112px}.account-short-name{max-width:55px}.brand-logo{gap:7px}.brand-logo b{font-size:31px}.logo-bag{width:54px;height:65px;font-size:34px}}
+
+
+/* Fashion photography refresh for the مستعملك home screen */
+.market-home .category-tile{
+  min-height:124px;
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  background-size:cover;
+  background-position:center 38%;
+  border:1px solid #efb5d4;
+  box-shadow:0 8px 20px #8d286d22;
+}
+.market-home .category-tile:before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:linear-gradient(90deg,rgba(83,12,66,.12),rgba(75,8,57,.62));
+}
+.market-home .shoes-tile{
+  background-image:url("https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=900&q=85");
+  background-position:center 58%;
+}
+.market-home .clothes-tile{
+  background-image:url("https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=900&q=85");
+  background-position:center 42%;
+}
+.market-home .category-tile b{
+  color:#fff;
+  text-shadow:0 2px 8px #39072d;
+  background:#5b104b80;
+  border:1px solid #ffffff55;
+  border-radius:16px;
+  padding:8px 10px;
+  backdrop-filter:blur(5px);
+}
+.market-home .category-emoji{display:none}
+.market-home .category-tile i{flex:0 0 30px;box-shadow:0 3px 10px #35052666}
+.market-home .promo-banner{
+  background:
+    linear-gradient(90deg,rgba(67,8,53,.12),rgba(72,8,54,.72) 58%,rgba(87,12,66,.88)),
+    url("https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1600&q=90") center 42%/cover no-repeat;
+  min-height:310px;
+  border:1px solid #e9a9ce;
+}
+.market-home .promo-banner:before,
+.market-home .promo-banner:after{border-color:#ffffff55}
+.market-home .promo-copy{width:65%;color:#fff;text-shadow:0 2px 8px #39072d}
+.market-home .promo-pill{background:#9d176f;color:#fff;border:1px solid #ffffff70}
+.market-home .promo-copy h1{background:#ffffffdb;color:#72115b;text-shadow:none}
+.market-home .promo-copy h2{color:#fff}
+.market-home .promo-copy a{background:#fff;color:#811362;text-shadow:none;box-shadow:0 6px 18px #30001f55}
+.market-home .promo-art{width:30%;left:2%;background:linear-gradient(90deg,transparent,#5a0b4b22);pointer-events:none}
+.market-home .promo-bag{display:none}
+.market-home .promo-heart,.market-home .promo-spark{color:#fff;text-shadow:0 2px 12px #4d073e}
+@media(max-width:560px){
+  .market-home .category-tile{min-height:112px;padding:7px 6px;border-radius:23px}
+  .market-home .category-tile b{font-size:13px;padding:7px 6px}
+  .market-home .promo-banner{min-height:270px;background-position:48% center}
+  .market-home .promo-copy{width:76%}
+  .market-home .promo-pill{font-size:22px;padding:5px 18px}
+  .market-home .promo-copy h2{font-size:15px}
+}
