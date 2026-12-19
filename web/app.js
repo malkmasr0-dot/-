@@ -91,11 +91,13 @@ function authErrorMessage(err) {
 async function login() {
   if (loginPending) return;
   loginPending = true;
+  let redirectStarted = false;
   updateLoginButton();
   try {
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     if (isMobile) {
       await signInWithRedirect(auth, provider);
+      redirectStarted = true;
       return;
     }
     await signInWithPopup(auth, provider);
@@ -104,7 +106,7 @@ async function login() {
     toast(authErrorMessage(err));
   } finally {
     // A successful redirect navigates away; this restores the button only on failure/return.
-    if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || !loginPending) {
+    if (!redirectStarted) {
       loginPending = false;
       updateLoginButton();
     }
