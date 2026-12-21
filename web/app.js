@@ -81,6 +81,13 @@ async function resolveImageSource(value) {
   }
   return imageSource(candidate);
 }
+async function resolveListingImage(item) {
+  for (const candidate of [item.imageUrl, item.photoUrl, item.imageBase64, item.image, item.photo]) {
+    const resolved = await resolveImageSource(candidate);
+    if (resolved) return resolved;
+  }
+  return "";
+}
 function render() {
   const term=state.search.trim().toLocaleLowerCase("ar");
   let items=state.listings.filter(x => (state.category==="ALL" || x.category===state.category) &&
@@ -92,7 +99,7 @@ function render() {
   else items.sort((a,b)=>Number(b.createdAt?.seconds||0)-Number(a.createdAt?.seconds||0));
   $("#results-count").textContent=items.length+" إعلان";
   $("#product-grid").innerHTML=items.map(x=>{
-    const img=x.displayImageUrl || imageSource(x.imageUrl || x.photoUrl || x.imageBase64);
+    const img=x.displayImageUrl || "";
     return `<article class="product-card" data-id="${safe(x.id)}">
       <div class="product-image">${img?`<img loading="lazy" src="${safe(img)}" alt="${safe(x.title)}" decoding="async">`:'<span class="image-placeholder">🛍️</span>'}
       <span class="product-tag">${safe(categoryNames[x.category]||"منتج")}</span></div>
@@ -109,7 +116,7 @@ async function loadListings() {
     const q=query(collection(db,"listings"),where("status","==","AVAILABLE"));
     const snap=await getDocs(q);
     const rawListings=snap.docs.map(d=>{const data=d.data();return {id:d.id,...data,category:normalizeCategory(data.category)};}).filter(x=>isLaunchArea(x.governorate) && ALLOWED_CATEGORIES.has(x.category));
-    state.listings=await Promise.all(rawListings.map(async item=>({...item,displayImageUrl:await resolveImageSource(item.imageUrl || item.photoUrl || item.imageBase64 || item.image || item.photo)})));
+    state.listings=await Promise.all(rawListings.map(async item=>({...item,displayImageUrl:await resolveListingImage(item)})));
     notice(state.listings.length ? "الإعلانات المتاحة من سوق مستعملك المحلي." : "مفيش إعلانات منشورة لسه — كن أول واحد يعرض منتجه.");
     render();
   } catch(err) {
@@ -249,9 +256,9 @@ $("#category-chips").addEventListener("click",e=>{
 $("#product-grid").addEventListener("click",e=>{
   const card=e.target.closest("[data-id]");if(!card)return;
   const item=state.listings.find(x=>x.id===card.dataset.id);if(!item)return;
-  const img=item.displayImageUrl || imageSource(item.imageUrl || item.photoUrl || item.imageBase64);
+  const img=item.displayImageUrl || "";
   $("#detail-content").innerHTML=`<button type="button" class="dialog-close" data-close="detail-dialog">×</button>
-    ${img?`<img class="detail-image" src="${img}" alt="${safe(item.title)}">`:'<div class="product-image">🛍️</div>'}
+    ${img?`<img class="detail-image" src="${safe(img)}" alt="${safe(item.title)}">`:'<div class="product-image">🛍️</div>'}
     <h2>${safe(item.title)}</h2><div class="detail-price">${money(item.priceEgp)}</div>
     <div class="detail-meta"><span>${safe(categoryNames[item.category]||"منتج")}</span><span>${safe(conditionNames[item.condition]||"متاح")}</span><span>المقاس: ${safe(item.size||"—")}</span><span>📍 ${safe(item.governorate||"ملوي")}</span></div>
     <p class="detail-desc">${safe(item.description||"لا يوجد وصف إضافي.")}</p><p class="detail-desc">البائع: ${safe(item.sellerName||"عضو مستعملك")}</p>
