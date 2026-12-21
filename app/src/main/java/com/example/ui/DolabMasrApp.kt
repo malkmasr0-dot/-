@@ -88,10 +88,8 @@ import com.example.ui.screens.OwnerAdminScreen
 import com.example.ui.screens.ProfileBottomSheet
 import com.example.ui.screens.SellItemScreen
 import com.example.ui.screens.ServicesCenterScreen
-import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 
 private enum class PlatformSection(
@@ -108,7 +106,7 @@ private enum class PlatformSection(
 }
 
 @Composable
-fun DolabMasrApp(auth: FirebaseAuth = Firebase.auth) {
+fun DolabMasrApp(auth: FirebaseAuth = FirebaseAuth.getInstance()) {
     var currentUser by remember { mutableStateOf(auth.currentUser) }
     var pendingLandingCategory by remember { mutableStateOf<ClothingCategory?>(null) }
 
