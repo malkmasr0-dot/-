@@ -22,10 +22,8 @@ import com.example.model.ReportStatus
 import com.example.model.SellerReview
 import com.example.model.UserProfile
 import com.example.model.isAssiutDairutLocation
-import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -43,7 +41,7 @@ import java.security.SecureRandom
 
 class MarketplaceRepository(
     private val db: FirebaseFirestore,
-    private val auth: FirebaseAuth = Firebase.auth
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance()
 ) {
     constructor(context: Context) : this(
         FirebaseFirestore.getInstance(
