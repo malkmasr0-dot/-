@@ -62,7 +62,7 @@ class MarketplaceRepository(
             val reference = storage.getReferenceFromUrl(value)
             return reference.downloadUrl.await().toString() to reference.path
         }
-        val payload = value.substringAfter("base64,", value).substringAfter("base64:", value).filterNot { it.isWhitespace() }
+        val payload = (if (value.contains("base64:")) value.substringAfter("base64:") else value.substringAfter("base64,", value)).filterNot { it.isWhitespace() }
         val bytes = Base64.decode(payload, Base64.DEFAULT)
         val path = "listing-images/$uid/$listingId.jpg"
         val reference = storage.reference.child(path)
