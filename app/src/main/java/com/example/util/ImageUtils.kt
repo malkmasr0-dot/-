@@ -75,13 +75,34 @@ fun encodeUriToCompressedBase64(context: Context, uri: Uri): String? {
     }
 }
 
+fun isRemoteImageReference(value: String?): Boolean =
+    value?.trim()?.let { it.startsWith("https://", true) || it.startsWith("http://", true) } == true
+
+private fun extractImagePayload(value: String): String {
+    val trimmed = value.trim()
+    if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+        val json = org.json.JSONObject(trimmed)
+        listOf("url", "downloadURL", "downloadUrl", "imageUrl", "src", "dataUrl",
+            "data", "imageBase64", "base64").forEach { key ->
+            val nested = json.opt(key)
+            if (nested is String && nested.isNotBlank()) return extractImagePayload(nested)
+        }
+    }
+    return trimmed
+}
+
 fun decodeBase64ToImageBitmap(base64: String?): ImageBitmap? {
-    if (base64.isNullOrBlank()) return null
+    if (base64.isNullOrBlank() || isRemoteImageReference(base64)) return null
     decodedImageCache.get(base64)?.let { return it }
     return try {
-        // The website stores photos as data URLs (data:image/jpeg;base64,...),
-        // while the Android publisher stores raw Base64. Accept both formats.
-        val encodedPayload = base64.substringAfter("base64,", base64).trim()
+        val source = extractImagePayload(base64)
+        if (isRemoteImageReference(source)) return null
+        // Accept data URLs, MIME-prefixed Base64, URL-safe Base64 and legacy raw Base64.
+        val encodedPayload = source.substringAfter("base64,", source)
+            .substringAfter("base64:", source.substringAfter("base64,", source))
+            .filterNot { it.isWhitespace() }
+            .replace('-', '+')
+            .replace('_', '/')
         val bytes = Base64.decode(encodedPayload, Base64.DEFAULT)
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()?.also { bitmap ->
             decodedImageCache.put(base64, bitmap)
