@@ -78,6 +78,7 @@ import com.example.model.ListingStatus
 import com.example.util.formatEgp
 import com.example.util.rememberAsyncBase64Image
 import com.example.util.isRemoteImageReference
+import com.example.util.rememberResolvedImageReference
 
 val PLATFORM_FEATURED_BRANDS = listOf(
     "Nike",
@@ -129,10 +130,11 @@ fun GarmentArtwork(
     contentDescription: String,
     modifier: Modifier = Modifier
 ) {
+    val resolvedImage = rememberResolvedImageReference(imageBase64)
     val decodedBitmap = rememberAsyncBase64Image(imageBase64)
-    if (isRemoteImageReference(imageBase64)) {
+    if (isRemoteImageReference(resolvedImage)) {
         AsyncImage(
-            model = imageBase64?.trim(),
+            model = resolvedImage,
             contentDescription = contentDescription,
             contentScale = ContentScale.Crop,
             modifier = modifier
@@ -964,7 +966,7 @@ fun ListingGridCard(
                     .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
             ) {
                 GarmentArtwork(
-                    imageBase64 = listing.imageBase64,
+                    imageBase64 = listing.imageUrl ?: listing.imageBase64,
                     category = listing.categoryEnum(),
                     contentDescription = listing.title,
                     modifier = Modifier.fillMaxSize()
