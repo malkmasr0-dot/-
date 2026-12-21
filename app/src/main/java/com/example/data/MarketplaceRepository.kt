@@ -1,6 +1,7 @@
 package com.example.data
 
 import android.content.Context
+import android.util.Base64
 import com.example.R
 import com.example.model.BrokerProfile
 import com.example.model.ClothingCategory
@@ -30,6 +31,8 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.snapshots
+import com.google.firebase.storage.FirebaseStorage
+import com.google.firebase.storage.StorageMetadata
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -50,6 +53,23 @@ class MarketplaceRepository(
     )
 
     private val secureRandom = SecureRandom()
+
+    private suspend fun storeListingImage(uid: String, listingId: String, source: String?): Pair<String, String>? {
+        val value = source?.trim()?.takeIf { it.isNotBlank() } ?: return null
+        if (value.startsWith("https://", true) || value.startsWith("http://", true)) return value to ""
+        val storage = FirebaseStorage.getInstance()
+        if (value.startsWith("gs://", true)) {
+            val reference = storage.getReferenceFromUrl(value)
+            return reference.downloadUrl.await().toString() to reference.path
+        }
+        val payload = value.substringAfter("base64,", value).substringAfter("base64:", value).filterNot { it.isWhitespace() }
+        val bytes = Base64.decode(payload, Base64.DEFAULT)
+        val path = "listing-images/$uid/$listingId.jpg"
+        val reference = storage.reference.child(path)
+        reference.putBytes(bytes, StorageMetadata.Builder().setContentType("image/jpeg").build()).await()
+        return reference.downloadUrl.await().toString() to path
+    }
+
 
     private fun requireUserId(): String =
         auth.currentUser?.uid
@@ -644,13 +664,14 @@ class MarketplaceRepository(
                 if (cleanBrand != null) require(cleanBrand.length <= 50) { "اسم الماركة طويل جداً" }
                 if (cleanArea != null) require(cleanArea.length <= 50) { "اسم المنطقة طويل جداً" }
                 if (originalPriceEgp != null) require(originalPriceEgp in 10..1000000) { "السعر الأصلي غير صالح" }
-                if (cleanImage != null) require(cleanImage.length <= 200000) { "حجم الصورة كبير جداً" }
+                if (cleanImage != null && !cleanImage.startsWith("http", true) && !cleanImage.startsWith("gs://", true)) require(cleanImage.length <= 200000) { "حجم الصورة كبير جداً" }
             }
             val effectiveTier = if (isFeatured && category != ClothingCategory.KUWAITI_PRODUCTS) FeaturedTier.FEATURED else FeaturedTier.STANDARD
             val effectiveBoostFee = if (effectiveTier == FeaturedTier.FEATURED) boostFeeEgp.coerceIn(10L, 10000L) else 0L
 
             val docRef = db.collection("listings").document()
             docPath = docRef.path
+            val storedImage = storeListingImage(uid, docRef.id, cleanImage)
             val payload = buildMap<String, Any> {
                 put("sellerId", uid)
                 put("sellerName", cleanSellerName)
@@ -665,7 +686,10 @@ class MarketplaceRepository(
                     put("governorate", cleanGov)
                     if (cleanArea != null) put("area", cleanArea)
                     if (originalPriceEgp != null) put("originalPriceEgp", originalPriceEgp)
-                    if (cleanImage != null) put("imageBase64", cleanImage)
+                    if (storedImage != null) {
+                        put("imageUrl", storedImage.first)
+                        if (storedImage.second.isNotBlank()) put("imagePath", storedImage.second)
+                    }
                     put("featuredTier", effectiveTier.name)
                     put("boostFeePaidEgp", effectiveBoostFee)
                 }
@@ -726,6 +750,7 @@ class MarketplaceRepository(
 
             val docRef = db.collection("listings").document(listingId)
             docPath = docRef.path
+            val storedImage = storeListingImage(requireUserId(), listingId, cleanImage)
             val updates = if (category == ClothingCategory.KUWAITI_PRODUCTS) {
                 mutableMapOf<String, Any>(
                     "title" to cleanTitle,
@@ -747,7 +772,14 @@ class MarketplaceRepository(
                     put("brand", cleanBrand ?: FieldValue.delete())
                     put("area", cleanArea ?: FieldValue.delete())
                     put("originalPriceEgp", originalPriceEgp ?: FieldValue.delete())
-                    put("imageBase64", cleanImage ?: FieldValue.delete())
+                    if (storedImage != null) {
+                        put("imageUrl", storedImage.first)
+                        if (storedImage.second.isNotBlank()) put("imagePath", storedImage.second)
+                    } else {
+                        put("imageUrl", FieldValue.delete())
+                        put("imagePath", FieldValue.delete())
+                        put("imageBase64", FieldValue.delete())
+                    }
                 }
             }
 
