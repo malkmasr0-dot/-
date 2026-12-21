@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, setPersistence, browserLocalPersistence, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import { getFirestore, collection, query, where, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js";
 
 // Public Firebase client configuration for the existing مستعملك project.
 const firebaseConfig = {
@@ -15,6 +16,7 @@ const FIRESTORE_DATABASE_ID = "ai-studio-android-7b35a918-7e52-4acd-a366-7885bb8
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app, FIRESTORE_DATABASE_ID);
+const storage = getStorage(app);
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
 
@@ -68,6 +70,17 @@ function imageSource(value) {
     (s.startsWith("R0lGOD") ? "image/gif" : "image/jpeg"));
   return "data:" + mime + ";base64," + s;
 }
+async function resolveImageSource(value) {
+  let candidate = value;
+  if (candidate && typeof candidate === "object") {
+    candidate = candidate.url || candidate.downloadURL || candidate.downloadUrl || candidate.imageUrl || candidate.src || candidate.dataUrl || candidate.data || candidate.imageBase64 || candidate.base64 || "";
+  }
+  if (typeof candidate === "string" && /^gs:\/\//i.test(candidate.trim())) {
+    try { return await getDownloadURL(storageRef(storage, candidate.trim())); }
+    catch (error) { console.warn("Could not resolve Firebase Storage image:", error); return ""; }
+  }
+  return imageSource(candidate);
+}
 function render() {
   const term=state.search.trim().toLocaleLowerCase("ar");
   let items=state.listings.filter(x => (state.category==="ALL" || x.category===state.category) &&
@@ -79,7 +92,7 @@ function render() {
   else items.sort((a,b)=>Number(b.createdAt?.seconds||0)-Number(a.createdAt?.seconds||0));
   $("#results-count").textContent=items.length+" إعلان";
   $("#product-grid").innerHTML=items.map(x=>{
-    const img=imageSource(x.imageBase64);
+    const img=x.displayImageUrl || imageSource(x.imageUrl || x.photoUrl || x.imageBase64);
     return `<article class="product-card" data-id="${safe(x.id)}">
       <div class="product-image">${img?`<img loading="lazy" src="${safe(img)}" alt="${safe(x.title)}" decoding="async">`:'<span class="image-placeholder">🛍️</span>'}
       <span class="product-tag">${safe(categoryNames[x.category]||"منتج")}</span></div>
@@ -95,7 +108,8 @@ async function loadListings() {
   try {
     const q=query(collection(db,"listings"),where("status","==","AVAILABLE"));
     const snap=await getDocs(q);
-    state.listings=snap.docs.map(d=>{const data=d.data();return {id:d.id,...data,category:normalizeCategory(data.category)};}).filter(x=>isLaunchArea(x.governorate) && ALLOWED_CATEGORIES.has(x.category));
+    const rawListings=snap.docs.map(d=>{const data=d.data();return {id:d.id,...data,category:normalizeCategory(data.category)};}).filter(x=>isLaunchArea(x.governorate) && ALLOWED_CATEGORIES.has(x.category));
+    state.listings=await Promise.all(rawListings.map(async item=>({...item,displayImageUrl:await resolveImageSource(item.imageUrl || item.photoUrl || item.imageBase64 || item.image || item.photo)})));
     notice(state.listings.length ? "الإعلانات المتاحة من سوق مستعملك المحلي." : "مفيش إعلانات منشورة لسه — كن أول واحد يعرض منتجه.");
     render();
   } catch(err) {
@@ -235,7 +249,7 @@ $("#category-chips").addEventListener("click",e=>{
 $("#product-grid").addEventListener("click",e=>{
   const card=e.target.closest("[data-id]");if(!card)return;
   const item=state.listings.find(x=>x.id===card.dataset.id);if(!item)return;
-  const img=imageSource(item.imageBase64);
+  const img=item.displayImageUrl || imageSource(item.imageUrl || item.photoUrl || item.imageBase64);
   $("#detail-content").innerHTML=`<button type="button" class="dialog-close" data-close="detail-dialog">×</button>
     ${img?`<img class="detail-image" src="${img}" alt="${safe(item.title)}">`:'<div class="product-image">🛍️</div>'}
     <h2>${safe(item.title)}</h2><div class="detail-price">${money(item.priceEgp)}</div>
@@ -245,6 +259,16 @@ $("#product-grid").addEventListener("click",e=>{
   $("#detail-dialog").showModal();
   $("#detail-contact").addEventListener("click",()=>toast("التواصل المباشر من الموقع لسه مش متاح."));
 });
+async function uploadListingImage(file) {
+  if (!file || !file.size) return null;
+  const dataUrl = await compressImage(file);
+  if (!dataUrl) return null;
+  const blob = await (await fetch(dataUrl)).blob();
+  const path = `listing-images/${state.user.uid}/${Date.now()}-${crypto.randomUUID()}.jpg`;
+  const target = storageRef(storage, path);
+  await uploadBytes(target, blob, { contentType: "image/jpeg", cacheControl: "public,max-age=31536000" });
+  return { imageUrl: await getDownloadURL(target), imagePath: path };
+}
 async function compressImage(file) {
   if(!file)return null;
   if(!file.type.startsWith("image/"))throw new Error("اختار ملف صورة صحيح.");
@@ -270,11 +294,11 @@ $("#listing-form").addEventListener("submit",async e=>{
     const priceEgp=Number(fd.get("priceEgp")), size=String(fd.get("size")||"غير مطلوب").trim() || "غير مطلوب";
     const governorate=String(fd.get("governorate")||"");
     if(title.length<3||description.length<5||!Number.isInteger(priceEgp)||priceEgp<10||priceEgp>500000||size.length>20)throw new Error("راجع البيانات المطلوبة والسعر.");
-    const imageBase64=await compressImage(fd.get("photo"));
+    const uploadedImage=await uploadListingImage(fd.get("photo"));
     await addDoc(collection(db,"listings"),{
       sellerId:state.user.uid,sellerName:(state.user.displayName||"عضو مستعملك").slice(0,60),
       title,description,category:String(fd.get("category")),size,condition:String(fd.get("condition")),
-      governorate,priceEgp,...(imageBase64?{imageBase64}:{}),
+      governorate,priceEgp,...(uploadedImage?uploadedImage:{}),
       featuredTier:"STANDARD",boostFeePaidEgp:0,status:"AVAILABLE",
       createdAt:serverTimestamp(),updatedAt:serverTimestamp()
     });
