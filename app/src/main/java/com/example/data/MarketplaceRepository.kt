@@ -32,7 +32,6 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.snapshots
 import com.google.firebase.storage.FirebaseStorage
-import com.google.firebase.storage.StorageMetadata
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -57,17 +56,53 @@ class MarketplaceRepository(
     private suspend fun storeListingImage(uid: String, listingId: String, source: String?): Pair<String, String>? {
         val value = source?.trim()?.takeIf { it.isNotBlank() } ?: return null
         if (value.startsWith("https://", true) || value.startsWith("http://", true)) return value to ""
-        val storage = FirebaseStorage.getInstance()
         if (value.startsWith("gs://", true)) {
-            val reference = storage.getReferenceFromUrl(value)
+            // Backward compatibility for older listings that still contain Firebase Storage paths.
+            val reference = FirebaseStorage.getInstance().getReferenceFromUrl(value)
             return reference.downloadUrl.await().toString() to reference.path
         }
-        val payload = (if (value.contains("base64:")) value.substringAfter("base64:") else value.substringAfter("base64,", value)).filterNot { it.isWhitespace() }
+        val payload = (if (value.contains("base64:")) value.substringAfter("base64:") else value.substringAfter("base64,", value))
+            .filterNot { it.isWhitespace() }
         val bytes = Base64.decode(payload, Base64.DEFAULT)
-        val path = "listing-images/$uid/$listingId.jpg"
-        val reference = storage.reference.child(path)
-        reference.putBytes(bytes, StorageMetadata.Builder().setContentType("image/jpeg").build()).await()
-        return reference.downloadUrl.await().toString() to path
+        val boundary = "----Mosta3mlak${System.currentTimeMillis()}"
+        val connection = (java.net.URL("https://api.cloudinary.com/v1_1/agdfqpdi/image/upload").openConnection() as java.net.HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            connectTimeout = 30000
+            readTimeout = 60000
+            setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+        }
+        try {
+            connection.outputStream.use { output ->
+                fun field(name: String, fieldValue: String) {
+                    output.write("--$boundary\\r\\n".toByteArray())
+                    output.write("Content-Disposition: form-data; name=\"$name\"\\r\\n\\r\\n".toByteArray())
+                    output.write(fieldValue.toByteArray())
+                    output.write("\\r\\n".toByteArray())
+                }
+                field("upload_preset", "mosta3mlak_upload")
+                field("folder", "mosta3mlak/listings")
+                output.write("--$boundary\\r\\n".toByteArray())
+                output.write("Content-Disposition: form-data; name=\"file\"; filename=\"$listingId.jpg\"\\r\\n".toByteArray())
+                output.write("Content-Type: image/jpeg\\r\\n\\r\\n".toByteArray())
+                output.write(bytes)
+                output.write("\\r\\n--$boundary--\\r\\n".toByteArray())
+            }
+            val status = connection.responseCode
+            val response = (if (status in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) {
+                val message = runCatching { org.json.JSONObject(response).optJSONObject("error")?.optString("message") }.getOrNull()
+                throw IllegalStateException(message?.takeIf { it.isNotBlank() } ?: "فشل رفع الصورة إلى Cloudinary (HTTP $status)")
+            }
+            val json = org.json.JSONObject(response)
+            val secureUrl = json.optString("secure_url").takeIf { it.startsWith("https://") }
+                ?: throw IllegalStateException("Cloudinary لم يُرجع رابط الصورة.")
+            val publicId = json.optString("public_id", "mosta3mlak/listings/$listingId")
+            return secureUrl to publicId
+        } finally {
+            connection.disconnect()
+        }
     }
 
 
