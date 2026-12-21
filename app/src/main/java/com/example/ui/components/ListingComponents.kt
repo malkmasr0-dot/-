@@ -129,7 +129,14 @@ fun GarmentArtwork(
     modifier: Modifier = Modifier
 ) {
     val decodedBitmap = rememberAsyncBase64Image(imageBase64)
-    if (decodedBitmap != null) {
+    if (isRemoteImageReference(imageBase64)) {
+        AsyncImage(
+            model = imageBase64?.trim(),
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+        )
+    } else if (decodedBitmap != null) {
         Image(
             bitmap = decodedBitmap,
             contentDescription = contentDescription,
