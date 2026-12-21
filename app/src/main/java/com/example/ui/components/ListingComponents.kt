@@ -77,6 +77,7 @@ import com.example.model.Listing
 import com.example.model.ListingStatus
 import com.example.util.formatEgp
 import com.example.util.rememberAsyncBase64Image
+import com.example.util.isRemoteImageReference
 
 val PLATFORM_FEATURED_BRANDS = listOf(
     "Nike",
