@@ -26,7 +26,7 @@ const ALLOWED_CATEGORIES = new Set(MARKET_CATEGORIES.map(([id])=>id));
 const categoryNames = Object.fromEntries(MARKET_CATEGORIES.map(([id,label])=>[id,label]));
 function setupCategories() {
   const tiles=$("#category-tiles"), chips=$("#category-chips"), select=document.querySelector('[name="category"]');
-  if (tiles) tiles.innerHTML=MARKET_CATEGORIES.map(([id,label,emoji])=>`<button type="button" class="category-tile" data-category="${id}"><span class="category-emoji">${emoji}</span><b>${label}</b><i>‹</i></button>`).join("");
+  if (tiles) tiles.innerHTML=MARKET_CATEGORIES.map(([id,label,emoji])=>{const photoClass=id==="WOMENS_CLOTHING"?"clothes-tile":id==="WOMEN_SHOES"?"shoes-tile":"";return `<button type="button" class="category-tile ${photoClass}" data-category="${id}"><span class="category-emoji">${emoji}</span><b>${label}</b><i>‹</i></button>`;}).join("");
   if (chips) chips.innerHTML='<button class="chip active" data-category="ALL">الكل</button>'+MARKET_CATEGORIES.map(([id,label])=>`<button class="chip" data-category="${id}">${label}</button>`).join("");
   if (select) select.innerHTML=MARKET_CATEGORIES.map(([id,label])=>`<option value="${id}">${label}</option>`).join("");
 }
