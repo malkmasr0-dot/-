@@ -63,6 +63,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.model.ASSIUT_DAIRUT_LOCATIONS
 import com.example.model.BAG_SIZES
 import com.example.model.ClothingCategory
@@ -227,6 +228,23 @@ fun SellItemScreen(
                         when {
                             isProcessingPhoto -> {
                                 CircularProgressIndicator()
+                            }
+                            isRemoteImageReference(imageBase64) -> {
+                                AsyncImage(
+                                    model = imageBase64?.trim(),
+                                    contentDescription = "صورة القطعة المختارة",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                Surface(
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
+                                ) {
+                                    IconButton(onClick = { imageBase64 = null }, modifier = Modifier.size(36.dp)) {
+                                        Icon(Icons.Filled.Close, contentDescription = "إزالة الصورة")
+                                    }
+                                }
                             }
                             previewBitmap != null -> {
                                 Image(
