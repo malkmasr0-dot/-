@@ -73,6 +73,7 @@ import com.example.model.SHOE_SIZES
 import com.example.util.encodeUriToCompressedBase64
 import com.example.util.formatEgp
 import com.example.util.rememberAsyncBase64Image
+import com.example.util.isRemoteImageReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
