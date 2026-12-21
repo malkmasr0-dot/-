@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.example.model.BrokerProfile
 import com.example.model.Listing
+import com.google.firebase.storage.FirebaseStorage
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -110,6 +112,21 @@ fun decodeBase64ToImageBitmap(base64: String?): ImageBitmap? {
     } catch (_: Exception) {
         null
     }
+}
+
+@Composable
+fun rememberResolvedImageReference(reference: String?): String? {
+    val state by produceState(initialValue = reference, key1 = reference) {
+        val source = reference?.trim().orEmpty()
+        value = if (source.startsWith("gs://", ignoreCase = true)) {
+            try {
+                withContext(Dispatchers.IO) {
+                    FirebaseStorage.getInstance().getReferenceFromUrl(source).downloadUrl.await().toString()
+                }
+            } catch (_: Exception) { null }
+        } else source.takeIf { it.isNotBlank() }
+    }
+    return state
 }
 
 @Composable
