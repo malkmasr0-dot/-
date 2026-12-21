@@ -271,10 +271,25 @@ async function uploadListingImage(file) {
   const dataUrl = await compressImage(file);
   if (!dataUrl) return null;
   const blob = await (await fetch(dataUrl)).blob();
-  const path = `listing-images/${state.user.uid}/${Date.now()}-${crypto.randomUUID()}.jpg`;
-  const target = storageRef(storage, path);
-  await uploadBytes(target, blob, { contentType: "image/jpeg", cacheControl: "public,max-age=31536000" });
-  return { imageUrl: await getDownloadURL(target), imagePath: path };
+  const form = new FormData();
+  form.append("file", blob, `mosta3mlak-${Date.now()}.jpg`);
+  form.append("upload_preset", "mosta3mlak_upload");
+  form.append("folder", "mosta3mlak/listings");
+  const response = await fetch("https://api.cloudinary.com/v1_1/agdfqpdi/image/upload", {
+    method: "POST",
+    body: form
+  });
+  const result = await response.json();
+  if (!response.ok || !result.secure_url) {
+    console.error("Cloudinary upload failed:", result);
+    throw new Error(result.error?.message || "فشل رفع الصورة. راجع إعداد Upload Preset في Cloudinary.");
+  }
+  return {
+    imageUrl: result.secure_url,
+    imagePath: result.public_id,
+    imagePublicId: result.public_id,
+    imageProvider: "cloudinary"
+  };
 }
 async function compressImage(file) {
   if(!file)return null;
