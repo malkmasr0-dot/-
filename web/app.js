@@ -44,10 +44,29 @@ const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":
 function toast(message) { const el=$("#toast"); el.textContent=message; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2600); }
 function notice(message, error=false) { const el=$("#notice"); el.textContent=message; el.classList.toggle("error",error); }
 function imageSource(value) {
-  if (!value) return "";
-  const s=String(value);
-  if (s.startsWith("data:image/") || s.startsWith("https://")) return s;
-  return "data:image/jpeg;base64,"+s;
+  if (value == null || value === "") return "";
+  let candidate = value;
+  if (typeof candidate === "object") {
+    candidate = candidate.url || candidate.downloadURL || candidate.downloadUrl ||
+      candidate.imageUrl || candidate.src || candidate.dataUrl || candidate.data ||
+      candidate.imageBase64 || candidate.base64 || "";
+  }
+  if (typeof candidate !== "string") return "";
+  let s = candidate.trim();
+  if (!s) return "";
+  if ((s.startsWith("{") && s.endsWith("}")) || (s.startsWith("[") && s.endsWith("]"))) {
+    try { return imageSource(JSON.parse(s)); } catch (_) {}
+  }
+  if (/^(https?:\/\/|data:image\/|blob:)/i.test(s)) return s;
+  if (/^gs:\/\//i.test(s)) return "";
+  if (/^data:/i.test(s)) return s;
+  // Raw Base64 (including URL-safe Base64) from older Android and web records.
+  s = s.replace(/^base64,/i, "").replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(s) || s.length < 16) return "";
+  const mime = s.startsWith("iVBOR") ? "image/png" :
+    (s.startsWith("UklGR") ? "image/webp" :
+    (s.startsWith("R0lGOD") ? "image/gif" : "image/jpeg"));
+  return "data:" + mime + ";base64," + s;
 }
 function render() {
   const term=state.search.trim().toLocaleLowerCase("ar");
@@ -62,7 +81,7 @@ function render() {
   $("#product-grid").innerHTML=items.map(x=>{
     const img=imageSource(x.imageBase64);
     return `<article class="product-card" data-id="${safe(x.id)}">
-      <div class="product-image">${img?`<img loading="lazy" src="${img}" alt="${safe(x.title)}">`:'<span class="image-placeholder">🛍️</span>'}
+      <div class="product-image">${img?`<img loading="lazy" src="${safe(img)}" alt="${safe(x.title)}" decoding="async">`:'<span class="image-placeholder">🛍️</span>'}
       <span class="product-tag">${safe(categoryNames[x.category]||"منتج")}</span></div>
       <div class="product-info"><h3>${safe(x.title)}</h3><div class="product-price">${money(x.priceEgp)}</div>
       <div class="product-meta"><span>📍 ${safe(x.governorate||"ملوي")}</span><span>${safe(conditionNames[x.condition]||"متاح")}</span></div></div></article>`;
