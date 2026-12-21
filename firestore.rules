@@ -1014,4 +1014,934 @@ service cloud.firestore {
       allow delete: if false;
     }
   }
+}))) &&
+          data.featuredTier in ['STANDARD', 'FEATURED'] &&
+          data.boostFeePaidEgp is int && data.boostFeePaidEgp >= 0 && data.boostFeePaidEgp <= 10000 &&
+          data.status in ['AVAILABLE', 'RESERVED', 'SOLD'];
+    }
+
+    function isValidOrder(data) {
+      return isValidId(data.listingId) &&
+             data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 100 &&
+             data.listingSize is string && data.listingSize.size() >= 1 && data.listingSize.size() <= 20 &&
+             data.listingPriceEgp is int && data.listingPriceEgp >= 10 && data.listingPriceEgp <= 500000 &&
+             data.platformFeeEgp is int && data.platformFeeEgp >= 0 && data.platformFeeEgp <= data.listingPriceEgp &&
+             (
+               (!('brokerCommissionEgp' in data) && data.sellerNetEgp is int && data.sellerNetEgp >= 0 && data.sellerNetEgp == data.listingPriceEgp - data.platformFeeEgp) ||
+               (('brokerCommissionEgp' in data) && data.brokerCommissionEgp is int && data.brokerCommissionEgp >= 0 && data.brokerCommissionEgp <= data.listingPriceEgp - data.platformFeeEgp && data.sellerNetEgp is int && data.sellerNetEgp >= 0 && data.sellerNetEgp == data.listingPriceEgp - data.platformFeeEgp - data.brokerCommissionEgp)
+             ) &&
+             (!('listingImageBase64' in data) || (data.listingImageBase64 is string && data.listingImageBase64.size() <= 200000)) &&
+             data.buyerId is string && data.buyerId.size() >= 1 && data.buyerId.size() <= 128 &&
+             data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 60 &&
+             data.buyerPhone is string && data.buyerPhone.size() >= 8 && data.buyerPhone.size() <= 20 &&
+             data.deliveryGovernorate is string && data.deliveryGovernorate.size() >= 2 && data.deliveryGovernorate.size() <= 40 &&
+             isLaunchLocation(data.deliveryGovernorate) &&
+             data.deliveryAddress is string && data.deliveryAddress.size() >= 5 && data.deliveryAddress.size() <= 250 &&
+             (!('buyerNote' in data) || (data.buyerNote is string && data.buyerNote.size() <= 200)) &&
+             isValidId(data.sellerId) &&
+             data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
+             data.paymentMethod == 'CASH_ON_DELIVERY' &&
+             (!('promoCode' in data) || (data.promoCode is string && data.promoCode.matches('^[A-Z0-9]{3,16}$'))) &&
+             (!('discountEgp' in data) || (data.discountEgp is int && data.discountEgp >= 0 && data.discountEgp < data.listingPriceEgp)) &&
+             (!('brokerId' in data) || isValidId(data.brokerId)) &&
+             (!('brokerCode' in data) || (data.brokerCode is string && data.brokerCode.matches('^[A-Z0-9]{3,16}$'))) &&
+             (!('brokerName' in data) || (data.brokerName is string && data.brokerName.size() >= 1 && data.brokerName.size() <= 60)) &&
+             (!('submittedPin' in data) || (data.submittedPin is string && data.submittedPin.matches('^[0-9]{6}$'))) &&
+             data.status in ['PENDING', 'CONFIRMED', 'DELIVERED', 'CANCELLED', 'DECLINED'];
+    }
+
+    function isValidPromoCodeId(code) {
+      return code is string && code.matches('^[A-Z0-9]{3,16}$');
+    }
+
+    function isValidPromoCode(data) {
+      return isValidPromoCodeId(data.code) &&
+             data.discountPercent is int && data.discountPercent >= 5 && data.discountPercent <= 50 &&
+             data.isActive is bool;
+    }
+
+    function isValidBrokerProfile(data) {
+      return isValidPromoCodeId(data.code) &&
+             isValidId(data.brokerId) &&
+             data.brokerName is string && data.brokerName.size() >= 1 && data.brokerName.size() <= 60 &&
+             data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 &&
+             data.zone is string && data.zone.size() >= 2 && data.zone.size() <= 40 &&
+             isLaunchLocation(data.zone) &&
+             data.commissionPercent is int && data.commissionPercent >= 2 && data.commissionPercent <= 15 &&
+             data.isActive is bool;
+    }
+
+    function isValidPriceOffer(data) {
+      return isValidId(data.listingId) &&
+             data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 100 &&
+             data.listingPriceEgp is int && data.listingPriceEgp >= 10 && data.listingPriceEgp <= 500000 &&
+             data.offeredPriceEgp is int && data.offeredPriceEgp >= 10 && data.offeredPriceEgp < data.listingPriceEgp &&
+             (!('listingImageBase64' in data) || (data.listingImageBase64 is string && data.listingImageBase64.size() <= 200000)) &&
+             data.buyerId is string && data.buyerId.size() >= 1 && data.buyerId.size() <= 128 &&
+             data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 60 &&
+             isValidId(data.sellerId) &&
+             data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
+             data.status in ['PENDING', 'ACCEPTED', 'DECLINED'];
+    }
+
+    function isValidReview(data) {
+      return isValidId(data.orderId) &&
+             isValidId(data.listingId) &&
+             data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 100 &&
+             isValidId(data.sellerId) &&
+             data.buyerId is string && data.buyerId.size() >= 1 && data.buyerId.size() <= 128 &&
+             data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 60 &&
+             data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+             (!('comment' in data) || (data.comment is string && data.comment.size() <= 250));
+    }
+
+    function isValidPlatformConfig(data) {
+      return data.commissionPercent is int && data.commissionPercent >= 1 && data.commissionPercent <= 25 &&
+             data.boostFeeEgp is int && data.boostFeeEgp >= 10 && data.boostFeeEgp <= 5000;
+    }
+
+    function isValidReport(data) {
+      return isValidId(data.listingId) &&
+             data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 100 &&
+             isValidId(data.sellerId) &&
+             data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
+             data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 80 &&
+             (!('details' in data) || (data.details is string && data.details.size() <= 300)) &&
+             data.status in ['OPEN', 'RESOLVED', 'DISMISSED'];
+    }
+
+    // --- COLLECTIONS ---
+    match /platform_config/{docId} {
+      allow get: if isSignedIn() && docId == 'settings';
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+                               docId == 'settings' &&
+                               isValidPlatformConfig(incoming()) &&
+                               incoming().keys().hasAll(['commissionPercent', 'boostFeeEgp', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['commissionPercent', 'boostFeeEgp', 'updatedAt']) &&
+                               incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'governorate', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'governorate', 'phone', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'governorate', 'phone', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /favorites/{listingId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(listingId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(listingId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().listingId == listingId &&
+                         incoming().keys().hasAll(['userId', 'listingId', 'title', 'priceEgp', 'size', 'governorate', 'category', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'listingId', 'title', 'priceEgp', 'size', 'governorate', 'category', 'imageBase64', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidFavoriteItem(incoming());
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(listingId) && request.auth.uid == userId;
+      }
+    }
+
+    match /listings/{listingId} {
+      // Public visitors may read available listings; private states remain owner/admin only.
+      allow get: if isValidId(listingId) &&
+                    (existing().status == 'AVAILABLE' ||
+                     (isSignedIn() && (existing().sellerId == request.auth.uid || isAdmin())));
+
+      allow list: if existing().status == 'AVAILABLE' ||
+                     (isSignedIn() && (existing().sellerId == request.auth.uid || isAdmin()));
+
+      allow create: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       isValidListing(incoming()) &&
+                        isLaunchCategory(incoming().category) &&
+                        isLaunchLocation(incoming().governorate) &&
+                       incoming().sellerId == request.auth.uid &&
+                       incoming().status == 'AVAILABLE' &&
+                       ((incoming().featuredTier == 'STANDARD' && incoming().boostFeePaidEgp == 0) ||
+                        (incoming().featuredTier == 'FEATURED' && incoming().boostFeePaidEgp >= 10)) &&
+                       incoming().keys().hasAll(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'governorate', 'priceEgp', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'imageUrl', 'imagePath', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       isValidListing(incoming()) &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           existing().sellerId == request.auth.uid &&
+                           existing().status != 'SOLD' &&
+                           (
+                             // Action: Edit listing details (preserves status & boost fields)
+                             (isLaunchCategory(incoming().category) &&
+                              isLaunchLocation(incoming().governorate) &&
+                              incoming().status == existing().status &&
+                              incoming().featuredTier == existing().featuredTier &&
+                              incoming().boostFeePaidEgp == existing().boostFeePaidEgp &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'imageUrl', 'imagePath', 'updatedAt'])) ||
+                             // Action: Upgrade listing to FEATURED
+                             (existing().featuredTier == 'STANDARD' &&
+                              incoming().featuredTier == 'FEATURED' &&
+                              incoming().boostFeePaidEgp >= 10 &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['featuredTier', 'boostFeePaidEgp', 'updatedAt'])) ||
+                             // Action: Transition listing status
+                             (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                           )
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(listingId) && (existing().sellerId == request.auth.uid || isAdmin());
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() &&
+                    isValidId(orderId) &&
+                    (existing().buyerId == request.auth.uid || existing().sellerId == request.auth.uid || (('brokerId' in existing()) && existing().brokerId == request.auth.uid) || isAdmin());
+
+      allow list: if isSignedIn() &&
+                     (existing().buyerId == request.auth.uid || existing().sellerId == request.auth.uid || (('brokerId' in existing()) && existing().brokerId == request.auth.uid) || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidOrder(incoming()) &&
+                       incoming().buyerId == request.auth.uid &&
+                       incoming().sellerId != request.auth.uid &&
+                       (!('brokerId' in incoming()) || incoming().brokerId != request.auth.uid) &&
+                       incoming().status == 'PENDING' &&
+                       !('submittedPin' in incoming()) &&
+                       incoming().keys().hasAll(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'sellerId', 'sellerName', 'paymentMethod', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'listingImageBase64', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'buyerNote', 'sellerId', 'sellerName', 'paymentMethod', 'promoCode', 'discountEgp', 'brokerId', 'brokerCode', 'brokerName', 'brokerCommissionEgp', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       existsAfter(/databases/$(database)/documents/orders/$(orderId)/protection/pin) &&
+                       exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'AVAILABLE' &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId &&
+                        isLaunchCategory(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.category) &&
+                        isLaunchLocation(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.governorate);
+
+      allow update: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidOrder(incoming()) &&
+                       incoming().listingId == existing().listingId &&
+                       incoming().listingTitle == existing().listingTitle &&
+                       incoming().listingSize == existing().listingSize &&
+                       incoming().listingPriceEgp == existing().listingPriceEgp &&
+                       incoming().platformFeeEgp == existing().platformFeeEgp &&
+                       incoming().sellerNetEgp == existing().sellerNetEgp &&
+                       incoming().buyerId == existing().buyerId &&
+                       incoming().buyerName == existing().buyerName &&
+                       incoming().buyerPhone == existing().buyerPhone &&
+                       incoming().deliveryGovernorate == existing().deliveryGovernorate &&
+                       incoming().deliveryAddress == existing().deliveryAddress &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().sellerName == existing().sellerName &&
+                       incoming().paymentMethod == existing().paymentMethod &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           !(existing().status in ['DELIVERED', 'CANCELLED', 'DECLINED']) &&
+                           (
+                             // Action: Buyer cancels a pending order
+                             (request.auth.uid == existing().buyerId &&
+                              existing().status == 'PENDING' &&
+                              incoming().status == 'CANCELLED' &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                             // Action: Seller confirms a pending order
+                             (request.auth.uid == existing().sellerId &&
+                              existing().status == 'PENDING' &&
+                              incoming().status == 'CONFIRMED' &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                             // Action: Seller declines a pending or confirmed order
+                             (request.auth.uid == existing().sellerId &&
+                              existing().status in ['PENDING', 'CONFIRMED'] &&
+                              incoming().status == 'DECLINED' &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                             // Action: Seller marks confirmed order delivered ONLY with buyer's 6-digit protection PIN
+                             (request.auth.uid == existing().sellerId &&
+                              existing().status == 'CONFIRMED' &&
+                              incoming().status == 'DELIVERED' &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'submittedPin', 'updatedAt']) &&
+                              incoming().submittedPin is string &&
+                              get(/databases/$(database)/documents/orders/$(orderId)/protection/pin).data.pin == incoming().submittedPin)
+                           )
+                         )
+                       );
+
+      allow delete: if false;
+
+      match /protection/{docId} {
+        allow get: if isSignedIn() && isValidId(orderId) && docId == 'pin' && (existing().buyerId == request.auth.uid || isAdmin());
+        allow list: if isAdmin();
+        allow create: if isSignedIn() &&
+                         isValidId(orderId) &&
+                         docId == 'pin' &&
+                         incoming().buyerId == request.auth.uid &&
+                         incoming().orderId == orderId &&
+                         isValidId(incoming().sellerId) &&
+                         incoming().sellerId != request.auth.uid &&
+                         incoming().pin is string &&
+                         incoming().pin.matches('^[0-9]{6}$') &&
+                         incoming().keys().hasAll(['orderId', 'buyerId', 'sellerId', 'pin', 'createdAt']) &&
+                         incoming().keys().hasOnly(['orderId', 'buyerId', 'sellerId', 'pin', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    match /reports/{reportId} {
+      allow get, list: if isSignedIn() && (existing().reporterId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().reporterId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       isValidReport(incoming()) &&
+                       incoming().keys().hasAll(['listingId', 'listingTitle', 'sellerId', 'reporterId', 'reason', 'status', 'createdAt']) &&
+                       incoming().keys().hasOnly(['listingId', 'listingTitle', 'sellerId', 'reporterId', 'reason', 'details', 'status', 'createdAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+      allow update: if isAdmin() &&
+                       isValidId(reportId) &&
+                       isValidReport(incoming()) &&
+                       incoming().listingId == existing().listingId &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().reporterId == existing().reporterId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+
+    match /promo_codes/{code} {
+      allow get: if isSignedIn() && isValidPromoCodeId(code);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidPromoCodeId(code) &&
+                       incoming().code == code &&
+                       isValidPromoCode(incoming()) &&
+                       incoming().keys().hasAll(['code', 'discountPercent', 'isActive', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['code', 'discountPercent', 'isActive', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow update: if isAdmin() &&
+                       isValidPromoCodeId(code) &&
+                       incoming().code == existing().code &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidPromoCode(incoming()) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['discountPercent', 'isActive', 'updatedAt']);
+      allow delete: if isAdmin() && isValidPromoCodeId(code);
+    }
+
+    match /price_offers/{offerId} {
+      allow get, list: if isSignedIn() && (existing().buyerId == request.auth.uid || existing().sellerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(offerId) &&
+                       isValidPriceOffer(incoming()) &&
+                       incoming().buyerId == request.auth.uid &&
+                       incoming().sellerId != request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll(['listingId', 'listingTitle', 'listingPriceEgp', 'offeredPriceEgp', 'buyerId', 'buyerName', 'sellerId', 'sellerName', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['listingId', 'listingTitle', 'listingPriceEgp', 'offeredPriceEgp', 'listingImageBase64', 'buyerId', 'buyerName', 'sellerId', 'sellerName', 'note', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'AVAILABLE' &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId &&
+                       isLaunchCategory(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.category) &&
+                       isLaunchLocation(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.governorate);
+      allow update: if isSignedIn() &&
+                       isValidId(offerId) &&
+                       isValidPriceOffer(incoming()) &&
+                       existing().status == 'PENDING' &&
+                       incoming().sellerId == request.auth.uid &&
+                       incoming().status in ['ACCEPTED', 'DECLINED'] &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isSignedIn() &&
+                       isValidId(offerId) &&
+                       existing().buyerId == request.auth.uid &&
+                       existing().status == 'PENDING';
+    }
+
+    match /reviews/{orderId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidReview(incoming()) &&
+                       incoming().buyerId == request.auth.uid &&
+                       incoming().orderId == orderId &&
+                       incoming().keys().hasAll(['orderId', 'listingId', 'listingTitle', 'sellerId', 'buyerId', 'buyerName', 'rating', 'createdAt']) &&
+                       incoming().keys().hasOnly(['orderId', 'listingId', 'listingTitle', 'sellerId', 'buyerId', 'buyerName', 'rating', 'comment', 'createdAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       exists(/databases/$(database)/documents/orders/$(orderId)) &&
+                       get(/databases/$(database)/documents/orders/$(orderId)).data.buyerId == request.auth.uid &&
+                       get(/databases/$(database)/documents/orders/$(orderId)).data.sellerId == incoming().sellerId &&
+                       get(/databases/$(database)/documents/orders/$(orderId)).data.status == 'DELIVERED';
+      allow update, delete: if false;
+    }
+
+    match /broker_codes/{code} {
+      allow get: if isSignedIn() && isValidPromoCodeId(code);
+      allow list: if isSignedIn() && (existing().brokerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidPromoCodeId(code) &&
+                       incoming().code == code &&
+                       incoming().brokerId == request.auth.uid &&
+                       incoming().isActive == true &&
+                       isValidBrokerProfile(incoming()) &&
+                       incoming().keys().hasAll(['code', 'brokerId', 'brokerName', 'phone', 'zone', 'commissionPercent', 'isActive', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['code', 'brokerId', 'brokerName', 'phone', 'zone', 'commissionPercent', 'isActive', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow update: if isSignedIn() &&
+                       isValidPromoCodeId(code) &&
+                       incoming().code == existing().code &&
+                       incoming().brokerId == existing().brokerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidBrokerProfile(incoming()) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         (existing().brokerId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['brokerName', 'phone', 'zone', 'commissionPercent', 'isActive', 'updatedAt'])) ||
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['commissionPercent', 'isActive', 'updatedAt']))
+                       );
+      allow delete: if isAdmin() && isValidPromoCodeId(code);
+    }
+
+    match /order_disputes/{disputeId} {
+      function linkedOrder() {
+        return get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data;
+      }
+      allow get, list: if isSignedIn() &&
+        (resource.data.reporterId == request.auth.uid ||
+         resource.data.otherPartyId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        isValidId(disputeId) &&
+        request.resource.data.keys().hasAll(['orderId', 'reporterId', 'otherPartyId', 'reason', 'details', 'status', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['orderId', 'reporterId', 'otherPartyId', 'reason', 'details', 'status', 'createdAt']) &&
+        isValidId(request.resource.data.orderId) &&
+        request.resource.data.reporterId == request.auth.uid &&
+        request.resource.data.otherPartyId is string &&
+        request.resource.data.reason is string && request.resource.data.reason.size() >= 3 && request.resource.data.reason.size() <= 80 &&
+        request.resource.data.details is string && request.resource.data.details.size() >= 10 && request.resource.data.details.size() <= 500 &&
+        request.resource.data.status == 'OPEN' &&
+        request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
+        exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId)) &&
+        (linkedOrder().buyerId == request.auth.uid || linkedOrder().sellerId == request.auth.uid) &&
+        request.resource.data.otherPartyId ==
+          (linkedOrder().buyerId == request.auth.uid ? linkedOrder().sellerId : linkedOrder().buyerId) &&
+        linkedOrder().status in ['PENDING', 'CONFIRMED', 'DELIVERED'];
+      allow update: if isAdmin() &&
+        isValidId(disputeId) &&
+        request.resource.data.orderId == resource.data.orderId &&
+        request.resource.data.reporterId == resource.data.reporterId &&
+        request.resource.data.otherPartyId == resource.data.otherPartyId &&
+        request.resource.data.reason == resource.data.reason &&
+        request.resource.data.details == resource.data.details &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.status in ['OPEN', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED'] &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if false;
+    }
+  }
+}))) &&
+          data.featuredTier in ['STANDARD', 'FEATURED'] &&
+          data.boostFeePaidEgp is int && data.boostFeePaidEgp >= 0 && data.boostFeePaidEgp <= 10000 &&
+          data.status in ['AVAILABLE', 'RESERVED', 'SOLD'];
+    }
+
+    function isValidOrder(data) {
+      return isValidId(data.listingId) &&
+             data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 100 &&
+             data.listingSize is string && data.listingSize.size() >= 1 && data.listingSize.size() <= 20 &&
+             data.listingPriceEgp is int && data.listingPriceEgp >= 10 && data.listingPriceEgp <= 500000 &&
+             data.platformFeeEgp is int && data.platformFeeEgp >= 0 && data.platformFeeEgp <= data.listingPriceEgp &&
+             (
+               (!('brokerCommissionEgp' in data) && data.sellerNetEgp is int && data.sellerNetEgp >= 0 && data.sellerNetEgp == data.listingPriceEgp - data.platformFeeEgp) ||
+               (('brokerCommissionEgp' in data) && data.brokerCommissionEgp is int && data.brokerCommissionEgp >= 0 && data.brokerCommissionEgp <= data.listingPriceEgp - data.platformFeeEgp && data.sellerNetEgp is int && data.sellerNetEgp >= 0 && data.sellerNetEgp == data.listingPriceEgp - data.platformFeeEgp - data.brokerCommissionEgp)
+             ) &&
+             (!('listingImageBase64' in data) || (data.listingImageBase64 is string && data.listingImageBase64.size() <= 200000)) &&
+             data.buyerId is string && data.buyerId.size() >= 1 && data.buyerId.size() <= 128 &&
+             data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 60 &&
+             data.buyerPhone is string && data.buyerPhone.size() >= 8 && data.buyerPhone.size() <= 20 &&
+             data.deliveryGovernorate is string && data.deliveryGovernorate.size() >= 2 && data.deliveryGovernorate.size() <= 40 &&
+             isLaunchLocation(data.deliveryGovernorate) &&
+             data.deliveryAddress is string && data.deliveryAddress.size() >= 5 && data.deliveryAddress.size() <= 250 &&
+             (!('buyerNote' in data) || (data.buyerNote is string && data.buyerNote.size() <= 200)) &&
+             isValidId(data.sellerId) &&
+             data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
+             data.paymentMethod == 'CASH_ON_DELIVERY' &&
+             (!('promoCode' in data) || (data.promoCode is string && data.promoCode.matches('^[A-Z0-9]{3,16}$'))) &&
+             (!('discountEgp' in data) || (data.discountEgp is int && data.discountEgp >= 0 && data.discountEgp < data.listingPriceEgp)) &&
+             (!('brokerId' in data) || isValidId(data.brokerId)) &&
+             (!('brokerCode' in data) || (data.brokerCode is string && data.brokerCode.matches('^[A-Z0-9]{3,16}$'))) &&
+             (!('brokerName' in data) || (data.brokerName is string && data.brokerName.size() >= 1 && data.brokerName.size() <= 60)) &&
+             (!('submittedPin' in data) || (data.submittedPin is string && data.submittedPin.matches('^[0-9]{6}$'))) &&
+             data.status in ['PENDING', 'CONFIRMED', 'DELIVERED', 'CANCELLED', 'DECLINED'];
+    }
+
+    function isValidPromoCodeId(code) {
+      return code is string && code.matches('^[A-Z0-9]{3,16}$');
+    }
+
+    function isValidPromoCode(data) {
+      return isValidPromoCodeId(data.code) &&
+             data.discountPercent is int && data.discountPercent >= 5 && data.discountPercent <= 50 &&
+             data.isActive is bool;
+    }
+
+    function isValidBrokerProfile(data) {
+      return isValidPromoCodeId(data.code) &&
+             isValidId(data.brokerId) &&
+             data.brokerName is string && data.brokerName.size() >= 1 && data.brokerName.size() <= 60 &&
+             data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 &&
+             data.zone is string && data.zone.size() >= 2 && data.zone.size() <= 40 &&
+             isLaunchLocation(data.zone) &&
+             data.commissionPercent is int && data.commissionPercent >= 2 && data.commissionPercent <= 15 &&
+             data.isActive is bool;
+    }
+
+    function isValidPriceOffer(data) {
+      return isValidId(data.listingId) &&
+             data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 100 &&
+             data.listingPriceEgp is int && data.listingPriceEgp >= 10 && data.listingPriceEgp <= 500000 &&
+             data.offeredPriceEgp is int && data.offeredPriceEgp >= 10 && data.offeredPriceEgp < data.listingPriceEgp &&
+             (!('listingImageBase64' in data) || (data.listingImageBase64 is string && data.listingImageBase64.size() <= 200000)) &&
+             data.buyerId is string && data.buyerId.size() >= 1 && data.buyerId.size() <= 128 &&
+             data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 60 &&
+             isValidId(data.sellerId) &&
+             data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
+             data.status in ['PENDING', 'ACCEPTED', 'DECLINED'];
+    }
+
+    function isValidReview(data) {
+      return isValidId(data.orderId) &&
+             isValidId(data.listingId) &&
+             data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 100 &&
+             isValidId(data.sellerId) &&
+             data.buyerId is string && data.buyerId.size() >= 1 && data.buyerId.size() <= 128 &&
+             data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 60 &&
+             data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+             (!('comment' in data) || (data.comment is string && data.comment.size() <= 250));
+    }
+
+    function isValidPlatformConfig(data) {
+      return data.commissionPercent is int && data.commissionPercent >= 1 && data.commissionPercent <= 25 &&
+             data.boostFeeEgp is int && data.boostFeeEgp >= 10 && data.boostFeeEgp <= 5000;
+    }
+
+    function isValidReport(data) {
+      return isValidId(data.listingId) &&
+             data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 100 &&
+             isValidId(data.sellerId) &&
+             data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
+             data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 80 &&
+             (!('details' in data) || (data.details is string && data.details.size() <= 300)) &&
+             data.status in ['OPEN', 'RESOLVED', 'DISMISSED'];
+    }
+
+    // --- COLLECTIONS ---
+    match /platform_config/{docId} {
+      allow get: if isSignedIn() && docId == 'settings';
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+                               docId == 'settings' &&
+                               isValidPlatformConfig(incoming()) &&
+                               incoming().keys().hasAll(['commissionPercent', 'boostFeeEgp', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['commissionPercent', 'boostFeeEgp', 'updatedAt']) &&
+                               incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'governorate', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'governorate', 'phone', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'governorate', 'phone', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /favorites/{listingId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(listingId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(listingId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().listingId == listingId &&
+                         incoming().keys().hasAll(['userId', 'listingId', 'title', 'priceEgp', 'size', 'governorate', 'category', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'listingId', 'title', 'priceEgp', 'size', 'governorate', 'category', 'imageBase64', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidFavoriteItem(incoming());
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(listingId) && request.auth.uid == userId;
+      }
+    }
+
+    match /listings/{listingId} {
+      // Public visitors may read available listings; private states remain owner/admin only.
+      allow get: if isValidId(listingId) &&
+                    (existing().status == 'AVAILABLE' ||
+                     (isSignedIn() && (existing().sellerId == request.auth.uid || isAdmin())));
+
+      allow list: if existing().status == 'AVAILABLE' ||
+                     (isSignedIn() && (existing().sellerId == request.auth.uid || isAdmin()));
+
+      allow create: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       isValidListing(incoming()) &&
+                        isLaunchCategory(incoming().category) &&
+                        isLaunchLocation(incoming().governorate) &&
+                       incoming().sellerId == request.auth.uid &&
+                       incoming().status == 'AVAILABLE' &&
+                       ((incoming().featuredTier == 'STANDARD' && incoming().boostFeePaidEgp == 0) ||
+                        (incoming().featuredTier == 'FEATURED' && incoming().boostFeePaidEgp >= 10)) &&
+                       incoming().keys().hasAll(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'governorate', 'priceEgp', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       isValidListing(incoming()) &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           existing().sellerId == request.auth.uid &&
+                           existing().status != 'SOLD' &&
+                           (
+                             // Action: Edit listing details (preserves status & boost fields)
+                             (isLaunchCategory(incoming().category) &&
+                              isLaunchLocation(incoming().governorate) &&
+                              incoming().status == existing().status &&
+                              incoming().featuredTier == existing().featuredTier &&
+                              incoming().boostFeePaidEgp == existing().boostFeePaidEgp &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'updatedAt'])) ||
+                             // Action: Upgrade listing to FEATURED
+                             (existing().featuredTier == 'STANDARD' &&
+                              incoming().featuredTier == 'FEATURED' &&
+                              incoming().boostFeePaidEgp >= 10 &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['featuredTier', 'boostFeePaidEgp', 'updatedAt'])) ||
+                             // Action: Transition listing status
+                             (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                           )
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(listingId) && (existing().sellerId == request.auth.uid || isAdmin());
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() &&
+                    isValidId(orderId) &&
+                    (existing().buyerId == request.auth.uid || existing().sellerId == request.auth.uid || (('brokerId' in existing()) && existing().brokerId == request.auth.uid) || isAdmin());
+
+      allow list: if isSignedIn() &&
+                     (existing().buyerId == request.auth.uid || existing().sellerId == request.auth.uid || (('brokerId' in existing()) && existing().brokerId == request.auth.uid) || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidOrder(incoming()) &&
+                       incoming().buyerId == request.auth.uid &&
+                       incoming().sellerId != request.auth.uid &&
+                       (!('brokerId' in incoming()) || incoming().brokerId != request.auth.uid) &&
+                       incoming().status == 'PENDING' &&
+                       !('submittedPin' in incoming()) &&
+                       incoming().keys().hasAll(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'sellerId', 'sellerName', 'paymentMethod', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['listingId', 'listingTitle', 'listingSize', 'listingPriceEgp', 'platformFeeEgp', 'sellerNetEgp', 'listingImageBase64', 'buyerId', 'buyerName', 'buyerPhone', 'deliveryGovernorate', 'deliveryAddress', 'buyerNote', 'sellerId', 'sellerName', 'paymentMethod', 'promoCode', 'discountEgp', 'brokerId', 'brokerCode', 'brokerName', 'brokerCommissionEgp', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       existsAfter(/databases/$(database)/documents/orders/$(orderId)/protection/pin) &&
+                       exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'AVAILABLE' &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId &&
+                        isLaunchCategory(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.category) &&
+                        isLaunchLocation(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.governorate);
+
+      allow update: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidOrder(incoming()) &&
+                       incoming().listingId == existing().listingId &&
+                       incoming().listingTitle == existing().listingTitle &&
+                       incoming().listingSize == existing().listingSize &&
+                       incoming().listingPriceEgp == existing().listingPriceEgp &&
+                       incoming().platformFeeEgp == existing().platformFeeEgp &&
+                       incoming().sellerNetEgp == existing().sellerNetEgp &&
+                       incoming().buyerId == existing().buyerId &&
+                       incoming().buyerName == existing().buyerName &&
+                       incoming().buyerPhone == existing().buyerPhone &&
+                       incoming().deliveryGovernorate == existing().deliveryGovernorate &&
+                       incoming().deliveryAddress == existing().deliveryAddress &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().sellerName == existing().sellerName &&
+                       incoming().paymentMethod == existing().paymentMethod &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           !(existing().status in ['DELIVERED', 'CANCELLED', 'DECLINED']) &&
+                           (
+                             // Action: Buyer cancels a pending order
+                             (request.auth.uid == existing().buyerId &&
+                              existing().status == 'PENDING' &&
+                              incoming().status == 'CANCELLED' &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                             // Action: Seller confirms a pending order
+                             (request.auth.uid == existing().sellerId &&
+                              existing().status == 'PENDING' &&
+                              incoming().status == 'CONFIRMED' &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                             // Action: Seller declines a pending or confirmed order
+                             (request.auth.uid == existing().sellerId &&
+                              existing().status in ['PENDING', 'CONFIRMED'] &&
+                              incoming().status == 'DECLINED' &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                             // Action: Seller marks confirmed order delivered ONLY with buyer's 6-digit protection PIN
+                             (request.auth.uid == existing().sellerId &&
+                              existing().status == 'CONFIRMED' &&
+                              incoming().status == 'DELIVERED' &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'submittedPin', 'updatedAt']) &&
+                              incoming().submittedPin is string &&
+                              get(/databases/$(database)/documents/orders/$(orderId)/protection/pin).data.pin == incoming().submittedPin)
+                           )
+                         )
+                       );
+
+      allow delete: if false;
+
+      match /protection/{docId} {
+        allow get: if isSignedIn() && isValidId(orderId) && docId == 'pin' && (existing().buyerId == request.auth.uid || isAdmin());
+        allow list: if isAdmin();
+        allow create: if isSignedIn() &&
+                         isValidId(orderId) &&
+                         docId == 'pin' &&
+                         incoming().buyerId == request.auth.uid &&
+                         incoming().orderId == orderId &&
+                         isValidId(incoming().sellerId) &&
+                         incoming().sellerId != request.auth.uid &&
+                         incoming().pin is string &&
+                         incoming().pin.matches('^[0-9]{6}$') &&
+                         incoming().keys().hasAll(['orderId', 'buyerId', 'sellerId', 'pin', 'createdAt']) &&
+                         incoming().keys().hasOnly(['orderId', 'buyerId', 'sellerId', 'pin', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    match /reports/{reportId} {
+      allow get, list: if isSignedIn() && (existing().reporterId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().reporterId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       isValidReport(incoming()) &&
+                       incoming().keys().hasAll(['listingId', 'listingTitle', 'sellerId', 'reporterId', 'reason', 'status', 'createdAt']) &&
+                       incoming().keys().hasOnly(['listingId', 'listingTitle', 'sellerId', 'reporterId', 'reason', 'details', 'status', 'createdAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+      allow update: if isAdmin() &&
+                       isValidId(reportId) &&
+                       isValidReport(incoming()) &&
+                       incoming().listingId == existing().listingId &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().reporterId == existing().reporterId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+
+    match /promo_codes/{code} {
+      allow get: if isSignedIn() && isValidPromoCodeId(code);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidPromoCodeId(code) &&
+                       incoming().code == code &&
+                       isValidPromoCode(incoming()) &&
+                       incoming().keys().hasAll(['code', 'discountPercent', 'isActive', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['code', 'discountPercent', 'isActive', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow update: if isAdmin() &&
+                       isValidPromoCodeId(code) &&
+                       incoming().code == existing().code &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidPromoCode(incoming()) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['discountPercent', 'isActive', 'updatedAt']);
+      allow delete: if isAdmin() && isValidPromoCodeId(code);
+    }
+
+    match /price_offers/{offerId} {
+      allow get, list: if isSignedIn() && (existing().buyerId == request.auth.uid || existing().sellerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(offerId) &&
+                       isValidPriceOffer(incoming()) &&
+                       incoming().buyerId == request.auth.uid &&
+                       incoming().sellerId != request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll(['listingId', 'listingTitle', 'listingPriceEgp', 'offeredPriceEgp', 'buyerId', 'buyerName', 'sellerId', 'sellerName', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['listingId', 'listingTitle', 'listingPriceEgp', 'offeredPriceEgp', 'listingImageBase64', 'buyerId', 'buyerName', 'sellerId', 'sellerName', 'note', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'AVAILABLE' &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId &&
+                       isLaunchCategory(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.category) &&
+                       isLaunchLocation(get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.governorate);
+      allow update: if isSignedIn() &&
+                       isValidId(offerId) &&
+                       isValidPriceOffer(incoming()) &&
+                       existing().status == 'PENDING' &&
+                       incoming().sellerId == request.auth.uid &&
+                       incoming().status in ['ACCEPTED', 'DECLINED'] &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isSignedIn() &&
+                       isValidId(offerId) &&
+                       existing().buyerId == request.auth.uid &&
+                       existing().status == 'PENDING';
+    }
+
+    match /reviews/{orderId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidReview(incoming()) &&
+                       incoming().buyerId == request.auth.uid &&
+                       incoming().orderId == orderId &&
+                       incoming().keys().hasAll(['orderId', 'listingId', 'listingTitle', 'sellerId', 'buyerId', 'buyerName', 'rating', 'createdAt']) &&
+                       incoming().keys().hasOnly(['orderId', 'listingId', 'listingTitle', 'sellerId', 'buyerId', 'buyerName', 'rating', 'comment', 'createdAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       exists(/databases/$(database)/documents/orders/$(orderId)) &&
+                       get(/databases/$(database)/documents/orders/$(orderId)).data.buyerId == request.auth.uid &&
+                       get(/databases/$(database)/documents/orders/$(orderId)).data.sellerId == incoming().sellerId &&
+                       get(/databases/$(database)/documents/orders/$(orderId)).data.status == 'DELIVERED';
+      allow update, delete: if false;
+    }
+
+    match /broker_codes/{code} {
+      allow get: if isSignedIn() && isValidPromoCodeId(code);
+      allow list: if isSignedIn() && (existing().brokerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidPromoCodeId(code) &&
+                       incoming().code == code &&
+                       incoming().brokerId == request.auth.uid &&
+                       incoming().isActive == true &&
+                       isValidBrokerProfile(incoming()) &&
+                       incoming().keys().hasAll(['code', 'brokerId', 'brokerName', 'phone', 'zone', 'commissionPercent', 'isActive', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['code', 'brokerId', 'brokerName', 'phone', 'zone', 'commissionPercent', 'isActive', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow update: if isSignedIn() &&
+                       isValidPromoCodeId(code) &&
+                       incoming().code == existing().code &&
+                       incoming().brokerId == existing().brokerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidBrokerProfile(incoming()) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         (existing().brokerId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['brokerName', 'phone', 'zone', 'commissionPercent', 'isActive', 'updatedAt'])) ||
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['commissionPercent', 'isActive', 'updatedAt']))
+                       );
+      allow delete: if isAdmin() && isValidPromoCodeId(code);
+    }
+
+    match /order_disputes/{disputeId} {
+      function linkedOrder() {
+        return get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data;
+      }
+      allow get, list: if isSignedIn() &&
+        (resource.data.reporterId == request.auth.uid ||
+         resource.data.otherPartyId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        isValidId(disputeId) &&
+        request.resource.data.keys().hasAll(['orderId', 'reporterId', 'otherPartyId', 'reason', 'details', 'status', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['orderId', 'reporterId', 'otherPartyId', 'reason', 'details', 'status', 'createdAt']) &&
+        isValidId(request.resource.data.orderId) &&
+        request.resource.data.reporterId == request.auth.uid &&
+        request.resource.data.otherPartyId is string &&
+        request.resource.data.reason is string && request.resource.data.reason.size() >= 3 && request.resource.data.reason.size() <= 80 &&
+        request.resource.data.details is string && request.resource.data.details.size() >= 10 && request.resource.data.details.size() <= 500 &&
+        request.resource.data.status == 'OPEN' &&
+        request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
+        exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId)) &&
+        (linkedOrder().buyerId == request.auth.uid || linkedOrder().sellerId == request.auth.uid) &&
+        request.resource.data.otherPartyId ==
+          (linkedOrder().buyerId == request.auth.uid ? linkedOrder().sellerId : linkedOrder().buyerId) &&
+        linkedOrder().status in ['PENDING', 'CONFIRMED', 'DELIVERED'];
+      allow update: if isAdmin() &&
+        isValidId(disputeId) &&
+        request.resource.data.orderId == resource.data.orderId &&
+        request.resource.data.reporterId == resource.data.reporterId &&
+        request.resource.data.otherPartyId == resource.data.otherPartyId &&
+        request.resource.data.reason == resource.data.reason &&
+        request.resource.data.details == resource.data.details &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.status in ['OPEN', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED'] &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if false;
+    }
+  }
 }
