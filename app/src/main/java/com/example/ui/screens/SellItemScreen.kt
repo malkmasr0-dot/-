@@ -74,6 +74,7 @@ import com.example.util.encodeUriToCompressedBase64
 import com.example.util.formatEgp
 import com.example.util.rememberAsyncBase64Image
 import com.example.util.isRemoteImageReference
+import com.example.util.rememberResolvedImageReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -148,7 +149,7 @@ fun SellItemScreen(
         mutableStateOf(existingListing?.originalPriceEgp?.takeIf { it > 0 }?.toString() ?: "")
     }
     var imageBase64 by remember(existingListing?.id) {
-        mutableStateOf(existingListing?.imageBase64)
+        mutableStateOf(existingListing?.imageUrl ?: existingListing?.imageBase64)
     }
     var isFeatured by remember(existingListing?.id) {
         mutableStateOf(existingListing?.isFeatured() ?: false)
@@ -205,6 +206,7 @@ fun SellItemScreen(
 
                 if (!isKuwaitiProduct) {
                 // Zero-Permission Photo Picker Card
+                val resolvedPreviewImage = rememberResolvedImageReference(imageBase64)
                 val previewBitmap = rememberAsyncBase64Image(imageBase64)
                 Surface(
                     shape = RoundedCornerShape(22.dp),
@@ -230,9 +232,9 @@ fun SellItemScreen(
                             isProcessingPhoto -> {
                                 CircularProgressIndicator()
                             }
-                            isRemoteImageReference(imageBase64) -> {
+                            isRemoteImageReference(resolvedPreviewImage) -> {
                                 AsyncImage(
-                                    model = imageBase64?.trim(),
+                                    model = resolvedPreviewImage,
                                     contentDescription = "صورة القطعة المختارة",
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize()
