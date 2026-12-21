@@ -760,6 +760,13 @@ private fun LandingPhotoDepartmentCard(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
+                } else if (category == ClothingCategory.WOMENS_CLOTHING) {
+                    AsyncImage(
+                        model = "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=900&q=85",
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 } else if (category != null) {
                     Icon(
                         imageVector = categoryIcon(category),
