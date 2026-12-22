@@ -660,6 +660,7 @@ $("#product-grid").addEventListener("click",e=>{
     <h2>${safe(item.title)}</h2><div class="detail-price">${money(item.priceEgp)}</div>
     <div class="detail-meta"><span>${safe(categoryNames[item.category]||"منتج")}</span><span>${safe(conditionNames[item.condition]||"متاح")}</span><span>المقاس: ${safe(item.size||"—")}</span><span>📍 ${safe(item.governorate||"ملوي")}</span></div>
     <p class="detail-desc">${safe(item.description||"لا يوجد وصف إضافي.")}</p><p class="detail-desc">البائع: ${safe(item.sellerName||"عضو مستعملك")}</p>
+    <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.governorate||"ملوي")}">📍 افتحي المنطقة على الخريطة</a>
     <div class="detail-actions">
       <button type="button" class="btn btn-ghost" id="detail-store">زيارة متجر البائع</button>
       <button type="button" class="btn btn-ghost" id="detail-price-alert">🔔 تنبيه انخفاض السعر</button>
