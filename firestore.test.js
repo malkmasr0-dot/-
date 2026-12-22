@@ -374,6 +374,45 @@ test("Orders: atomic protection PIN, seller PIN isolation, commission math, and 
   );
 });
 
+
+test("Admin report moderation and audit append are atomic", async () => {
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
+    email: ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().collection("reports").doc("atomic_report").set({
+      listingId: "listing_bag_1",
+      listingTitle: "شنطة جلد",
+      sellerId: ALICE_UID,
+      reporterId: BOB_UID,
+      reason: "صور غير مطابقة",
+      status: "OPEN",
+      createdAt: pastDate(),
+    });
+  });
+
+  const batch = adminDb.batch();
+  batch.update(adminDb.collection("reports").doc("atomic_report"), {
+    status: "RESOLVED",
+  });
+  batch.set(adminDb.collection("owner_audit_logs").doc("invalid_audit"), {
+    actorUid: ADMIN_UID,
+    actorEmail: ADMIN_EMAIL,
+    action: "REPORT_resolve",
+    targetType: "report",
+    targetId: "atomic_report",
+    details: "x".repeat(301),
+    createdAt: pastDate(),
+  });
+
+  await assertFails(batch.commit());
+  const unchanged = await assertSucceeds(
+    adminDb.collection("reports").doc("atomic_report").get()
+  );
+  assert.equal(unchanged.data().status, "OPEN");
+});
+
 // --- 4. SAFETY REPORTS ---
 
 test("Reports: buyer can submit report; non-admin cannot read other users' reports or resolve", async () => {
