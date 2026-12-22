@@ -23,6 +23,7 @@ import com.example.model.PriceOffer
 import com.example.model.PromoCode
 import com.example.model.ReportStatus
 import com.example.model.SellerReview
+import com.example.model.SavedSearch
 import com.example.model.UserProfile
 import com.example.model.isAssiutDairutLocation
 import com.google.firebase.Timestamp
@@ -336,6 +337,21 @@ class MarketplaceRepository(
                         handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                     }
                     throw error
+                }
+        )
+    }
+
+    fun observeSavedSearches(userId: String): Flow<List<SavedSearch>> = flow {
+        val uid = requireUserId()
+        check(uid == userId) { "جلسة المستخدم تغيرت." }
+        emitAll(
+            db.collection("users").document(uid).collection("saved_searches")
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        SavedSearch::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
                 }
         )
     }
@@ -748,6 +764,72 @@ class MarketplaceRepository(
     }
 
     // --- MUTATIONS ---
+
+    suspend fun saveSearch(
+        name: String,
+        searchTerm: String,
+        category: String,
+        location: String?,
+        minPriceEgp: Long?,
+        maxPriceEgp: Long?
+    ): Result<Unit> {
+        val path = "users/${auth.currentUser?.uid ?: "unauthenticated"}/saved_searches"
+        return try {
+            val uid = requireUserId()
+            val cleanName = name.trim().take(80)
+            val cleanTerm = searchTerm.trim().take(80)
+            val cleanLocation = location?.trim().orEmpty()
+            val allowedCategories = setOf(
+                "ALL", "WOMEN_SHOES", "WOMENS_CLOTHING", "ACCESSORIES",
+                "BAGS", "BEAUTY", "WATCHES"
+            )
+            require(cleanName.isNotBlank()) { "اكتب اسم البحث." }
+            require(cleanTerm.length <= 80) { "كلمة البحث طويلة." }
+            require(category in allowedCategories) { "القسم غير صالح." }
+            require(cleanLocation.isEmpty() || isAssiutDairutLocation(cleanLocation)) {
+                "المكان خارج نطاق مستعملك الحالي."
+            }
+            require(minPriceEgp == null || minPriceEgp in 0..500000) { "الحد الأدنى للسعر غير صالح." }
+            require(maxPriceEgp == null || maxPriceEgp in 0..500000) { "الحد الأعلى للسعر غير صالح." }
+            require(minPriceEgp == null || maxPriceEgp == null || minPriceEgp <= maxPriceEgp) {
+                "الحد الأدنى أكبر من الحد الأعلى."
+            }
+            val payload = mapOf(
+                "userId" to uid,
+                "name" to cleanName,
+                "searchTerm" to cleanTerm,
+                "category" to category,
+                "location" to cleanLocation,
+                "minPriceEgp" to minPriceEgp,
+                "maxPriceEgp" to maxPriceEgp,
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+            db.collection("users").document(uid).collection("saved_searches")
+                .add(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteSavedSearch(searchId: String): Result<Unit> {
+        val path = "users/${auth.currentUser?.uid ?: "unauthenticated"}/saved_searches/$searchId"
+        return try {
+            val uid = requireUserId()
+            require(searchId.isNotBlank()) { "البحث غير صالح." }
+            db.collection("users").document(uid).collection("saved_searches")
+                .document(searchId).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
 
     suspend fun saveUserProfile(
         displayName: String,
