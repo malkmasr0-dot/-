@@ -234,3 +234,29 @@ body.market-home{background:linear-gradient(180deg,#fff8fc 0,#fffafc 45%,#fbf6f1
   .market-home .category-tile{padding:9px;border-radius:18px}
   .market-home .category-tile b{font-size:13px}
 }
+
+
+/* Unified media sizing: all add-on/feed thumbnails match product listing photos. */
+.market-home{
+  --market-listing-photo-height:225px;
+}
+.market-home .product-image,
+.market-home .discovery-image{
+  height:var(--market-listing-photo-height);
+  min-height:0;
+  aspect-ratio:auto;
+  overflow:hidden;
+}
+.market-home .product-image img,
+.market-home .discovery-image img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.market-home .discovery-card{
+  overflow:hidden;
+}
+@media(max-width:680px){
+  .market-home{--market-listing-photo-height:clamp(100px,30vw,140px)}
+}
