@@ -1,5 +1,17 @@
 package com.example.ui.screens
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Base64
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.URL
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -83,6 +95,45 @@ import com.example.ui.components.PlatformFooter
 import com.example.ui.components.PlatformHeroShowcase
 import com.example.ui.components.PlatformTrustStrip
 
+
+private fun visualSignature(bitmap: Bitmap): FloatArray {
+    val scaled = Bitmap.createScaledBitmap(bitmap, 24, 24, true)
+    val pixels = IntArray(24 * 24)
+    scaled.getPixels(pixels, 0, 24, 0, 0, 24, 24)
+    val bins = FloatArray(64)
+    pixels.forEach { color ->
+        val r = (android.graphics.Color.red(color) shr 6).coerceIn(0, 3)
+        val g = (android.graphics.Color.green(color) shr 6).coerceIn(0, 3)
+        val b = (android.graphics.Color.blue(color) shr 6).coerceIn(0, 3)
+        bins[r * 16 + g * 4 + b] += 1f
+    }
+    val total = bins.sum().coerceAtLeast(1f)
+    for (i in bins.indices) bins[i] /= total
+    if (scaled !== bitmap) scaled.recycle()
+    return bins
+}
+private fun visualSimilarity(first: FloatArray, second: FloatArray): Float =
+    first.indices.sumOf { minOf(first[it], second[it]).toDouble() }.toFloat()
+private suspend fun listingVisualSignature(listing: Listing): FloatArray? = withContext(Dispatchers.IO) {
+    try {
+        val source = listing.imageUrl?.takeIf { it.isNotBlank() }
+            ?: listing.imageBase64?.takeIf { it.isNotBlank() }
+            ?: return@withContext null
+        val bitmap = when {
+            source.startsWith("https://", true) || source.startsWith("http://", true) ->
+                URL(source).openConnection().apply { connectTimeout = 12000; readTimeout = 15000 }
+                    .getInputStream().use { BitmapFactory.decodeStream(it) }
+            source.startsWith("data:image/", true) ->
+                Base64.decode(source.substringAfter("base64,"), Base64.DEFAULT)
+                    .let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+            else -> null
+        } ?: return@withContext null
+        val signature = visualSignature(bitmap)
+        bitmap.recycle()
+        signature
+    } catch (_: Exception) { null }
+}
+
 @Composable
 fun BrowseScreen(
     listingsState: UiState<List<Listing>>,
@@ -112,6 +163,35 @@ fun BrowseScreen(
     var showGovMenu by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
     var showCondMenu by remember { mutableStateOf(false) }
+    var visualMatchIds by remember { mutableStateOf<Set<String>?>(null) }
+    var visualSearchStatus by remember { mutableStateOf("") }
+    var visualSearchLoading by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val visualSearchPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            visualSearchLoading = true
+            visualSearchStatus = "بنقارن الصورة بصور المنتجات المتاحة…"
+            scope.launch {
+                val matches = withContext(Dispatchers.IO) {
+                    val queryBitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                    if (queryBitmap == null) emptyList()
+                    else {
+                        val querySignature = visualSignature(queryBitmap)
+                        queryBitmap.recycle()
+                        allAvailableListings.mapNotNull { listing ->
+                            val signature = listingVisualSignature(listing) ?: return@mapNotNull null
+                            listing.id to visualSimilarity(querySignature, signature)
+                        }.filter { it.second >= 0.22f }.sortedByDescending { it.second }.take(12)
+                    }
+                }
+                visualMatchIds = matches.map { it.first }.toSet()
+                visualSearchStatus = if (matches.isEmpty()) "ملقيناش صور قريبة كفاية. جرّب صورة أوضح."
+                    else "لقينا ${matches.size} منتجات مرتبة حسب التشابه البصري التقريبي."
+                visualSearchLoading = false
+            }
+        }
+    }
 
     val hasActiveFilters = filters.searchQuery.isNotBlank() ||
         filters.selectedDepartment != DepartmentFilter.ALL ||
@@ -189,7 +269,7 @@ fun BrowseScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedTextField(
                         value = filters.searchQuery,
-                        onValueChange = onSearchChange,
+                        onValueChange = { value -> visualMatchIds = null; visualSearchStatus = ""; onSearchChange(value) },
                         placeholder = { Text("دوري على شوز أو قطعة ملابس نسائية...") },
                         leadingIcon = {
                             Icon(
@@ -217,6 +297,20 @@ fun BrowseScreen(
                             .fillMaxWidth()
                             .testTag("browse_search_input")
                     )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = { visualSearchPicker.launch("image/*") }, enabled = !visualSearchLoading) {
+                            Icon(Icons.Filled.Search, contentDescription = null)
+                            Text("بحث بالصورة")
+                        }
+                        if (visualSearchLoading) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        if (visualSearchStatus.isNotBlank()) Text(visualSearchStatus, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (visualMatchIds != null) TextButton(onClick = { visualMatchIds = null; visualSearchStatus = "" }) { Text("مسح") }
+                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -716,7 +810,7 @@ fun BrowseScreen(
                 }
 
                 is UiState.Success -> {
-                    val items = listingsState.data
+                    val items = visualMatchIds?.let { ids -> allAvailableListings.filter { it.id in ids } } ?: listingsState.data
                     if (items.isEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             if (hasActiveFilters) {
