@@ -2186,23 +2186,41 @@ class MarketplaceRepository(
     }
 
     suspend fun placeAuctionBid(auction: ProductAuction, amountEgp: Long, bidderName: String): Result<String> {
-        var docPath = "auction_bids"
+        val docPath = "product_auctions/${auction.id}"
         return try {
             val uid = requireUserId()
             require(auction.id.isNotBlank() && auction.sellerId != uid)
-            require(auction.status == AuctionStatus.LIVE.name) { "المزاد لم يبدأ أو انتهى." }
-            require(auction.endsAt != null && auction.endsAt > Timestamp.now()) { "انتهى وقت المزاد." }
-            require(amountEgp >= auction.currentPriceEgp + auction.minimumIncrementEgp) { "المزايدة أقل من الحد المطلوب." }
-            val ref = db.collection("auction_bids").document()
-            docPath = ref.path
-            ref.set(mapOf(
-                "auctionId" to auction.id,
-                "bidderId" to uid,
-                "bidderName" to bidderName.trim().take(60),
-                "amountEgp" to amountEgp,
-                "createdAt" to FieldValue.serverTimestamp()
-            )).await()
-            Result.success(ref.id)
+            require(amountEgp in 10L..500000L)
+            val auctionRef = db.collection("product_auctions").document(auction.id)
+            val bidRef = db.collection("auction_bids").document()
+            val bidId = db.runTransaction { transaction ->
+                val snapshot = transaction.get(auctionRef)
+                val current = snapshot.toObject(ProductAuction::class.java)
+                    ?: throw IllegalStateException("المزاد غير موجود.")
+                val now = Timestamp.now()
+                check(current.status in listOf(AuctionStatus.SCHEDULED.name, AuctionStatus.LIVE.name) &&
+                    current.startsAt != null && current.startsAt <= now &&
+                    current.endsAt != null && current.endsAt > now) { "المزاد لم يبدأ أو انتهى." }
+                check(current.sellerId != uid) { "لا يمكنك المزايدة على مزادك." }
+                check(amountEgp >= current.currentPriceEgp + current.minimumIncrementEgp) { "المزايدة أقل من الحد المطلوب." }
+                transaction.set(bidRef, mapOf(
+                    "auctionId" to current.id,
+                    "bidderId" to uid,
+                    "bidderName" to bidderName.trim().take(60),
+                    "amountEgp" to amountEgp,
+                    "createdAt" to FieldValue.serverTimestamp()
+                ))
+                transaction.update(auctionRef, mapOf(
+                    "currentPriceEgp" to amountEgp,
+                    "highestBidderId" to uid,
+                    "highestBidderName" to bidderName.trim().take(60),
+                    "lastBidId" to bidRef.id,
+                    "status" to AuctionStatus.LIVE.name,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                bidRef.id
+            }.await()
+            Result.success(bidId)
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, docPath)
