@@ -52,11 +52,12 @@ private val MARKETPLACE_CATEGORIES = setOf(
 
 enum class DepartmentFilter(val labelAr: String) {
     ALL("الكل"),
-    SHOES("الشوزات المستعملة"),
+    WOMEN_SHOES("شوزات حريمي"),
+    WOMENS_CLOTHING("ملابس حريمي"),
+    ACCESSORIES("إكسسوارات"),
     BAGS("شنط"),
-    CLOTHING_AND_ACCESSORIES("ملابس وإكسسوارات وجمال"),
-    KIDS("الأطفال"),
-    FOOD("منتجات كويتية")
+    BEAUTY("ميك أب وعناية"),
+    WATCHES("ساعات")
 }
 
 data class BrowseFilters(
@@ -248,16 +249,12 @@ class MarketplaceViewModel(
                             item.size.lowercase().contains(query)
                         val matchesDept = when (filter.selectedDepartment) {
                             DepartmentFilter.ALL -> true
-                            DepartmentFilter.SHOES -> catEnum.isShoeCategory
+                            DepartmentFilter.WOMEN_SHOES -> catEnum == ClothingCategory.WOMEN_SHOES
+                            DepartmentFilter.WOMENS_CLOTHING -> catEnum == ClothingCategory.WOMENS_CLOTHING
+                            DepartmentFilter.ACCESSORIES -> catEnum == ClothingCategory.ACCESSORIES
                             DepartmentFilter.BAGS -> catEnum == ClothingCategory.BAGS
-                            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> catEnum in setOf(
-                                ClothingCategory.WOMENS_CLOTHING,
-                                ClothingCategory.ACCESSORIES,
-                                ClothingCategory.WATCHES,
-                                ClothingCategory.BEAUTY
-                            )
-                            DepartmentFilter.KIDS -> catEnum == ClothingCategory.KIDS_CLOTHING || catEnum == ClothingCategory.KIDS_TOYS
-                            DepartmentFilter.FOOD -> catEnum.isFoodCategory
+                            DepartmentFilter.BEAUTY -> catEnum == ClothingCategory.BEAUTY
+                            DepartmentFilter.WATCHES -> catEnum == ClothingCategory.WATCHES
                         }
                         val matchesCategory = filter.selectedCategory == null ||
                             catEnum == filter.selectedCategory
@@ -319,41 +316,37 @@ class MarketplaceViewModel(
         val currentCat = _filters.value.selectedCategory
         val keepCat = when (department) {
             DepartmentFilter.ALL -> null
-            DepartmentFilter.SHOES -> currentCat?.takeIf { it.isShoeCategory }
+            DepartmentFilter.WOMEN_SHOES -> currentCat?.takeIf { it == ClothingCategory.WOMEN_SHOES }
+            DepartmentFilter.WOMENS_CLOTHING -> currentCat?.takeIf { it == ClothingCategory.WOMENS_CLOTHING }
+            DepartmentFilter.ACCESSORIES -> currentCat?.takeIf { it == ClothingCategory.ACCESSORIES }
             DepartmentFilter.BAGS -> currentCat?.takeIf { it == ClothingCategory.BAGS }
-            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> currentCat?.takeIf {
-                it in setOf(ClothingCategory.WOMENS_CLOTHING, ClothingCategory.ACCESSORIES, ClothingCategory.WATCHES, ClothingCategory.BEAUTY)
-            }
-            DepartmentFilter.KIDS -> currentCat?.takeIf { it == ClothingCategory.KIDS_CLOTHING || it == ClothingCategory.KIDS_TOYS }
-            DepartmentFilter.FOOD -> currentCat?.takeIf { it.isFoodCategory }
+            DepartmentFilter.BEAUTY -> currentCat?.takeIf { it == ClothingCategory.BEAUTY }
+            DepartmentFilter.WATCHES -> currentCat?.takeIf { it == ClothingCategory.WATCHES }
         }
         _filters.value = _filters.value.copy(
             selectedDepartment = department,
             selectedCategory = keepCat,
-            selectedSize = if (department == DepartmentFilter.FOOD) null else _filters.value.selectedSize,
-            selectedCondition = if (department == DepartmentFilter.FOOD) null else _filters.value.selectedCondition
+            selectedSize = _filters.value.selectedSize,
+            selectedCondition = _filters.value.selectedCondition
         )
     }
 
     fun selectCategory(category: ClothingCategory?) {
-        val dept = when {
-            category == null -> DepartmentFilter.ALL
-            category.isShoeCategory -> DepartmentFilter.SHOES
-            category.isBagCategory -> DepartmentFilter.BAGS
-            category.isFoodCategory -> DepartmentFilter.FOOD
-            category != null && category in setOf(
-                ClothingCategory.WOMENS_CLOTHING,
-                ClothingCategory.ACCESSORIES,
-                ClothingCategory.WATCHES,
-                ClothingCategory.BEAUTY
-            ) -> DepartmentFilter.CLOTHING_AND_ACCESSORIES
-            else -> DepartmentFilter.KIDS
+        val dept = when (category) {
+            null -> DepartmentFilter.ALL
+            ClothingCategory.WOMEN_SHOES -> DepartmentFilter.WOMEN_SHOES
+            ClothingCategory.WOMENS_CLOTHING -> DepartmentFilter.WOMENS_CLOTHING
+            ClothingCategory.ACCESSORIES -> DepartmentFilter.ACCESSORIES
+            ClothingCategory.BAGS, ClothingCategory.HANDBAGS, ClothingCategory.BACKPACKS, ClothingCategory.CROSSBODY -> DepartmentFilter.BAGS
+            ClothingCategory.BEAUTY -> DepartmentFilter.BEAUTY
+            ClothingCategory.WATCHES -> DepartmentFilter.WATCHES
+            else -> DepartmentFilter.ALL
         }
         _filters.value = _filters.value.copy(
             selectedDepartment = dept,
             selectedCategory = category,
-            selectedSize = if (category?.isFoodCategory == true) null else _filters.value.selectedSize,
-            selectedCondition = if (category?.isFoodCategory == true) null else _filters.value.selectedCondition
+            selectedSize = _filters.value.selectedSize,
+            selectedCondition = _filters.value.selectedCondition
         )
     }
 
