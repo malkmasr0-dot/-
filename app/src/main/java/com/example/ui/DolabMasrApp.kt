@@ -208,6 +208,7 @@ private fun AuthenticatedPlatformShell(
     val activeConversationMessagesState by viewModel.activeConversationMessagesState.collectAsStateWithLifecycle()
     val adminBrokersState by viewModel.adminBrokersState.collectAsStateWithLifecycle()
     val adminOrderDisputesState by viewModel.adminOrderDisputesState.collectAsStateWithLifecycle()
+    val pendingSellerVerificationsState by viewModel.pendingSellerVerificationsState.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val isSubmitting by viewModel.isSubmitting.collectAsStateWithLifecycle()
 
@@ -267,6 +268,7 @@ private fun AuthenticatedPlatformShell(
                 promoCodesState = adminPromoCodesState,
                 brokersState = adminBrokersState,
                 orderDisputesState = adminOrderDisputesState,
+                sellerVerificationsState = pendingSellerVerificationsState,
                 isSubmitting = isSubmitting,
                 onBack = { showAdminDashboard = false },
                 onUpdateConfig = viewModel::updatePlatformConfig,
@@ -276,7 +278,8 @@ private fun AuthenticatedPlatformShell(
                 onToggleBrokerActive = viewModel::toggleBrokerActive,
                 onRemoveListing = viewModel::adminRemoveListing,
                 onResolveReport = viewModel::resolveReport,
-                onResolveOrderDispute = viewModel::updateOrderDisputeStatus
+                onResolveOrderDispute = viewModel::updateOrderDisputeStatus,
+                onReviewSellerVerification = viewModel::reviewSellerVerification
             )
             return
         }
