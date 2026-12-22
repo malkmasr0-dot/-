@@ -73,6 +73,7 @@ let listingsUnsubscribe = null;
 let savedSearchesUnsubscribe = null;
 let activePriceAlertListing = null;
 let activeSwapTargetListing = null;
+let activeAuctionListing = null;
 let listingSnapshotInitialized = false;
 let knownListingIds = new Set();
 const money = (v) => new Intl.NumberFormat("ar-EG").format(Number(v || 0)) + " ج.م";
@@ -695,11 +696,20 @@ $("#product-grid").addEventListener("click",e=>{
       <button type="button" class="btn btn-ghost" id="detail-swap">🔄 اقترحي تبديل</button>
       <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("إعلان على مستعملك: "+item.title+" بسعر "+money(item.priceEgp)+" · "+window.location.origin)}">مشاركة واتساب</a>
     </div>
+    ${state.user && item.sellerId===state.user.uid ? "<button type=\"button\" class=\"btn btn-ghost\" id=\"detail-create-auction\">🔨 اطرحيه في مزاد</button>" : ""}
     <button class="btn btn-primary btn-submit" id="detail-contact">راسل البائع</button>
     <section class="similar-products"><h3>منتجات شبهه</h3><div class="similar-row">${state.listings.filter(x=>x.id!==item.id&&x.category===item.category).sort((a,b)=>Math.abs(Number(a.priceEgp||0)-Number(item.priceEgp||0))-Math.abs(Number(b.priceEgp||0)-Number(item.priceEgp||0))).slice(0,4).map(x=>`<button type="button" class="similar-item" data-similar-id="${safe(x.id)}"><b>${safe(x.title)}</b><span>${money(x.priceEgp)}</span></button>`).join("")||"<p>مفيش منتجات مشابهة حاليًا.</p>"}</div></section>`;
   $("#detail-dialog").showModal();
   $("#detail-contact").addEventListener("click",()=>startConversation(item));
 
+  $("#detail-create-auction")?.addEventListener("click",()=>{
+    if(!state.user){toast("سجّلي الدخول أولاً");login();return;}
+    activeAuctionListing=item;
+    $("#auction-listing-title").textContent=item.title;
+    $("#auction-start-price").value=Math.max(10,Number(item.priceEgp||100));
+    $("#auction-create-error").textContent="";
+    $("#auction-create-dialog").showModal();
+  });
   $("#detail-price-alert").addEventListener("click",()=>{
     if(!state.user){toast("سجّلي الدخول أولاً");login();return;}
     activePriceAlertListing=item;
