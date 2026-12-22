@@ -486,6 +486,13 @@ service cloud.firestore {
         incoming().body is string && incoming().body.size() <= 200 &&
         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
         (
+          (incoming().type == 'ADMIN_ANNOUNCEMENT' &&
+            isAdmin() &&
+            request.auth.uid == incoming().senderId &&
+            incoming().conversationId == '' &&
+            incoming().keys().hasAll(['senderId', 'recipientId', 'type', 'title', 'body', 'conversationId', 'read', 'createdAt']) &&
+            incoming().keys().hasOnly(['senderId', 'recipientId', 'type', 'title', 'body', 'conversationId', 'read', 'createdAt']))
+          ||
           (incoming().type == 'MESSAGE' &&
             incoming().conversationId is string &&
             exists(/databases/$(database)/documents/conversations/$(incoming().conversationId)) &&
