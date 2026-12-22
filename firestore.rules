@@ -653,5 +653,151 @@ service cloud.firestore {
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
       allow delete: if false;
     }
+
+    // --- ADDITIVE MARKETPLACE FEATURES ---
+    match /product_swaps/{swapId} {
+      allow get, list: if isSignedIn() &&
+        (resource.data.initiatorId == request.auth.uid ||
+         resource.data.recipientId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(swapId) &&
+        request.resource.data.keys().hasAll(['listingId','listingTitle','listingOwnerId','offeredListingId','offeredListingTitle','offeredListingOwnerId','initiatorId','recipientId','status','createdAt','updatedAt']) &&
+        request.resource.data.keys().hasOnly(['listingId','listingTitle','listingOwnerId','listingOwnerName','offeredListingId','offeredListingTitle','offeredListingOwnerId','offeredListingImageUrl','note','initiatorId','recipientId','status','createdAt','updatedAt']) &&
+        request.resource.data.initiatorId == request.auth.uid &&
+        request.resource.data.recipientId is string &&
+        request.resource.data.recipientId != request.auth.uid &&
+        request.resource.data.listingOwnerId == request.resource.data.recipientId &&
+        request.resource.data.offeredListingOwnerId == request.auth.uid &&
+        request.resource.data.status == 'PENDING' &&
+        request.resource.data.note is string && request.resource.data.note.size() <= 300 &&
+        request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
+        request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt <= request.time;
+      allow update: if isSignedIn() &&
+        (request.auth.uid == resource.data.recipientId &&
+          resource.data.status == 'PENDING' &&
+          request.resource.data.status in ['ACCEPTED','DECLINED'] &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']) ||
+         request.auth.uid == resource.data.initiatorId &&
+          resource.data.status == 'PENDING' &&
+          request.resource.data.status == 'CANCELLED' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']) ||
+         isAdmin());
+      allow delete: if false;
+    }
+
+    match /buyer_requests/{requestId} {
+      allow get, list: if resource.data.status == 'OPEN' ||
+        (isSignedIn() && (resource.data.buyerId == request.auth.uid || isAdmin()));
+      allow create: if isSignedIn() && isValidId(requestId) &&
+        request.resource.data.keys().hasAll(['buyerId','buyerName','title','description','category','size','condition','governorate','status','createdAt','updatedAt']) &&
+        request.resource.data.keys().hasOnly(['buyerId','buyerName','title','description','category','size','condition','governorate','minPriceEgp','maxPriceEgp','status','createdAt','updatedAt']) &&
+        request.resource.data.buyerId == request.auth.uid &&
+        request.resource.data.title is string && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 100 &&
+        request.resource.data.description is string && request.resource.data.description.size() <= 500 &&
+        isLaunchCategory(request.resource.data.category) &&
+        isLaunchLocation(request.resource.data.governorate) &&
+        request.resource.data.status == 'OPEN' &&
+        (!('minPriceEgp' in request.resource.data) || request.resource.data.minPriceEgp == null || (request.resource.data.minPriceEgp is int && request.resource.data.minPriceEgp >= 0 && request.resource.data.minPriceEgp <= 500000)) &&
+        (!('maxPriceEgp' in request.resource.data) || request.resource.data.maxPriceEgp == null || (request.resource.data.maxPriceEgp is int && request.resource.data.maxPriceEgp >= 0 && request.resource.data.maxPriceEgp <= 500000)) &&
+        request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
+        request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt <= request.time;
+      allow update: if isSignedIn() &&
+        (resource.data.buyerId == request.auth.uid || isAdmin()) &&
+        request.resource.data.buyerId == resource.data.buyerId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description','category','size','condition','governorate','minPriceEgp','maxPriceEgp','status','updatedAt']);
+      allow delete: if isSignedIn() &&
+        (resource.data.buyerId == request.auth.uid || isAdmin());
+    }
+
+    match /product_auctions/{auctionId} {
+      allow get, list: if resource.data.status in ['SCHEDULED','LIVE','ENDED'] ||
+        (isSignedIn() && (resource.data.sellerId == request.auth.uid || isAdmin()));
+      allow create: if isSignedIn() && isValidId(auctionId) &&
+        request.resource.data.sellerId == request.auth.uid &&
+        request.resource.data.listingId is string &&
+        request.resource.data.title is string && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 100 &&
+        request.resource.data.startingPriceEgp is int && request.resource.data.startingPriceEgp >= 10 && request.resource.data.startingPriceEgp <= 500000 &&
+        request.resource.data.currentPriceEgp == request.resource.data.startingPriceEgp &&
+        request.resource.data.minimumIncrementEgp is int && request.resource.data.minimumIncrementEgp >= 1 && request.resource.data.minimumIncrementEgp <= 50000 &&
+        request.resource.data.startsAt is timestamp && request.resource.data.endsAt is timestamp && request.resource.data.endsAt > request.resource.data.startsAt &&
+        request.resource.data.status == 'SCHEDULED' &&
+        request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
+        request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt <= request.time &&
+        exists(/databases/$(database)/documents/listings/$(request.resource.data.listingId)) &&
+        get(/databases/$(database)/documents/listings/$(request.resource.data.listingId)).data.sellerId == request.auth.uid;
+      // Auction price and winner are server-controlled; clients may only place separate bids.
+      allow update, delete: if isAdmin();
+    }
+
+    match /auction_bids/{bidId} {
+      allow get, list: if isSignedIn() &&
+        (resource.data.bidderId == request.auth.uid || isAdmin() ||
+         exists(/databases/$(database)/documents/product_auctions/$(resource.data.auctionId)) &&
+         get(/databases/$(database)/documents/product_auctions/$(resource.data.auctionId)).data.status == 'LIVE');
+      allow create: if isSignedIn() && isValidId(bidId) &&
+        request.resource.data.keys().hasAll(['auctionId','bidderId','bidderName','amountEgp','createdAt']) &&
+        request.resource.data.keys().hasOnly(['auctionId','bidderId','bidderName','amountEgp','createdAt']) &&
+        request.resource.data.bidderId == request.auth.uid &&
+        request.resource.data.amountEgp is int && request.resource.data.amountEgp >= 10 && request.resource.data.amountEgp <= 500000 &&
+        request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
+        exists(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)) &&
+        get(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.status == 'LIVE' &&
+        get(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.sellerId != request.auth.uid &&
+        request.resource.data.amountEgp >= get(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.currentPriceEgp +
+          get(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.minimumIncrementEgp;
+      allow update, delete: if false;
+    }
+
+    match /seller_verifications/{sellerId} {
+      allow get: if isSignedIn() && (request.auth.uid == sellerId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && request.auth.uid == sellerId &&
+        request.resource.data.sellerId == sellerId &&
+        request.resource.data.status == 'PENDING' &&
+        request.resource.data.documentType is string && request.resource.data.documentType.size() >= 2 && request.resource.data.documentType.size() <= 40 &&
+        request.resource.data.documentReference is string && request.resource.data.documentReference.size() >= 5 && request.resource.data.documentReference.size() <= 500 &&
+        request.resource.data.keys().hasOnly(['sellerId','sellerName','status','documentType','documentReference','submittedAt']);
+      allow update: if isAdmin() &&
+        request.resource.data.sellerId == resource.data.sellerId &&
+        request.resource.data.status in ['VERIFIED','REJECTED'] &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewerId','reviewNote','reviewedAt']);
+      allow delete: if false;
+    }
+
+    match /reward_wallets/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      // Point balances are server/admin managed; clients cannot mint rewards.
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /reward_transactions/{transactionId} {
+      allow get, list: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /price_alerts/{alertId} {
+      allow get, list: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(alertId) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.listingId is string &&
+        request.resource.data.listingTitle is string && request.resource.data.listingTitle.size() <= 100 &&
+        request.resource.data.targetPriceEgp is int && request.resource.data.targetPriceEgp >= 10 && request.resource.data.targetPriceEgp <= 500000 &&
+        request.resource.data.lastKnownPriceEgp is int && request.resource.data.lastKnownPriceEgp >= 0 && request.resource.data.lastKnownPriceEgp <= 500000 &&
+        request.resource.data.isActive is bool &&
+        request.resource.data.keys().hasOnly(['userId','listingId','listingTitle','targetPriceEgp','lastKnownPriceEgp','isActive','createdAt','updatedAt']) &&
+        request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
+        request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt <= request.time;
+      allow update: if isSignedIn() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.listingId == resource.data.listingId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['targetPriceEgp','isActive','updatedAt']);
+      allow delete: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+    }
   }
 }
