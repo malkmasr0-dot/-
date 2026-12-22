@@ -169,6 +169,47 @@ test("Marketplace listings: any category, featured upgrade, and cross-user isola
   await assertFails(bobDb.collection("listings").get());
 });
 
+test("Launch locations: Minya and all Assiut centers are accepted; outside locations are rejected", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const created = pastDate(10000);
+  const base = {
+    sellerId: ALICE_UID,
+    sellerName: "نور علي",
+    title: "منتج تجريبي",
+    description: "وصف واضح للمنتج المعروض",
+    category: "WOMEN_SHOES",
+    size: "38",
+    condition: "GOOD",
+    priceEgp: 250,
+    featuredTier: "STANDARD",
+    boostFeePaidEgp: 0,
+    status: "AVAILABLE",
+    createdAt: created,
+    updatedAt: created,
+  };
+
+  for (const [id, governorate] of [
+    ["minya_center", "المنيا - المدينة"],
+    ["abu_qurqas", "أبو قرقاص - المدينة"],
+    ["samalout", "سمالوط - المدينة"],
+    ["dairut_village", "ديروط - دشلوط"],
+    ["assiut_center", "أسيوط - المدينة"],
+    ["abu_tig", "أبو تيج - المدينة"],
+    ["badari", "البداري - المدينة"],
+  ]) {
+    await assertSucceeds(
+      aliceDb.collection("listings").doc(id).set({ ...base, governorate })
+    );
+  }
+
+  await assertFails(
+    aliceDb.collection("listings").doc("outside_launch").set({
+      ...base,
+      governorate: "القاهرة - مدينة نصر",
+    })
+  );
+});
+
 test("Legacy marketplace category remains valid for signed-in sellers", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const created = pastDate(10000);
