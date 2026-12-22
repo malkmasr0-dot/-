@@ -381,3 +381,30 @@ data class OrderDispute(
     val status: String = "OPEN",
     @ServerTimestamp val createdAt: Timestamp? = null
 )
+
+
+@Keep
+@IgnoreExtraProperties
+data class MarketplaceConversation(
+    @DocumentId val id: String = "",
+    val listingId: String = "",
+    val listingTitle: String = "",
+    val buyerId: String = "",
+    val buyerName: String = "",
+    val sellerId: String = "",
+    val sellerName: String = "",
+    val participants: List<String> = emptyList(),
+    val lastMessage: String = "",
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class MarketplaceMessage(
+    @DocumentId val id: String = "",
+    val senderId: String = "",
+    val recipientId: String = "",
+    val text: String = "",
+    @ServerTimestamp val createdAt: Timestamp? = null
+)
