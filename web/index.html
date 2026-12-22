@@ -60,6 +60,8 @@
       <article><span>🏅</span><b>جودة<br>مضمونة</b></article>
     </section>
 
+    <section id="discovery-hub" class="discovery-hub" aria-label="اقتراحات مستعملك" hidden></section>
+
     <section class="listings-section">
       <div class="section-heading"><h2>أحدث الإعلانات</h2><a href="#product-grid" id="show-all">عرض الكل <b>‹</b></a></div>
       <div class="listing-tools">
@@ -158,7 +160,7 @@
   </dialog>
   <dialog id="detail-dialog" class="dialog"><div id="detail-content" class="dialog-card detail-card"><button type="button" class="dialog-close" data-close="detail-dialog">×</button></div></dialog>
   <div id="toast" class="toast" role="status"></div>
-  <script type="module" src="./app.js?v=20261222-all-locations-1"></script>
+  <script type="module" src="./app.js?v=20261222-discovery-v1"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
