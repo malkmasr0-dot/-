@@ -64,3 +64,78 @@ body.market-home{background:linear-gradient(180deg,#fff8fc 0,#fffafc 45%,#fbf6f1
  .promo-banner{min-height:260px;padding:24px 20px}
  .listings-section{padding:14px;border-radius:20px}
 }
+
+
+/* Compact category covers: keep the six departments easy to scan on phones. */
+.market-home .category-tiles{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+  padding:12px 0;
+  margin:4px 0 18px;
+}
+.market-home .category-tile{
+  min-width:0;
+  min-height:76px;
+  height:76px;
+  flex-direction:row;
+  align-items:center;
+  justify-content:space-between;
+  gap:7px;
+  padding:8px;
+  border:1px solid #f0dce8;
+  border-radius:16px;
+  background:#fff;
+  box-shadow:0 5px 16px rgba(113,62,91,.06);
+  text-align:center;
+}
+.market-home .category-tile:after{display:none}
+.market-home .category-tile img{
+  position:relative;
+  inset:auto;
+  z-index:1;
+  flex:0 0 42px;
+  width:42px;
+  height:42px;
+  border-radius:11px;
+  object-fit:cover;
+  opacity:1;
+  box-shadow:0 2px 7px rgba(55,30,48,.12);
+}
+.market-home .category-tile .category-emoji{display:none}
+.market-home .category-tile b{
+  position:relative;
+  z-index:1;
+  flex:1;
+  min-width:0;
+  color:#674663;
+  font-size:clamp(10px,1.15vw,13px);
+  line-height:1.35;
+  text-shadow:none;
+  overflow-wrap:anywhere;
+}
+.market-home .category-tile i{
+  position:relative;
+  inset:auto;
+  flex:0 0 18px;
+  display:grid;
+  place-items:center;
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  background:#f8edf4;
+  color:#865274;
+  font-size:15px;
+}
+@media(min-width:760px){
+  .market-home .category-tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;padding:16px 0}
+  .market-home .category-tile{height:82px;min-height:82px;padding:9px;gap:8px}
+  .market-home .category-tile img{flex-basis:46px;width:46px;height:46px}
+}
+@media(max-width:380px){
+  .market-home .category-tiles{gap:7px}
+  .market-home .category-tile{height:72px;min-height:72px;padding:6px;gap:5px}
+  .market-home .category-tile img{flex-basis:36px;width:36px;height:36px}
+  .market-home .category-tile b{font-size:10px}
+  .market-home .category-tile i{flex-basis:15px;width:15px;height:15px;font-size:13px}
+}
