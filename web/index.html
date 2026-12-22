@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f8c8e2">
-  <meta name="description" content="مستعملك — سوق البنات للملابس والشوزات والشنط والإكسسوارات والساعات والعناية في ملوي وديروط.">
-  <title>مستعملك | اشتري وبيع بكل سهولة</title>
+  <meta name="theme-color" content="#f7eaf1">
+  <meta name="description" content="مستعملك — سوق نسائي للملابس والشوزات والشنط والإكسسوارات والساعات والعناية.">
+  <title>مستعملك | سوقك النسائي الأنيق</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -13,13 +13,14 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon.svg">
   <link rel="stylesheet" href="./style.css?v=20261222-saved-alerts-price-3">
+  <link rel="stylesheet" href="./feminine-theme.css?v=20261222-v1">
 </head>
 <body class="market-home">
   <header class="mobile-header">
     <button class="round-action notification-action" id="notification-btn" aria-label="الإشعارات">♧<i hidden>0</i></button>
     <a class="brand-logo" href="./" aria-label="مستعملك">
       <span class="logo-bag">م</span>
-      <span><b>مستعملك</b><small>اشتري .. وبيع بكل سهولة</small></span>
+      <span><b>مستعملك</b><small>سوقك النسائي الأنيق</small></span>
     </a>
     <button class="round-action profile-action login-action" id="login-btn" aria-label="تسجيل الدخول"><span class="login-icon" aria-hidden="true">↪</span><span class="login-label">دخول</span></button>
     <span id="user-label" class="user-label"></span>
@@ -27,49 +28,41 @@
 
   <main class="home-content">
     <section class="home-search" id="listings">
-      <div class="searchbar"><span>⌕</span><input id="search-input" type="search" placeholder="ابحثي عن ملابس أو شوزات أو شنط..." aria-label="ابحث عن منتج"><button id="search-clear" aria-label="مسح البحث">×</button></div>
-      <div class="visual-search-tools"><label class="visual-search-button" for="visual-search-file">📷 ابحث بصورة</label><input id="visual-search-file" type="file" accept="image/*" hidden><span id="visual-search-status" role="status" aria-live="polite">اختاري صورة منتج لعرض أقرب المنتجات المشابهة بصريًا.</span></div>
+      <div class="searchbar"><span>⌕</span><input id="search-input" type="search" placeholder="دوري على القطعة اللي بتحلمي بيها..." aria-label="ابحثي عن منتج"><button id="search-clear" aria-label="مسح البحث">×</button></div>
+      <div class="visual-search-tools"><label class="visual-search-button" for="visual-search-file">📷 ابحثي بصورة</label><input id="visual-search-file" type="file" accept="image/*" hidden><span id="visual-search-status" role="status" aria-live="polite">اختاري صورة منتج لعرض أقرب المنتجات المشابهة بصريًا.</span></div>
     </section>
 
-    <section class="category-tiles" id="category-tiles" aria-label="الأقسام">
+    <section class="category-tiles" id="category-tiles" aria-label="الأقسام الستة">
       <button type="button" class="category-tile" data-category="WOMEN_SHOES"><img src="https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=480&q=82" alt="" loading="lazy"><span class="category-emoji" aria-hidden="true">👠</span><b>شوزات حريمي</b><i>‹</i></button>
-      <button type="button" class="category-tile" data-category="MEN_SHOES"><img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=480&q=82" alt="" loading="lazy"><span class="category-emoji" aria-hidden="true">👞</span><b>شوزات رجالي</b><i>‹</i></button>
-      <button type="button" class="category-tile" data-category="SNEAKERS"><img src="https://images.unsplash.com/photo-1495555961986-6d4c1ecb7be3?auto=format&fit=crop&w=480&q=82" alt="" loading="lazy"><span class="category-emoji" aria-hidden="true">👟</span><b>كوتشي وسنيكرز</b><i>‹</i></button>
-      <button type="button" class="category-tile" data-category="BAGS"><img src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=480&q=82" alt="" loading="lazy"><span class="category-emoji" aria-hidden="true">👜</span><b>شنط</b><i>‹</i></button>
-      <button type="button" class="category-tile" data-category="BACKPACKS"><img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=480&q=82" alt="" loading="lazy"><span class="category-emoji" aria-hidden="true">🎒</span><b>شنط ظهر وسفر</b><i>‹</i></button>
-      <button type="button" class="category-tile" data-category="CROSSBODY"><img src="https://images.unsplash.com/photo-159087帯?auto=format&fit=crop&w=480&q=82" alt="" loading="lazy"><span class="category-emoji" aria-hidden="true">👝</span><b>شنط كروس</b><i>‹</i></button>
       <button type="button" class="category-tile" data-category="WOMENS_CLOTHING"><img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=480&q=82" alt="" loading="lazy"><span class="category-emoji" aria-hidden="true">👗</span><b>ملابس حريمي</b><i>‹</i></button>
-      <button type="button" class="category-tile" data-category="MENS_CLOTHING"><img src="https://images.unsplash.com/photo-1516826957135-700dedea698c?auto=format&fit=crop&w=480&q=82" alt="" loading="lazy"><span class="category-emoji" aria-hidden="true">👔</span><b>ملابس رجالي</b><i>‹</i></button>
       <button type="button" class="category-tile" data-category="ACCESSORIES"><img src="https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=480&q=82" alt="" loading="lazy"><span class="category-emoji" aria-hidden="true">💍</span><b>إكسسوارات</b><i>‹</i></button>
-      <button type="button" class="category-tile" data-category="WATCHES"><img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=480&q=82" alt="" loading="lazy"><span class="category-emoji" aria-hidden="true">⌚</span><b>ساعات</b><i>‹</i></button>
+      <button type="button" class="category-tile" data-category="BAGS"><img src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=480&q=82" alt="" loading="lazy"><span class="category-emoji" aria-hidden="true">👜</span><b>شنط</b><i>‹</i></button>
       <button type="button" class="category-tile" data-category="BEAUTY"><img src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=480&q=82" alt="" loading="lazy"><span class="category-emoji" aria-hidden="true">💄</span><b>ميك أب وعناية</b><i>‹</i></button>
-      <button type="button" class="category-tile" data-category="KIDS_CLOTHING"><img src="https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=480&q=82" alt="" loading="lazy"><span class="category-emoji" aria-hidden="true">🧸</span><b>ملابس أطفال</b><i>‹</i></button>
-      <button type="button" class="category-tile" data-category="KIDS_TOYS"><img src="https://images.unsplash.com/photo-1599629954294-14df9ec5b1e3?auto=format&fit=crop&w=480&q=82" alt="" loading="lazy"><span class="category-emoji" aria-hidden="true">🧩</span><b>ألعاب أطفال</b><i>‹</i></button>
-      <button type="button" class="category-tile" data-category="KUWAITI_PRODUCTS"><img src="https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=480&q=82" alt="" loading="lazy"><span class="category-emoji" aria-hidden="true">✨</span><b>منتجات كويتية</b><i>‹</i></button>
+      <button type="button" class="category-tile" data-category="WATCHES"><img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=480&q=82" alt="" loading="lazy"><span class="category-emoji" aria-hidden="true">⌚</span><b>ساعات</b><i>‹</i></button>
     </section>
 
     <section class="promo-banner">
-      <div class="promo-copy"><span class="promo-pill">مستعملك</span><h1>كل احتياجاتك البناتي</h1><h2>ملابس وشوزات وشنط وإكسسوارات وجمال في مكان واحد</h2><a href="#product-grid">ابدئي التسوق <b>‹</b></a>
+      <div class="promo-copy"><span class="promo-pill">Mosta3mlak</span><h1>ستايلك.. حكايتك</h1><h2>اكتشفي قطع مميزة، جددي دولابك، وبيعي الحاجات اللي مبقتيش محتاجاها.</h2><a href="#product-grid">ابدئي التسوق <b>‹</b></a>
         <a class="app-download-link" href="./downloads/mosta3mlak.apk" aria-label="تحميل تطبيق مستعملك للأندرويد">⬇ حمّلي تطبيق مستعملك</a></div>
       <div class="promo-art" aria-hidden="true"><span class="promo-heart">♡</span><span class="promo-bag" aria-hidden="true"></span><span class="promo-spark">✦</span></div>
     </section>
 
     <section class="benefits" id="how">
-      <article><span>🛡️</span><b>شراء آمن<br>ومضمون</b></article>
-      <article><span>🚚</span><b>توصيل<br>لجميع المحافظات</b></article>
-      <article><span>🤝</span><b>بيع بكل<br>سهولة</b></article>
-      <article><span>🏅</span><b>جودة<br>مضمونة</b></article>
+      <article><span>🛡️</span><b>تسوق بثقة<br>وأمان</b></article>
+      <article><span>🚚</span><b>توصيل<br>للمحافظات</b></article>
+      <article><span>🤝</span><b>بيع وشراء<br>بسهولة</b></article>
+      <article><span>♡</span><b>اختيارات<br>على ذوقك</b></article>
     </section>
 
     <section id="discovery-hub" class="discovery-hub" aria-label="اقتراحات مستعملك" hidden></section>
 
     <section class="listings-section">
-      <div class="section-heading"><h2>أحدث الإعلانات</h2><a href="#product-grid" id="show-all">عرض الكل <b>‹</b></a></div>
+      <div class="section-heading"><h2>لقطات تستاهل تشوفيها</h2><a href="#product-grid" id="show-all">عرض الكل <b>‹</b></a></div>
       <div class="listing-tools">
         <div class="chips" id="category-chips">
           <button class="chip active" data-category="ALL">الكل</button>
-          <button class="chip" data-category="WOMEN_SHOES">شوزات حريمي مستعملة</button>
-          <button class="chip" data-category="WOMENS_CLOTHING">ملابس حريمي مستعملة</button>
+          <button class="chip" data-category="WOMEN_SHOES">شوزات حريمي</button>
+          <button class="chip" data-category="WOMENS_CLOTHING">ملابس حريمي</button>
         </div>
         <select id="sort-select" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="low">السعر: الأقل</option><option value="high">السعر: الأعلى</option></select>
       </div>
@@ -93,7 +86,7 @@
   <nav class="bottom-nav" aria-label="التنقل الرئيسي">
     <a class="nav-item active" href="./"><span>⌂</span><b>الرئيسية</b></a>
     <button class="nav-item" id="messages-nav"><span>▢</span><b>المحادثات</b></button>
-    <button class="nav-add" id="sell-btn" aria-label="أضف إعلان">＋<small>أضف إعلان</small></button>
+    <button class="nav-add" id="sell-btn" aria-label="أضيفي إعلان">＋<small>أضيفي إعلان</small></button>
     <button class="nav-item" id="my-listings-nav"><span>♧</span><b>إعلاناتي</b></button>
     <button class="nav-item" id="more-nav"><span>•••</span><b>المزيد</b></button>
   </nav>
@@ -105,7 +98,7 @@
       <button type="button" class="dialog-close" data-close="sell-dialog">×</button>
       <span class="section-kicker">إعلان جديد</span><h2>اعرضي منتجك للبيع</h2><p class="dialog-sub">اختاري القسم واكتبي التفاصيل، وإعلانك هيظهر على مستعملك.</p>
       <label>اسم المنتج<input name="title" required minlength="3" maxlength="100" placeholder="مثلاً: كوتشي أبيض بحالة ممتازة"></label>
-      <div class="form-row"><label>القسم<select name="category" required><option value="WOMEN_SHOES">شوزات حريمي مستعملة</option><option value="WOMENS_CLOTHING">ملابس حريمي مستعملة</option></select></label><label>السعر بالجنيه<input name="priceEgp" type="number" min="10" max="500000" required placeholder="مثلاً 450"><small id="price-suggestion" class="price-suggestion" aria-live="polite"></small></label></div>
+      <div class="form-row"><label>القسم<select name="category" required><option value="WOMEN_SHOES">شوزات حريمي</option><option value="WOMENS_CLOTHING">ملابس حريمي</option><option value="ACCESSORIES">إكسسوارات</option><option value="BAGS">شنط</option><option value="BEAUTY">ميك أب وعناية</option><option value="WATCHES">ساعات</option></select></label><label>السعر بالجنيه<input name="priceEgp" type="number" min="10" max="500000" required placeholder="مثلاً 450"><small id="price-suggestion" class="price-suggestion" aria-live="polite"></small></label></div>
       <div class="form-row"><label>المقاس / التفاصيل الإضافية<input name="size" maxlength="20" placeholder="اختياري — مثال: 38 أو مقاس موحد"></label><label>الحالة<select name="condition"><option value="NEW_WITH_TAGS">جديد بالتيكت</option><option value="LIKE_NEW">كالجديد</option><option value="GOOD" selected>استعمال نظيف ممتاز</option><option value="FAIR">حالة جيدة</option></select></label></div>
       <label>المكان<select name="governorate" required><option>ملوي - المدينة</option><option>ملوي - شارع المجيدي</option><option>ملوي - المحطة</option><option>ملوي - السوق</option><option>ملوي - إبشادات</option><option>ملوي - تندة</option><option>ملوي - أتقا</option><option>ملوي - إتليدم</option><option>ملوي - البرشا</option><option>ملوي - الشيخ عبادة</option><option>ملوي - سنجرج</option><option>ملوي - أم قمص</option><option>ديرمواس - المدينة</option><option>ديرمواس - دلجا</option><option>ديرمواس - بني حرام</option><option>ديرمواس - نزلة البدرمان</option><option>أبو قرقاص - المدينة</option><option>أبو قرقاص - الفكرية</option><option>المنيا - المدينة</option><option>المنيا - أبو فليو</option><option>المنيا - تلة</option><option>المنيا - بني أحمد</option><option>سمالوط - المدينة</option><option>سمالوط - قلوصنا</option><option>سمالوط - بني خالد</option><option>مطاي - المدينة</option><option>مطاي - أبو عزيز</option><option>بني مزار - المدينة</option><option>بني مزار - شلقام</option><option>بني مزار - صندفا</option><option>مغاغة - المدينة</option><option>مغاغة - أبا</option><option>العدوة - المدينة</option><option>ديروط - المدينة</option><option>ديروط - ديروط الشريف</option><option>ديروط - دشلوط</option><option>ديروط - صنبو</option><option>ديروط - مسارة</option><option>ديروط - ساو</option><option>ديروط - نزلة ساو</option><option>ديروط - باويط</option><option>ديروط - نزلة باويط</option><option>ديروط - سرقنا</option><option>ديروط - نزلة سرقنا</option><option>ديروط - زاوية هارون</option><option>ديروط - أبو الهدر</option><option>ديروط - نزلة بدوي</option><option>ديروط - نزلة فرج محمود</option><option>ديروط - المطاوعة</option><option>ديروط - الحواطة الشرقية</option><option>ديروط - الحواطة الغربية</option><option>ديروط - جرف سرحان</option><option>ديروط - كودية الإسلام</option><option>ديروط - كودية النصارى</option><option>ديروط - كوم بوها بحري</option><option>ديروط - كوم انجاشة</option><option>ديروط - بني يحيى بحري</option><option>ديروط - المندرة</option><option>ديروط - شلش</option><option>ديروط - نزلة عبد اللاه</option><option>ديروط - نزلة بلال</option><option>ديروط - مزينة</option><option>ديروط - أبو كريم</option><option>ديروط - بانوب</option><option>ديروط - أمشول</option><option>ديروط - قلانش</option><option>ديروط - أبو جبل بحري</option><option>ديروط - الشيخ مساعد</option><option>ديروط - نزلة العوامر</option><option>ديروط - بني مجد بحري</option><option>ديروط - نزلة مصطفى النديم</option><option>القوصية - المدينة</option><option>القوصية - مير</option><option>القوصية - بني قرة</option><option>منفلوط - المدينة</option><option>منفلوط - بني عديات</option><option>منفلوط - الحواتكة</option><option>أبنوب - المدينة</option><option>أبنوب - المعابدة</option><option>الفتح - مدينة أسيوط الجديدة</option><option>الفتح - عرب مطير</option><option>أسيوط - المدينة</option><option>أسيوط - الوليدية</option><option>أسيوط - فريال والنميس</option><option>أسيوط - الجامعة والأزهر</option><option>أسيوط - الحمراء</option><option>أسيوط الجديدة</option><option>أبو تيج - المدينة</option><option>أبو تيج - النخيلة</option><option>صدفا - المدينة</option><option>صدفا - مجريس</option><option>الغنايم - المدينة</option><option>ساحل سليم - المدينة</option><option>ساحل سليم - العونة</option><option>البداري - المدينة</option></select></label>
       <label>وصف المنتج<textarea name="description" required minlength="5" maxlength="600" rows="3" placeholder="اكتبي تفاصيل المنتج وحالته..."></textarea></label>
@@ -132,12 +125,12 @@
       <button type="button" class="dialog-close" data-close="messages-dialog" aria-label="إغلاق">×</button>
       <h2>محادثاتي</h2>
       <div class="messaging-layout">
-        <div id="conversation-list" class="conversation-list"><p class="dialog-sub">سجّل الدخول لعرض محادثاتك.</p></div>
+        <div id="conversation-list" class="conversation-list"><p class="dialog-sub">سجّلي الدخول لعرض محادثاتك.</p></div>
         <section class="chat-panel">
-          <div id="chat-heading" class="chat-heading">اختار محادثة أو تواصل مع بائع من إعلان</div>
-          <div id="chat-thread" class="chat-thread"><p class="dialog-sub">رسائلك مع البائع هتظهر هنا.</p></div>
+          <div id="chat-heading" class="chat-heading">اختاري محادثة أو تواصلي مع بائعة من إعلان</div>
+          <div id="chat-thread" class="chat-thread"><p class="dialog-sub">رسائلك مع البائعة هتظهر هنا.</p></div>
           <form id="chat-form" class="chat-form">
-            <input id="chat-input" maxlength="2000" placeholder="اكتب رسالتك..." autocomplete="off" disabled>
+            <input id="chat-input" maxlength="2000" placeholder="اكتبي رسالتك..." autocomplete="off" disabled>
             <button type="submit" class="btn btn-primary" disabled>إرسال</button>
           </form>
         </section>
@@ -148,15 +141,15 @@
     <section class="dialog-card">
       <button type="button" class="dialog-close" data-close="saved-searches-dialog" aria-label="إغلاق">×</button>
       <span class="section-kicker">بحثك</span><h2>عمليات البحث المحفوظة</h2>
-      <p class="dialog-sub">احفظ شروط البحث وارجعلها في أي وقت.</p>
-      <div id="saved-search-list" class="saved-search-list"><p class="dialog-sub">سجّل الدخول لعرض بحثك.</p></div>
+      <p class="dialog-sub">احفظي شروط البحث وارجعيلها في أي وقت.</p>
+      <div id="saved-search-list" class="saved-search-list"><p class="dialog-sub">سجّلي الدخول لعرض بحثك.</p></div>
     </section>
   </dialog>
   <dialog id="notifications-dialog" class="dialog">
     <section class="dialog-card notifications-card">
       <button type="button" class="dialog-close" data-close="notifications-dialog" aria-label="إغلاق">×</button>
       <h2>الإشعارات</h2>
-      <div id="notification-list" class="notification-list"><p class="dialog-sub">سجّل الدخول لعرض إشعاراتك.</p></div>
+      <div id="notification-list" class="notification-list"><p class="dialog-sub">سجّلي الدخول لعرض إشعاراتك.</p></div>
     </section>
   </dialog>
   <dialog id="detail-dialog" class="dialog"><div id="detail-content" class="dialog-card detail-card"><button type="button" class="dialog-close" data-close="detail-dialog">×</button></div></dialog>
