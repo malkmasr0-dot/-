@@ -120,12 +120,11 @@ fun BrowseScreen(
 
     val quickSizes = remember(filters.selectedDepartment, filters.selectedCategory) {
         when {
-            filters.selectedCategory?.isFoodCategory == true || filters.selectedDepartment == DepartmentFilter.FOOD -> emptyList()
-            filters.selectedCategory?.isShoeCategory == true || filters.selectedDepartment == DepartmentFilter.SHOES ->
+            filters.selectedCategory == ClothingCategory.WOMEN_SHOES || filters.selectedDepartment == DepartmentFilter.WOMEN_SHOES ->
                 SHOE_SIZES
-            filters.selectedCategory?.isBagCategory == true || filters.selectedDepartment == DepartmentFilter.BAGS ->
+            filters.selectedCategory == ClothingCategory.BAGS || filters.selectedDepartment == DepartmentFilter.BAGS ->
                 BAG_SIZES
-            filters.selectedCategory == ClothingCategory.WOMENS_CLOTHING || filters.selectedDepartment == DepartmentFilter.CLOTHING_AND_ACCESSORIES ->
+            filters.selectedCategory == ClothingCategory.WOMENS_CLOTHING || filters.selectedDepartment == DepartmentFilter.WOMENS_CLOTHING ->
                 emptyList()
             else -> listOf("38", "39", "40", "41", "42", "43", "متوسط", "كبير")
         }
@@ -138,22 +137,19 @@ fun BrowseScreen(
     val visibleCategories = remember(filters.selectedDepartment) {
         when (filters.selectedDepartment) {
             DepartmentFilter.ALL -> listOf(
-                ClothingCategory.WOMENS_CLOTHING,
                 ClothingCategory.WOMEN_SHOES,
-                ClothingCategory.BAGS,
-                ClothingCategory.ACCESSORIES,
-                ClothingCategory.WATCHES,
-                ClothingCategory.BEAUTY
-            )
-            DepartmentFilter.SHOES -> listOf(ClothingCategory.WOMEN_SHOES)
-            DepartmentFilter.BAGS -> listOf(ClothingCategory.BAGS)
-            DepartmentFilter.CLOTHING_AND_ACCESSORIES -> listOf(
                 ClothingCategory.WOMENS_CLOTHING,
                 ClothingCategory.ACCESSORIES,
-                ClothingCategory.WATCHES,
-                ClothingCategory.BEAUTY
+                ClothingCategory.BAGS,
+                ClothingCategory.BEAUTY,
+                ClothingCategory.WATCHES
             )
-            DepartmentFilter.KIDS, DepartmentFilter.FOOD -> emptyList()
+            DepartmentFilter.WOMEN_SHOES -> listOf(ClothingCategory.WOMEN_SHOES)
+            DepartmentFilter.WOMENS_CLOTHING -> listOf(ClothingCategory.WOMENS_CLOTHING)
+            DepartmentFilter.ACCESSORIES -> listOf(ClothingCategory.ACCESSORIES)
+            DepartmentFilter.BAGS -> listOf(ClothingCategory.BAGS)
+            DepartmentFilter.BEAUTY -> listOf(ClothingCategory.BEAUTY)
+            DepartmentFilter.WATCHES -> listOf(ClothingCategory.WATCHES)
         }
     }
 
@@ -347,7 +343,7 @@ fun BrowseScreen(
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     PlatformHeroShowcase(
                         availableCount = allAvailableListings.size,
-                        onShopShoesClick = { onDepartmentSelect(DepartmentFilter.SHOES) },
+                        onShopShoesClick = { onDepartmentSelect(DepartmentFilter.WOMEN_SHOES) },
                         onShopBagsClick = { onDepartmentSelect(DepartmentFilter.BAGS) },
                         onSellClick = onSellClick
                     )
@@ -470,8 +466,8 @@ fun BrowseScreen(
                             filters.selectedCategory != null -> filters.selectedCategory.labelAr
                             filters.onlyFeatured -> "إعلانات مميزة ومختارة"
                             filters.maxPriceEgp == 1000L -> "عروض اقتصادية تحت ١٠٠٠ ج.م"
-                            filters.selectedDepartment == DepartmentFilter.SHOES -> "كتالوج الشوزات المستعملة"
-                            filters.selectedDepartment == DepartmentFilter.CLOTHING_AND_ACCESSORIES -> "كتالوج الملابس النسائية"
+                            filters.selectedDepartment == DepartmentFilter.WOMEN_SHOES -> "كتالوج الشوزات المستعملة"
+                            filters.selectedDepartment == DepartmentFilter.WOMENS_CLOTHING -> "كتالوج الملابس النسائية"
                             else -> "كتالوج المنصة"
                         }
                         Text(
@@ -627,9 +623,7 @@ fun BrowseScreen(
                         }
                     }
 
-                    if (filters.selectedDepartment != DepartmentFilter.FOOD &&
-                        filters.selectedCategory?.isFoodCategory != true
-                    ) LazyRow(
+                    if (filters.selectedCategory?.isFoodCategory != true) LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
