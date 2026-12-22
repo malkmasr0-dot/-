@@ -520,7 +520,7 @@ function openNotifications() {
     const unreadCount = items.filter(item => item.read !== true).length;
     if (badge) { badge.textContent = unreadCount > 9 ? "9+" : String(unreadCount); badge.hidden = unreadCount === 0; }
     $("#notification-list").innerHTML = items.length ? items.map(item => `
-      <button type="button" class="notification-row" data-notification-conversation="${safe(item.conversationId)}">
+      <button type="button" class="notification-row" data-notification-conversation="${safe(item.conversationId)}" data-notification-id="${safe(item.id)}">
         <b>${safe(item.title || "إشعار جديد")}</b><span>${safe(item.body || "")}</span>
         <small>${item.createdAt?.toDate ? item.createdAt.toDate().toLocaleString("ar-EG") : "الآن"}</small>
       </button>`).join("") : '<p class="dialog-sub">مفيش إشعارات جديدة.</p>';
@@ -533,8 +533,11 @@ $("#notification-list").addEventListener("click", event => {
   const row = event.target.closest("[data-notification-conversation]");
   if (!row) return;
   const conversationId = row.dataset.notificationConversation;
-  const notificationRow = row;
-  const unreadBadge = $("#notification-btn i");
+  const notificationId = row.dataset.notificationId;
+  if (state.user && notificationId) {
+    updateDoc(doc(db, "users", state.user.uid, "notifications", notificationId), { read: true })
+      .catch(error => console.warn("Could not mark notification as read:", error));
+  }
   $("#notifications-dialog").close();
   openMessages();
   openConversation(conversationId);
