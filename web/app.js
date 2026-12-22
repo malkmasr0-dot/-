@@ -302,6 +302,33 @@ function watchSavedSearches(user) {
     error => console.warn("Saved search listener failed:", error)
   );
 }
+
+let priceAlertCheckRunning = false;
+async function checkPriceAlertsAgainstCurrentListings() {
+  if (!state.user || priceAlertCheckRunning || !state.listings.length) return;
+  priceAlertCheckRunning = true;
+  const uid = state.user.uid;
+  try {
+    const snapshot = await getDocs(query(collection(db, "price_alerts"), where("userId", "==", uid)));
+    if (!state.user || state.user.uid !== uid) return;
+    const activeAlerts = snapshot.docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.isActive);
+    for (const alert of activeAlerts) {
+      const listing = state.listings.find(item => item.id === alert.listingId);
+      if (!listing || Number(listing.priceEgp) > Number(alert.targetPriceEgp)) continue;
+      await updateDoc(doc(db, "price_alerts", alert.id), {
+        isActive: false,
+        lastKnownPriceEgp: Number(listing.priceEgp),
+        updatedAt: serverTimestamp()
+      });
+      toast("السعر نزل! " + alert.listingTitle + " وصل إلى " + money(listing.priceEgp));
+    }
+  } catch (error) {
+    console.warn("Price alert check failed:", error);
+  } finally {
+    priceAlertCheckRunning = false;
+  }
+}
+
 function loadListings() {
   // Browsing is public; new listings stream in while the storefront is open.
   if (listingsUnsubscribe) return;
@@ -318,6 +345,7 @@ function loadListings() {
     knownListingIds = currentIds;
     listingSnapshotInitialized = true;
     state.listings=await Promise.all(rawListings.map(async item=>({...item,displayImageUrl:await resolveListingImage(item)})));
+    checkPriceAlertsAgainstCurrentListings();
     notice(state.listings.length ? "الإعلانات المتاحة من سوق مستعملك المحلي." : "مفيش إعلانات منشورة لسه — كن أول واحد يعرض منتجه.");
     refreshLocationFilter();
     updatePriceSuggestion();
