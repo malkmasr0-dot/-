@@ -602,6 +602,109 @@ $("#buyer-request-form")?.addEventListener("submit",async event=>{
   finally{button.disabled=false;}
 });
 
+
+$("#auction-create-form")?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const item=activeAuctionListing;
+  if(!state.user||!item||item.sellerId!==state.user.uid)return;
+  const startPrice=Number($("#auction-start-price").value);
+  const increment=Number($("#auction-min-increment").value);
+  const hours=Number($("#auction-duration").value);
+  const error=$("#auction-create-error");error.textContent="";
+  if(!Number.isInteger(startPrice)||startPrice<10||startPrice>500000||!Number.isInteger(increment)||increment<1||increment>50000){error.textContent="راجعي سعر البداية والزيادة.";return;}
+  const button=event.currentTarget.querySelector('[type="submit"]');button.disabled=true;
+  try{
+    const startsAt=new Date(),endsAt=new Date(startsAt.getTime()+hours*3600000);
+    await addDoc(collection(db,"product_auctions"),{
+      listingId:item.id,sellerId:state.user.uid,sellerName:(state.user.displayName||"بائعة مستعملك").slice(0,60),
+      title:item.title.slice(0,100),imageUrl:item.displayImageUrl||item.imageUrl||"",
+      startingPriceEgp:startPrice,currentPriceEgp:startPrice,minimumIncrementEgp:increment,
+      startsAt,endsAt,status:"SCHEDULED",createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    $("#auction-create-dialog").close();$("#detail-dialog").close();toast("تم إنشاء المزاد.");
+  }catch(err){console.error(err);error.textContent=err.message||"تعذر إنشاء المزاد.";}
+  finally{button.disabled=false;}
+});
+$("#open-auctions")?.addEventListener("click",async()=>{
+  if(!state.user){toast("سجّلي الدخول أولاً");login();return;}
+  $("#auctions-list").innerHTML='<p class="dialog-sub">جاري تحميل المزادات…</p>';
+  $("#auctions-dialog").showModal();
+  try{
+    const snap=await getDocs(query(collection(db,"product_auctions"),where("status","in",["SCHEDULED","LIVE"]),limit(40)));
+    const auctions=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.endsAt?.seconds||0)-(b.endsAt?.seconds||0));
+    $("#auctions-list").innerHTML=auctions.length?auctions.map(a=>'<article class="saved-search-item"><div><b>'+safe(a.title)+'</b><small>السعر الحالي '+money(a.currentPriceEgp)+' · أقل زيادة '+money(a.minimumIncrementEgp)+' · '+safe(a.status)+'</small></div><button type="button" data-auction-bid="'+safe(a.id)+'">زايدي</button></article>').join(""):'<p class="dialog-sub">لا توجد مزادات متاحة حاليًا.</p>';
+  }catch(err){console.error(err);$("#auctions-list").innerHTML='<p class="dialog-sub">تعذر تحميل المزادات.</p>';}
+});
+$("#auctions-list")?.addEventListener("click",async event=>{
+  const button=event.target.closest("[data-auction-bid]");if(!button||!state.user)return;
+  button.disabled=true;
+  try{
+    const auctionRef=doc(db,"product_auctions",button.dataset.auctionBid);
+    const snap=await getDoc(auctionRef);if(!snap.exists())throw new Error("المزاد لم يعد متاحًا.");
+    const auction=snap.data(),now=Date.now();
+    const starts=auction.startsAt?.toDate?.().getTime?.()??0,ends=auction.endsAt?.toDate?.().getTime?.()??0;
+    if(auction.sellerId===state.user.uid||now<starts||now>=ends||!["SCHEDULED","LIVE"].includes(auction.status))throw new Error("المزاد غير متاح للمزايدة الآن.");
+    const minimum=Number(auction.currentPriceEgp)+Number(auction.minimumIncrementEgp);
+    const amount=Number(window.prompt("أقل مزايدة "+money(minimum)+". اكتبي المبلغ:",""+minimum));
+    if(!Number.isInteger(amount)||amount<minimum)throw new Error("المزايدة لازم تكون أعلى من الحد الأدنى.");
+    const bidRef=doc(collection(db,"auction_bids")),batch=writeBatch(db);
+    batch.set(bidRef,{auctionId:auctionRef.id,bidderId:state.user.uid,bidderName:(state.user.displayName||"عضو مستعملك").slice(0,60),amountEgp:amount,createdAt:serverTimestamp()});
+    batch.update(auctionRef,{currentPriceEgp:amount,highestBidderId:state.user.uid,highestBidderName:(state.user.displayName||"عضو مستعملك").slice(0,60),lastBidId:bidRef.id,status:"LIVE",updatedAt:serverTimestamp()});
+    await batch.commit();toast("تم تسجيل مزايدتك.");
+    $("#open-auctions").click();
+  }catch(err){toast(err.message||"تعذرت المزايدة.");}
+  finally{button.disabled=false;}
+});
+$("#open-seller-verification")?.addEventListener("click",async()=>{
+  if(!state.user){toast("سجّلي الدخول أولاً");login();return;}
+  $("#seller-verification-error").textContent="";
+  $("#seller-verification-status").textContent="جاري التحقق من حالة طلبك…";
+  $("#seller-verification-dialog").showModal();
+  try{
+    const snap=await getDoc(doc(db,"seller_verifications",state.user.uid));
+    const data=snap.exists()?snap.data():null;
+    const labels={PENDING:"طلبك قيد المراجعة.",VERIFIED:"حسابك موثّق بالفعل.",REJECTED:"تم رفض الطلب السابق. يمكنك تعديل البيانات وإعادة الإرسال."};
+    $("#seller-verification-status").textContent=data?(labels[data.status]||"حالة التوثيق: "+data.status):"لم تقدمي طلب توثيق بعد.";
+    $("#seller-verification-type").value=data?.documentType||"";
+    $("#seller-verification-reference").value=data?.documentReference||"";
+    $("#seller-verification-form").dataset.status=data?.status||"";
+    $("#seller-verification-form").querySelector('[type="submit"]').disabled=!!data&&data.status!=="REJECTED";
+  }catch(err){$("#seller-verification-status").textContent="تعذر تحميل حالة التوثيق.";}
+});
+$("#seller-verification-form")?.addEventListener("submit",async event=>{
+  event.preventDefault();if(!state.user)return;
+  const type=$("#seller-verification-type").value.trim(),reference=$("#seller-verification-reference").value.trim();
+  const error=$("#seller-verification-error");error.textContent="";
+  if(type.length<2||reference.length<5){error.textContent="اكتبي نوع الإثبات ورابطًا صالحًا.";return;}
+  const button=event.currentTarget.querySelector('[type="submit"]');button.disabled=true;
+  const payload={sellerId:state.user.uid,sellerName:(state.user.displayName||"بائعة مستعملك").slice(0,60),status:"PENDING",documentType:type.slice(0,40),documentReference:reference.slice(0,500),submittedAt:serverTimestamp()};
+  try{
+    const ref=doc(db,"seller_verifications",state.user.uid),existing=await getDoc(ref);
+    if(existing.exists()){
+      if(existing.data().status!=="REJECTED")throw new Error("طلبك موجود بالفعل أو تم توثيقه.");
+      await updateDoc(ref,{status:"PENDING",documentType:payload.documentType,documentReference:payload.documentReference,submittedAt:serverTimestamp()});
+    }else await setDoc(ref,payload);
+    $("#seller-verification-status").textContent="تم إرسال طلب التوثيق للمراجعة.";
+    $("#seller-verification-dialog").close();toast("تم إرسال طلب التوثيق.");
+  }catch(err){error.textContent=err.message||"تعذر إرسال الطلب.";}
+  finally{button.disabled=false;}
+});
+$("#open-rewards")?.addEventListener("click",async()=>{
+  if(!state.user){toast("سجّلي الدخول أولاً");login();return;}
+  $("#rewards-balance").textContent="جاري تحميل رصيد النقاط…";$("#rewards-history").innerHTML="";
+  $("#rewards-dialog").showModal();
+  try{
+    const [walletSnap,txSnap]=await Promise.all([
+      getDoc(doc(db,"reward_wallets",state.user.uid)),
+      getDocs(query(collection(db,"reward_transactions"),where("userId","==",state.user.uid),limit(30)))
+    ]);
+    const wallet=walletSnap.exists()?walletSnap.data():{pointsBalance:0,lifetimePoints:0};
+    $("#rewards-balance").innerHTML='<strong>'+money(wallet.pointsBalance||0)+' نقطة</strong><small>إجمالي النقاط المكتسبة: '+money(wallet.lifetimePoints||0)+'</small>';
+    const tx=txSnap.docs.map(d=>d.data()).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    $("#rewards-history").innerHTML=tx.length?tx.map(x=>'<article class="saved-search-item"><div><b>'+safe(x.reason||"نقاط مستعملك")+'</b><small>'+money(x.points)+' نقطة</small></div></article>').join(""):'<p class="dialog-sub">لا توجد حركات نقاط مسجلة حتى الآن.</p>';
+  }catch(err){console.error(err);$("#rewards-balance").textContent="تعذر تحميل رصيد النقاط.";}
+});
+
 $("#price-alert-form")?.addEventListener("submit",async event=>{
   event.preventDefault();
   const item=activePriceAlertListing;
