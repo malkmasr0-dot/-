@@ -79,7 +79,6 @@ import com.example.data.UiState
 import com.example.model.ClothingCategory
 import com.example.model.Listing
 import com.example.model.OfferStatus
-import com.example.model.MarketplaceNotification
 import com.example.model.OrderStatus
 import com.example.model.ReportStatus
 import com.example.ui.screens.BrokerScreen
@@ -391,7 +390,8 @@ private fun AuthenticatedPlatformShell(
             PlatformBottomNavigation(
                 currentSection = currentSection,
                 onSelectSection = { currentSection = it },
-                onOpenProfile = { showProfileSheet = true }
+                onOpenProfile = { showProfileSheet = true },
+                unreadNotificationsCount = unreadNotificationsCount
             )
         },
         topBar = {
@@ -644,7 +644,8 @@ private fun PlatformWebHeader(
 private fun PlatformBottomNavigation(
     currentSection: PlatformSection,
     onSelectSection: (PlatformSection) -> Unit,
-    onOpenProfile: () -> Unit
+    onOpenProfile: () -> Unit,
+    unreadNotificationsCount: Int
 ) {
     Surface(
         color = Color(0xFFFFFCFE),
@@ -658,7 +659,7 @@ private fun PlatformBottomNavigation(
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             @Composable
-            fun NavItem(section: PlatformSection, label: String, icon: ImageVector) {
+            fun NavItem(section: PlatformSection, label: String, icon: ImageVector, badgeCount: Int = 0) {
                 val selected = currentSection == section
                 Column(
                     modifier = Modifier
@@ -670,7 +671,9 @@ private fun PlatformBottomNavigation(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Icon(icon, contentDescription = label, tint = if (selected) Color(0xFFC51C83) else Color(0xFF927B8C), modifier = Modifier.size(21.dp))
+                    BadgedBox(badge = { if (badgeCount > 0) Badge { Text(if (badgeCount > 9) "9+" else "$badgeCount") } }) {
+                        Icon(icon, contentDescription = label, tint = if (selected) Color(0xFFC51C83) else Color(0xFF927B8C), modifier = Modifier.size(21.dp))
+                    }
                     Text(label, style = MaterialTheme.typography.labelSmall, color = if (selected) Color(0xFFC51C83) else Color(0xFF806D7B), fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                 }
             }
@@ -696,6 +699,7 @@ private fun PlatformBottomNavigation(
                 }
             }
             NavItem(PlatformSection.MESSAGES, "المحادثات", Icons.Filled.ChatBubbleOutline)
+            NavItem(PlatformSection.NOTIFICATIONS, "الإشعارات", Icons.Filled.Notifications, unreadNotificationsCount)
             NavItem(PlatformSection.ORDERS, "طلباتي", Icons.AutoMirrored.Filled.ReceiptLong)
             Column(
                 modifier = Modifier
