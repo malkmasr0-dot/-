@@ -697,3 +697,8 @@ body.market-home{
 .similar-item{display:flex;flex-direction:column;gap:6px;text-align:right;min-width:115px;padding:10px;border:1px solid #f0dce8;border-radius:11px;background:#fff8fc;color:#59384e}
 .similar-item b{font-size:11px}.similar-item span{font-size:12px;color:#a51d79;font-weight:800}
 @media(max-width:680px){.discovery-section{padding:11px}.discovery-heading h2{font-size:15px}.discovery-row{grid-auto-columns:125px}.discovery-image{height:92px}}
+
+/* Visual product search */
+.visual-search-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:9px 0 4px}
+.visual-search-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #e8c7da;border-radius:12px;padding:9px 14px;background:#fff4fa;color:#8c3d6c;font-size:12px;font-weight:900;cursor:pointer}
+#visual-search-status{color:var(--muted);font-size:11px;line-height:1.6}
