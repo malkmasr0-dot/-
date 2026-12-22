@@ -677,3 +677,5 @@ body.market-home{
 .saved-search-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.saved-search-actions button,.saved-search-buttons button{border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--green-dark);padding:8px 12px;font-size:11px;font-weight:800;cursor:pointer}.saved-search-list{display:grid;gap:9px}.saved-search-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px}.saved-search-row b,.saved-search-row small{display:block}.saved-search-row b{font-size:13px}.saved-search-row small{font-size:10px;color:var(--muted);margin-top:4px}.saved-search-buttons{display:flex;gap:6px;flex-shrink:0}.saved-search-buttons button:last-child{color:#a34b3d}@media(max-width:480px){.saved-search-row{align-items:flex-start;flex-direction:column}.saved-search-buttons{width:100%}}
 
 .detail-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.detail-actions .btn{font-size:11px}.detail-actions a{display:inline-flex;align-items:center}
+
+.price-suggestion{display:block;min-height:16px;margin-top:5px;color:#8c4d7c;font-size:10px;line-height:1.6}
