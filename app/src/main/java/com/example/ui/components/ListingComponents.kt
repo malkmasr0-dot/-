@@ -900,7 +900,7 @@ fun CategoryShowcaseCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(58.dp)
+                    .size(46.dp)
                     .clip(RoundedCornerShape(9.dp))
                     .background(Brush.linearGradient(gradient)),
                 contentAlignment = Alignment.Center
