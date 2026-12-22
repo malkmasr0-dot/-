@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon.svg">
-  <link rel="stylesheet" href="./style.css?v=20261222-search-filters-1">
+  <link rel="stylesheet" href="./style.css?v=20261222-saved-searches-1">
 </head>
 <body class="market-home">
   <header class="mobile-header">
@@ -69,6 +69,10 @@
           <button class="chip" data-category="WOMENS_CLOTHING">ملابس حريمي مستعملة</button>
         </div>
         <select id="sort-select" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="low">السعر: الأقل</option><option value="high">السعر: الأعلى</option></select>
+      </div>
+      <div class="saved-search-actions">
+        <button type="button" id="save-search-btn">♡ حفظ البحث الحالي</button>
+        <button type="button" id="saved-searches-btn">بحثاتي المحفوظة</button>
       </div>
       <div class="advanced-filters">
         <select id="location-filter" aria-label="فلترة حسب المكان"><option value="">كل الأماكن</option></select>
@@ -135,6 +139,14 @@
           </form>
         </section>
       </div>
+    </section>
+  </dialog>
+  <dialog id="saved-searches-dialog" class="dialog">
+    <section class="dialog-card">
+      <button type="button" class="dialog-close" data-close="saved-searches-dialog" aria-label="إغلاق">×</button>
+      <span class="section-kicker">بحثك</span><h2>عمليات البحث المحفوظة</h2>
+      <p class="dialog-sub">احفظ شروط البحث وارجعلها في أي وقت.</p>
+      <div id="saved-search-list" class="saved-search-list"><p class="dialog-sub">سجّل الدخول لعرض بحثك.</p></div>
     </section>
   </dialog>
   <dialog id="notifications-dialog" class="dialog">
