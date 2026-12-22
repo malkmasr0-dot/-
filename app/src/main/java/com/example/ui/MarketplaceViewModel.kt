@@ -26,6 +26,11 @@ import com.example.model.SellerReview
 import com.example.model.SavedSearch
 import com.example.model.SortOption
 import com.example.model.UserProfile
+import com.google.firebase.Timestamp
+import com.example.model.ListingPriceAlert
+import com.example.model.ProductAuction
+import com.example.model.BuyerProductRequest
+import com.example.model.ProductSwapOffer
 import com.example.model.isAssiutDairutLocation
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -115,6 +120,13 @@ class MarketplaceViewModel(
 
     val notificationsState: StateFlow<UiState<List<MarketplaceNotification>>> =
         repository.observeNotifications(currentUserId).toUiStateFlow("notifications")
+
+
+    val priceAlertsState: StateFlow<UiState<List<ListingPriceAlert>>> =
+        repository.observePriceAlerts(currentUserId).toUiStateFlow("price_alerts")
+
+    val openBuyerRequestsState: StateFlow<UiState<List<BuyerProductRequest>>> =
+        repository.observeOpenBuyerRequests().toUiStateFlow("buyer_requests")
 
     val unreadNotificationsCount: StateFlow<Int> = notificationsState
         .map { state -> (state as? UiState.Success)?.data?.count { !it.read } ?: 0 }
@@ -1138,4 +1150,73 @@ class MarketplaceViewModel(
         private const val TAG = "MarketplaceVM"
         private const val STOP_TIMEOUT_MILLIS = 5000L
     }
+
+    // New marketplace feature actions
+    fun createPriceAlert(listing: Listing, targetPriceEgp: Long, onSuccess: () -> Unit = {}) {
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.createPriceAlert(listing, targetPriceEgp)
+            _isSubmitting.value = false
+            result.onSuccess { _messages.trySend("هنبعتلك تنبيه لما السعر يوصل للحد اللي حددته."); onSuccess() }
+                .onFailure { _messages.trySend(it.localizedMessage ?: "تعذر إنشاء تنبيه السعر") }
+        }
+    }
+
+    fun submitProductSwap(listing: Listing, offeredListing: Listing, note: String? = null, onSuccess: () -> Unit = {}) {
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.submitProductSwap(listing, offeredListing, note)
+            _isSubmitting.value = false
+            result.onSuccess { _messages.trySend("تم إرسال طلب التبديل للبائع."); onSuccess() }
+                .onFailure { _messages.trySend(it.localizedMessage ?: "تعذر إرسال طلب التبديل") }
+        }
+    }
+
+    fun respondToProductSwap(swapId: String, accept: Boolean) {
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.respondToProductSwap(swapId, accept)
+            _isSubmitting.value = false
+            result.onSuccess { _messages.trySend(if (accept) "تم قبول طلب التبديل." else "تم رفض طلب التبديل.") }
+                .onFailure { _messages.trySend(it.localizedMessage ?: "تعذر تحديث طلب التبديل") }
+        }
+    }
+
+    fun createBuyerRequest(request: BuyerProductRequest, onSuccess: () -> Unit = {}) {
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.createBuyerRequest(request)
+            _isSubmitting.value = false
+            result.onSuccess { _messages.trySend("تم نشر طلب الشراء."); onSuccess() }
+                .onFailure { _messages.trySend(it.localizedMessage ?: "تعذر نشر طلب الشراء") }
+        }
+    }
+
+    fun createProductAuction(
+        listing: Listing,
+        startingPriceEgp: Long,
+        minimumIncrementEgp: Long,
+        startsAt: Timestamp,
+        endsAt: Timestamp,
+        onSuccess: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.createProductAuction(listing, startingPriceEgp, minimumIncrementEgp, startsAt, endsAt)
+            _isSubmitting.value = false
+            result.onSuccess { _messages.trySend("تم إنشاء المزاد وسيظهر في موعد بدايته."); onSuccess() }
+                .onFailure { _messages.trySend(it.localizedMessage ?: "تعذر إنشاء المزاد") }
+        }
+    }
+
+    fun placeAuctionBid(auction: ProductAuction, amountEgp: Long) {
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.placeAuctionBid(auction, amountEgp, effectiveUserName())
+            _isSubmitting.value = false
+            result.onSuccess { _messages.trySend("تم تسجيل مزايدتك.") }
+                .onFailure { _messages.trySend(it.localizedMessage ?: "تعذر تسجيل المزايدة") }
+        }
+    }
+
 }
