@@ -91,6 +91,26 @@ val PLATFORM_FEATURED_BRANDS = listOf(
     "Michael Kors"
 )
 
+private fun categoryCoverUrl(category: ClothingCategory): String {
+    val photo = when (category) {
+        ClothingCategory.WOMEN_SHOES -> "photo-1543163521-1bf539c55dd2"
+        ClothingCategory.MEN_SHOES -> "photo-1542291026-7eec264c27ff"
+        ClothingCategory.SNEAKERS -> "photo-1495555961986-6d4c1ecb7be3"
+        ClothingCategory.BAGS, ClothingCategory.HANDBAGS -> "photo-1584917865442-de89df76afd3"
+        ClothingCategory.BACKPACKS -> "photo-1553062407-98eeb64c6a62"
+        ClothingCategory.CROSSBODY -> "photo-159087帯"
+        ClothingCategory.WOMENS_CLOTHING -> "photo-1483985988355-763728e1935b"
+        ClothingCategory.MENS_CLOTHING -> "photo-1516826957135-700dedea698c"
+        ClothingCategory.ACCESSORIES -> "photo-1611652022419-a9419f74343d"
+        ClothingCategory.WATCHES -> "photo-1523275335684-37898b6baf30"
+        ClothingCategory.BEAUTY -> "photo-1596462502278-27bfdc403348"
+        ClothingCategory.KIDS_CLOTHING -> "photo-1519238263530-99bdd11df2ea"
+        ClothingCategory.KIDS_TOYS -> "photo-1599629954294-14df9ec5b1e3"
+        ClothingCategory.KUWAITI_PRODUCTS -> "photo-1601050690597-df0568f70950"
+    }
+    return "https://images.unsplash.com/$photo?auto=format&fit=crop&w=320&q=80"
+}
+
 fun categoryIcon(category: ClothingCategory): ImageVector = when (category) {
     ClothingCategory.WOMEN_SHOES -> Icons.Filled.LocalMall
     ClothingCategory.BAGS -> Icons.Filled.ShoppingBag
@@ -880,19 +900,16 @@ fun CategoryShowcaseCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(
-                        if (selected) Brush.linearGradient(listOf(Color(0xFF2B2B30), Color(0xFF3C3C42)))
-                        else Brush.linearGradient(gradient)
-                    ),
+                    .size(58.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(Brush.linearGradient(gradient)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = categoryIcon(category),
+                AsyncImage(
+                    model = categoryCoverUrl(category),
                     contentDescription = category.labelAr,
-                    tint = if (selected) Color.White else MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
