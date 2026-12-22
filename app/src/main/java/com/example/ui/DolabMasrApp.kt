@@ -199,6 +199,7 @@ private fun AuthenticatedPlatformShell(
     val myBrokerOrdersState by viewModel.myBrokerOrdersState.collectAsStateWithLifecycle()
     val conversationsState by viewModel.conversationsState.collectAsStateWithLifecycle()
     val notificationsState by viewModel.notificationsState.collectAsStateWithLifecycle()
+    val auctionsState by viewModel.auctionsState.collectAsStateWithLifecycle()
     val unreadNotificationsCount by viewModel.unreadNotificationsCount.collectAsStateWithLifecycle()
     val activeConversationId by viewModel.activeConversationId.collectAsStateWithLifecycle()
     val activeConversationMessagesState by viewModel.activeConversationMessagesState.collectAsStateWithLifecycle()
@@ -544,6 +545,9 @@ private fun AuthenticatedPlatformShell(
                     myListings = (myListingsState as? UiState.Success)?.data.orEmpty(),
                     mySales = (salesState as? UiState.Success)?.data.orEmpty(),
                     myPurchases = (purchasesState as? UiState.Success)?.data.orEmpty(),
+                    auctions = (auctionsState as? UiState.Success)?.data.orEmpty(),
+                    currentUserId = currentUser.uid,
+                    onPlaceAuctionBid = viewModel::placeAuctionBid,
                     onListingClick = { selectedListing = it },
                     onSellClick = { currentSection = PlatformSection.SELL },
                     onSubmitOrderDispute = viewModel::submitOrderDispute
