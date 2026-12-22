@@ -21,7 +21,7 @@ const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
 
 const $ = (s) => document.querySelector(s);
-const state = { user: null, listings: [], category: "ALL", search: "", view: "all", location: "", minPrice: "", maxPrice: "", activeConversationId: null, conversations: [], savedSearches: [], selectedSellerId: null, selectedSellerName: "" };
+const state = { user: null, listings: [], category: "ALL", search: "", view: "all", location: "", minPrice: "", maxPrice: "", activeConversationId: null, conversations: [], savedSearches: [], selectedSellerId: null, selectedSellerName: "", visualSearchActive: false, visualSearchMatches: [] };
 const DISCOVERY_PREFS_KEY = "mosta3mlak_discovery_preferences_v1";
 function readDiscoveryPrefs() {
   try { return JSON.parse(localStorage.getItem(DISCOVERY_PREFS_KEY) || "{}"); } catch (_) { return {}; }
@@ -179,6 +179,74 @@ function refreshLocationFilter() {
   select.value = locations.includes(current) ? current : "";
   if (!locations.includes(current)) state.location = "";
 }
+
+const visualHistogramCache = new Map();
+function imageHistogram(source) {
+  const width = 28, height = 28;
+  const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  context.drawImage(source, 0, 0, width, height);
+  const pixels = context.getImageData(0, 0, width, height).data;
+  const bins = new Array(64).fill(0);
+  for (let i = 0; i < pixels.length; i += 4) {
+    if (pixels[i + 3] < 32) continue;
+    const r = pixels[i] >> 6, g = pixels[i + 1] >> 6, b = pixels[i + 2] >> 6;
+    bins[r * 16 + g * 4 + b]++;
+  }
+  const total = bins.reduce((sum, value) => sum + value, 0) || 1;
+  return bins.map(value => value / total);
+}
+function loadVisualImage(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image(); image.crossOrigin = "anonymous";
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("image-load-failed"));
+    image.src = url;
+  });
+}
+function visualSimilarity(a, b) {
+  let intersection = 0;
+  for (let i = 0; i < a.length; i++) intersection += Math.min(a[i], b[i]);
+  return intersection;
+}
+async function runVisualSearch(file) {
+  const status = $("#visual-search-status");
+  if (!file || !file.type.startsWith("image/")) { toast("اختاري ملف صورة صالح."); return; }
+  if (file.size > 12 * 1024 * 1024) { toast("حجم الصورة لازم يكون أقل من 12 ميجابايت."); return; }
+  state.visualSearchActive = false; state.visualSearchMatches = [];
+  status.textContent = "بنحلل الصورة ونقارنها بصور المنتجات المتاحة…";
+  try {
+    const queryImage = await createImageBitmap(file);
+    const queryHistogram = imageHistogram(queryImage);
+    queryImage.close?.();
+    const candidates = await Promise.all(state.listings.filter(item => item.displayImageUrl).map(async item => {
+      try {
+        let histogram = visualHistogramCache.get(item.displayImageUrl);
+        if (!histogram) {
+          const image = await loadVisualImage(item.displayImageUrl);
+          histogram = imageHistogram(image);
+          visualHistogramCache.set(item.displayImageUrl, histogram);
+        }
+        return { id: item.id, score: visualSimilarity(queryHistogram, histogram) };
+      } catch (_) { return null; }
+    }));
+    const matches = candidates.filter(Boolean).sort((a,b)=>b.score-a.score).slice(0,12);
+    if (!matches.length || matches[0].score < 0.22) {
+      status.textContent = "ملقيناش صور منتجات قابلة للمقارنة حاليًا. جرّبي صورة أوضح أو ارجعي للبحث النصي.";
+      toast("مفيش صور مشابهة كفاية في الإعلانات المتاحة.");
+      return;
+    }
+    state.visualSearchMatches = matches;
+    state.visualSearchActive = true;
+    state.search = ""; $("#search-input").value = "";
+    status.textContent = `تم العثور على ${matches.length} منتجات مرتبة حسب التشابه البصري التقريبي. اضغطي مسح البحث للرجوع لكل المنتجات.`;
+    render();
+  } catch (error) {
+    console.warn("Visual search failed:", error);
+    status.textContent = "الصورة دي مش مدعومة في المتصفح. جرّبي JPG أو PNG أو WebP.";
+    toast("تعذر قراءة الصورة. جرّبي صيغة JPG أو PNG.");
+  }
+}
 function render() {
   const term=state.search.trim().toLocaleLowerCase("ar");
   const minPrice = state.minPrice === "" ? 0 : Number(state.minPrice);
@@ -189,6 +257,10 @@ function render() {
     (!state.location || x.governorate === state.location) &&
     Number(x.priceEgp || 0) >= minPrice && Number(x.priceEgp || 0) <= maxPrice &&
     (!term || [x.title,x.description,x.brand,x.governorate,x.area].join(" ").toLocaleLowerCase("ar").includes(term)));
+  if (state.visualSearchActive) {
+    const scores = new Map(state.visualSearchMatches.map(match => [match.id, match.score]));
+    items = items.filter(item => scores.has(item.id)).sort((a,b) => scores.get(b.id) - scores.get(a.id));
+  }
   const sort=$("#sort-select").value;
   if(sort==="low") items.sort((a,b)=>(a.priceEgp||0)-(b.priceEgp||0));
   else if(sort==="high") items.sort((a,b)=>(b.priceEgp||0)-(a.priceEgp||0));
@@ -463,8 +535,9 @@ function openSell() {
 $("#listing-form")?.elements?.category?.addEventListener("change", updatePriceSuggestion);
 ["#sell-btn","#hero-sell","#empty-sell"].forEach(s=>{const el=$(s);if(el)el.addEventListener("click",openSell);});
 document.addEventListener("click",e=>{const close=e.target.closest("[data-close]");if(!close)return;const dialog=$("#"+close.dataset.close);if(dialog?.open)dialog.close();});
-$("#search-input").addEventListener("input",e=>{state.search=e.target.value;render();});
-$("#search-clear").addEventListener("click",()=>{$("#search-input").value="";state.search="";render();});
+$("#search-input").addEventListener("input",e=>{state.search=e.target.value;state.visualSearchActive=false;state.visualSearchMatches=[];$("#visual-search-status").textContent="اختاري صورة منتج لعرض أقرب المنتجات المشابهة بصريًا.";render();});
+$("#search-clear").addEventListener("click",()=>{$("#search-input").value="";state.search="";state.visualSearchActive=false;state.visualSearchMatches=[];$("#visual-search-status").textContent="اختاري صورة منتج لعرض أقرب المنتجات المشابهة بصريًا.";render();});
+$("#visual-search-file")?.addEventListener("change",event=>{const file=event.target.files?.[0];if(file)runVisualSearch(file);event.target.value="";});
 $("#sort-select").addEventListener("change",render);
 $("#location-filter").addEventListener("change",e=>{state.location=e.target.value;render();});
 $("#min-price").addEventListener("input",e=>{state.minPrice=e.target.value;render();});
