@@ -111,6 +111,13 @@ class MarketplaceViewModel(
     val conversationsState: StateFlow<UiState<List<MarketplaceConversation>>> =
         repository.observeConversations(currentUserId).toUiStateFlow("conversations")
 
+    val notificationsState: StateFlow<UiState<List<MarketplaceNotification>>> =
+        repository.observeNotifications(currentUserId).toUiStateFlow("notifications")
+
+    val unreadNotificationsCount: StateFlow<Int> = notificationsState
+        .map { state -> (state as? UiState.Success)?.data?.count { !it.read } ?: 0 }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), 0)
+
     private val _activeConversationId = MutableStateFlow<String?>(null)
     val activeConversationId: StateFlow<String?> = _activeConversationId.asStateFlow()
 
@@ -324,6 +331,14 @@ class MarketplaceViewModel(
 
     fun openConversation(conversationId: String?) {
         _activeConversationId.value = conversationId
+    }
+
+    fun markNotificationRead(notificationId: String) {
+        viewModelScope.launch {
+            repository.markNotificationRead(notificationId).onFailure { error ->
+                _messages.trySend(error.localizedMessage ?: "تعذر تحديث الإشعار.")
+            }
+        }
     }
 
     fun startConversation(listing: Listing, onSuccess: () -> Unit = {}) {
