@@ -200,6 +200,7 @@ private fun AuthenticatedPlatformShell(
     val conversationsState by viewModel.conversationsState.collectAsStateWithLifecycle()
     val notificationsState by viewModel.notificationsState.collectAsStateWithLifecycle()
     val auctionsState by viewModel.auctionsState.collectAsStateWithLifecycle()
+    val openBuyerRequestsState by viewModel.openBuyerRequestsState.collectAsStateWithLifecycle()
     val sellerVerificationState by viewModel.sellerVerificationState.collectAsStateWithLifecycle()
     val rewardWalletState by viewModel.rewardWalletState.collectAsStateWithLifecycle()
     val unreadNotificationsCount by viewModel.unreadNotificationsCount.collectAsStateWithLifecycle()
@@ -548,6 +549,9 @@ private fun AuthenticatedPlatformShell(
                     mySales = (salesState as? UiState.Success)?.data.orEmpty(),
                     myPurchases = (purchasesState as? UiState.Success)?.data.orEmpty(),
                     auctions = (auctionsState as? UiState.Success)?.data.orEmpty(),
+                    openBuyerRequests = (openBuyerRequestsState as? UiState.Success)?.data.orEmpty(),
+                    defaultBuyerName = viewModel.effectiveUserName(),
+                    onCreateBuyerRequest = viewModel::createBuyerRequest,
                     currentUserId = currentUser.uid,
                     onPlaceAuctionBid = viewModel::placeAuctionBid,
                     onListingClick = { selectedListing = it },
