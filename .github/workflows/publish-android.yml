@@ -1,10 +1,6 @@
 name: Publish Android APK to website
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/publish-android.yml"
   workflow_dispatch:
 
 permissions:
@@ -26,13 +22,27 @@ jobs:
         with:
           ref: main
 
+      - name: Find the verified APK from this exact source revision
+        id: source-run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          RUN_ID="$(gh run list --workflow android-firestore-ci.yml --branch main --status success --limit 50 --json databaseId,headSha --jq '.[] | select(.headSha == env.SOURCE_SHA) | .databaseId' | head -n 1)"
+          if [ -z "$RUN_ID" ]; then
+            echo "::error::No successful Android verification run exists for this exact commit."
+            exit 1
+          fi
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
       - name: Download verified release APK
-        uses: actions/download-artifact@v4
-        with:
-          name: mosta3mlak-v1.2-release-apk
-          path: downloaded-apk
-          run-id: 50460225800
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p downloaded-apk
+          gh run download "${{ steps.source-run.outputs.run_id }}" --name mosta3mlak-v1.2-release-apk --dir downloaded-apk
+          test -n "$(find downloaded-apk -type f -name '*.apk' -print -quit)"
 
       - name: Publish APK into website
         run: |
