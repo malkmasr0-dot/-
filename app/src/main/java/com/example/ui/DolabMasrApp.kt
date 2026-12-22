@@ -78,6 +78,9 @@ import com.example.data.MarketplaceRepository
 import com.example.data.UiState
 import com.example.model.ClothingCategory
 import com.example.model.Listing
+import com.example.model.ListingStatus
+import com.google.firebase.Timestamp
+import java.util.Date
 import com.example.model.OfferStatus
 import com.example.model.OrderStatus
 import com.example.model.ReportStatus
@@ -196,6 +199,10 @@ private fun AuthenticatedPlatformShell(
     val myBrokerOrdersState by viewModel.myBrokerOrdersState.collectAsStateWithLifecycle()
     val conversationsState by viewModel.conversationsState.collectAsStateWithLifecycle()
     val notificationsState by viewModel.notificationsState.collectAsStateWithLifecycle()
+    val auctionsState by viewModel.auctionsState.collectAsStateWithLifecycle()
+    val openBuyerRequestsState by viewModel.openBuyerRequestsState.collectAsStateWithLifecycle()
+    val sellerVerificationState by viewModel.sellerVerificationState.collectAsStateWithLifecycle()
+    val rewardWalletState by viewModel.rewardWalletState.collectAsStateWithLifecycle()
     val unreadNotificationsCount by viewModel.unreadNotificationsCount.collectAsStateWithLifecycle()
     val activeConversationId by viewModel.activeConversationId.collectAsStateWithLifecycle()
     val activeConversationMessagesState by viewModel.activeConversationMessagesState.collectAsStateWithLifecycle()
@@ -317,6 +324,7 @@ private fun AuthenticatedPlatformShell(
             }
             ListingDetailScreen(
                 listing = activeDetailListing,
+                ownAvailableListings = (myListingsState as? UiState.Success)?.data.orEmpty().filter { it.statusEnum() == ListingStatus.AVAILABLE },
                 currentUserId = currentUser.uid,
                 defaultBuyerName = viewModel.effectiveUserName(),
                 defaultBuyerPhone = viewModel.effectivePhone(),
@@ -358,6 +366,19 @@ private fun AuthenticatedPlatformShell(
                 onVerifyBrokerCode = viewModel::verifyBrokerCode,
                 onSubmitOffer = { offeredPrice, offerNote ->
                     viewModel.submitPriceOffer(activeDetailListing, offeredPrice, offerNote)
+                },
+                onCreatePriceAlert = { targetPrice -> viewModel.createPriceAlert(activeDetailListing, targetPrice) },
+                onSubmitSwap = { offeredListing, note -> viewModel.submitProductSwap(activeDetailListing, offeredListing, note) },
+                onCreateAuction = { startingPrice, increment, durationHours ->
+                    val startsAt = Timestamp.now()
+                    val endsAt = Timestamp(Date(System.currentTimeMillis() + durationHours * 60L * 60L * 1000L))
+                    viewModel.createProductAuction(
+                        listing = activeDetailListing,
+                        startingPriceEgp = startingPrice,
+                        minimumIncrementEgp = increment,
+                        startsAt = startsAt,
+                        endsAt = endsAt
+                    )
                 },
                 onPlaceOrder = { name, phone, gov, address, note, promoCode, brokerProfile ->
                     viewModel.placeOrder(
@@ -527,6 +548,12 @@ private fun AuthenticatedPlatformShell(
                     myListings = (myListingsState as? UiState.Success)?.data.orEmpty(),
                     mySales = (salesState as? UiState.Success)?.data.orEmpty(),
                     myPurchases = (purchasesState as? UiState.Success)?.data.orEmpty(),
+                    auctions = (auctionsState as? UiState.Success)?.data.orEmpty(),
+                    openBuyerRequests = (openBuyerRequestsState as? UiState.Success)?.data.orEmpty(),
+                    defaultBuyerName = viewModel.effectiveUserName(),
+                    onCreateBuyerRequest = { request -> viewModel.createBuyerRequest(request) },
+                    currentUserId = currentUser.uid,
+                    onPlaceAuctionBid = viewModel::placeAuctionBid,
                     onListingClick = { selectedListing = it },
                     onSellClick = { currentSection = PlatformSection.SELL },
                     onSubmitOrderDispute = viewModel::submitOrderDispute
@@ -569,6 +596,9 @@ private fun AuthenticatedPlatformShell(
             currentPhone = profile?.phone ?: "",
             myListingsCount = myListingsCount,
             myPurchasesCount = myPurchasesCount,
+            sellerVerification = (sellerVerificationState as? UiState.Success)?.data,
+            rewardWallet = (rewardWalletState as? UiState.Success)?.data,
+            onSubmitSellerVerification = { type, reference -> viewModel.submitSellerVerification(type, reference) },
             isAdminUser = isAdminUser,
             isSubmitting = isSubmitting,
             onDismiss = { showProfileSheet = false },

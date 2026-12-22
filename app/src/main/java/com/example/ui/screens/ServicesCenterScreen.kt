@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import com.example.model.ProductAuction
+import com.example.model.BuyerProductRequest
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,6 +57,12 @@ fun ServicesCenterScreen(
     myListings: List<Listing>,
     mySales: List<Order>,
     myPurchases: List<Order>,
+    auctions: List<ProductAuction> = emptyList(),
+    openBuyerRequests: List<BuyerProductRequest> = emptyList(),
+    defaultBuyerName: String = "عضو مستعملك",
+    onCreateBuyerRequest: (BuyerProductRequest) -> Unit = {},
+    currentUserId: String = "",
+    onPlaceAuctionBid: (ProductAuction, Long) -> Unit = { _, _ -> },
     onListingClick: (Listing) -> Unit,
     onSellClick: () -> Unit,
     onSubmitOrderDispute: (Order, String, String) -> Unit
@@ -67,6 +78,17 @@ fun ServicesCenterScreen(
     var disputeOrder by remember { mutableStateOf<Order?>(null) }
     var disputeReason by remember { mutableStateOf("مشكلة في المنتج أو عدم مطابقته") }
     var disputeDetails by remember { mutableStateOf("") }
+    var selectedAuction by remember { mutableStateOf<ProductAuction?>(null) }
+    var bidAmount by remember { mutableStateOf("") }
+    var showBuyerRequestDialog by remember { mutableStateOf(false) }
+    var buyerRequestTitle by remember { mutableStateOf("") }
+    var buyerRequestDescription by remember { mutableStateOf("") }
+    var buyerRequestCategory by remember { mutableStateOf("WOMENS_CLOTHING") }
+    var buyerRequestSize by remember { mutableStateOf("") }
+    var buyerRequestLocation by remember { mutableStateOf("ملوي") }
+    var buyerRequestMinPrice by remember { mutableStateOf("") }
+    var buyerRequestMaxPrice by remember { mutableStateOf("") }
+    val context = LocalContext.current
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
@@ -163,6 +185,77 @@ fun ServicesCenterScreen(
             )
         }
 
+
+
+        ServiceSectionCard(
+            title = "طلبات الشراء",
+            description = "اطلبي المنتج اللي بتدوري عليه أو شوفي طلبات المشترين المفتوحة.",
+            icon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+        ) {
+            Button(onClick = { showBuyerRequestDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("＋ إنشاء طلب شراء")
+            }
+            openBuyerRequests.take(8).forEach { request ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                    Text(request.title, fontWeight = FontWeight.SemiBold)
+                    Text("${request.governorate} • ${request.category} • ${request.size}", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        listOfNotNull(request.minPriceEgp?.let { "من ${formatEgp(it)}" }, request.maxPriceEgp?.let { "إلى ${formatEgp(it)}" }).joinToString(" "),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+            if (openBuyerRequests.isEmpty()) Text("مفيش طلبات شراء مفتوحة حاليًا.", style = MaterialTheme.typography.bodySmall)
+        }
+
+        ServiceSectionCard(
+            title = "خريطة المنتجات القريبة",
+            description = "استكشفي أماكن المنتجات حسب المركز والقرية، وافتحي موقع المنطقة على الخريطة قبل الاتفاق على الاستلام.",
+            icon = { Icon(Icons.Filled.Storefront, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+        ) {
+            available.take(12).forEach { listing ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        val location = listOfNotNull(listing.area?.takeIf { it.isNotBlank() }, listing.governorate?.takeIf { it.isNotBlank() }, "مصر").joinToString(", ")
+                        val uri = Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(location))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    }.padding(vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(listing.title, fontWeight = FontWeight.SemiBold)
+                        Text(listOfNotNull(listing.area?.takeIf { it.isNotBlank() }, listing.governorate?.takeIf { it.isNotBlank() }).joinToString(" • "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("📍 الخريطة", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            if (available.isEmpty()) Text("لا توجد منتجات متاحة على الخريطة حتى الآن.")
+        }
+
+        ServiceSectionCard(
+            title = "مزادات مستعملك",
+            description = "تابعي المزادات المفتوحة وقدّمي مزايدة أعلى من السعر الحالي بالحد الأدنى المحدد.",
+            icon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+        ) {
+            if (auctions.isEmpty()) {
+                Text("لا توجد مزادات منشورة حاليًا.")
+            } else {
+                auctions.filter { it.status in listOf("SCHEDULED", "LIVE") }.forEach { auction ->
+                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                        Text(auction.title, fontWeight = FontWeight.SemiBold)
+                        Text("السعر الحالي: ${formatEgp(auction.currentPriceEgp)} • أقل زيادة: ${formatEgp(auction.minimumIncrementEgp)}", style = MaterialTheme.typography.bodySmall)
+                        Text("الحالة: " + if (auction.status == "LIVE") "جاري" else "يبدأ قريبًا", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        OutlinedButton(
+                            onClick = { selectedAuction = auction; bidAmount = (auction.currentPriceEgp + auction.minimumIncrementEgp).toString() },
+                            enabled = auction.sellerId != currentUserId && auction.status == "LIVE",
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (auction.sellerId == currentUserId) "مزادك" else "قدّمي مزايدة") }
+                    }
+                }
+            }
+        }
+
         ServiceSectionCard(
             title = "تسليم آمن وحماية التعامل",
             description = "قبل الدفع عند الاستلام: افحص المنتج، طابق المقاس والحالة والصور، واتفق مع البائع على مكان ووقت التسليم.",
@@ -209,6 +302,83 @@ fun ServicesCenterScreen(
             }
         }
         Spacer(Modifier.height(12.dp))
+    }
+
+
+
+    if (showBuyerRequestDialog) {
+        AlertDialog(
+            onDismissRequest = { showBuyerRequestDialog = false },
+            title = { Text("طلب شراء جديد") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    TextField(value = buyerRequestTitle, onValueChange = { buyerRequestTitle = it.take(100) }, label = { Text("اسم المنتج") }, singleLine = true)
+                    TextField(value = buyerRequestDescription, onValueChange = { buyerRequestDescription = it.take(500) }, label = { Text("تفاصيل المنتج") }, minLines = 2)
+                    TextField(value = buyerRequestCategory, onValueChange = { buyerRequestCategory = it.trim().uppercase().take(30) }, label = { Text("القسم (مثال WOMENS_CLOTHING)") }, singleLine = true)
+                    TextField(value = buyerRequestSize, onValueChange = { buyerRequestSize = it.take(20) }, label = { Text("المقاس") }, singleLine = true)
+                    TextField(value = buyerRequestLocation, onValueChange = { buyerRequestLocation = it.take(80) }, label = { Text("المركز / القرية") }, singleLine = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextField(value = buyerRequestMinPrice, onValueChange = { buyerRequestMinPrice = it.filter(Char::isDigit).take(6) }, label = { Text("أقل سعر") }, modifier = Modifier.weight(1f), singleLine = true)
+                        TextField(value = buyerRequestMaxPrice, onValueChange = { buyerRequestMaxPrice = it.filter(Char::isDigit).take(6) }, label = { Text("أعلى سعر") }, modifier = Modifier.weight(1f), singleLine = true)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = buyerRequestTitle.trim().length >= 3 &&
+                        (buyerRequestMinPrice.toLongOrNull() == null || buyerRequestMaxPrice.toLongOrNull() == null ||
+                            buyerRequestMinPrice.toLong() <= buyerRequestMaxPrice.toLong()),
+                    onClick = {
+                        onCreateBuyerRequest(
+                            BuyerProductRequest(
+                                buyerName = defaultBuyerName,
+                                title = buyerRequestTitle.trim(),
+                                description = buyerRequestDescription.trim(),
+                                category = buyerRequestCategory,
+                                size = buyerRequestSize,
+                                governorate = buyerRequestLocation,
+                                minPriceEgp = buyerRequestMinPrice.toLongOrNull(),
+                                maxPriceEgp = buyerRequestMaxPrice.toLongOrNull()
+                            )
+                        )
+                        showBuyerRequestDialog = false
+                        buyerRequestTitle = ""
+                        buyerRequestDescription = ""
+                    }
+                ) { Text("نشر الطلب") }
+            },
+            dismissButton = { TextButton(onClick = { showBuyerRequestDialog = false }) { Text("إلغاء") } }
+        )
+    }
+
+    selectedAuction?.let { auction ->
+        AlertDialog(
+            onDismissRequest = { selectedAuction = null },
+            title = { Text("المزايدة على " + auction.title) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("السعر الحالي: ${formatEgp(auction.currentPriceEgp)}")
+                    TextField(
+                        value = bidAmount,
+                        onValueChange = { bidAmount = it.filter(Char::isDigit).take(6) },
+                        label = { Text("قيمة المزايدة بالجنيه") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text("أقل مزايدة مقبولة: ${formatEgp(auction.currentPriceEgp + auction.minimumIncrementEgp)}", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = bidAmount.toLongOrNull()?.let { it >= auction.currentPriceEgp + auction.minimumIncrementEgp } == true,
+                    onClick = {
+                        bidAmount.toLongOrNull()?.let { onPlaceAuctionBid(auction, it) }
+                        selectedAuction = null
+                    }
+                ) { Text("تأكيد المزايدة") }
+            },
+            dismissButton = { TextButton(onClick = { selectedAuction = null }) { Text("إلغاء") } }
+        )
     }
 
     disputeOrder?.let { order ->

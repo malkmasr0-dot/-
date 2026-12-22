@@ -98,6 +98,7 @@ import com.example.util.shareListingMarketingPost
 @Composable
 fun ListingDetailScreen(
     listing: Listing,
+    ownAvailableListings: List<Listing> = emptyList(),
     currentUserId: String,
     defaultBuyerName: String,
     defaultBuyerPhone: String,
@@ -120,6 +121,9 @@ fun ListingDetailScreen(
     onVerifyPromoCode: (rawCode: String, onResult: (PromoCode?, String?) -> Unit) -> Unit,
     onVerifyBrokerCode: (rawCode: String, onResult: (BrokerProfile?, String?) -> Unit) -> Unit,
     onSubmitOffer: (offeredPriceEgp: Long, note: String?) -> Unit,
+    onCreatePriceAlert: (targetPriceEgp: Long) -> Unit = {},
+    onSubmitSwap: (offeredListing: Listing, note: String?) -> Unit = { _, _ -> },
+    onCreateAuction: (startingPriceEgp: Long, minimumIncrementEgp: Long, durationHours: Long) -> Unit = { _, _, _ -> },
     onPlaceOrder: (
         buyerName: String,
         buyerPhone: String,
@@ -142,6 +146,10 @@ fun ListingDetailScreen(
     var showOfferDialog by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showReportDialog by remember { mutableStateOf(false) }
+    var showPriceAlertDialog by remember { mutableStateOf(false) }
+    var showSwapDialog by remember { mutableStateOf(false) }
+    var showAuctionDialog by remember { mutableStateOf(false) }
+    var selectedSwapListingId by remember(ownAvailableListings) { mutableStateOf(ownAvailableListings.firstOrNull()?.id.orEmpty()) }
 
     Scaffold(
         topBar = {
@@ -212,6 +220,14 @@ fun ListingDetailScreen(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
+                    if (isOwner && status == ListingStatus.AVAILABLE) {
+                        OutlinedButton(
+                            onClick = { showAuctionDialog = true },
+                            enabled = !isSubmitting,
+                            modifier = Modifier.fillMaxWidth().height(48.dp)
+                        ) { Text("🔨 حوّلي الإعلان لمزاد") }
+                    }
+
                     if (isOwner) {
                         Row(
                             modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
@@ -447,6 +463,19 @@ fun ListingDetailScreen(
                                 ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+                    }
+
+                    if (!isOwner && status == ListingStatus.AVAILABLE) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { showPriceAlertDialog = true }, modifier = Modifier.weight(1f)) {
+                                Text("🔔 تنبيه السعر")
+                            }
+                            OutlinedButton(
+                                onClick = { showSwapDialog = true },
+                                enabled = ownAvailableListings.isNotEmpty(),
+                                modifier = Modifier.weight(1f)
+                            ) { Text("🔄 تبديل") }
                         }
                     }
                 }
@@ -719,6 +748,136 @@ fun ListingDetailScreen(
                 onPlaceOrder(name, phone, gov, address, note, promoCode, brokerProfile)
                 showCheckoutSheet = false
             }
+        )
+    }
+
+
+    if (showPriceAlertDialog) {
+        var targetPrice by remember(listing.id) {
+            mutableStateOf(((listing.priceEgp * 85) / 100).coerceAtLeast(10L).toString())
+        }
+        var alertError by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { showPriceAlertDialog = false },
+            title = { Text("تنبيه انخفاض السعر") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("هننبهك لما سعر " + listing.title + " يوصل للحد اللي تحدديه.")
+                    OutlinedTextField(
+                        value = targetPrice,
+                        onValueChange = { targetPrice = it.filter(Char::isDigit).take(6); alertError = null },
+                        label = { Text("السعر المطلوب بالجنيه") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = alertError != null,
+                        supportingText = alertError?.let { { Text(it) } }
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val value = targetPrice.toLongOrNull()
+                    if (value == null || value < 10L || value >= listing.priceEgp) {
+                        alertError = "اختاري سعراً أقل من السعر الحالي."
+                    } else {
+                        showPriceAlertDialog = false
+                        onCreatePriceAlert(value)
+                    }
+                }) { Text("تفعيل التنبيه") }
+            },
+            dismissButton = { TextButton(onClick = { showPriceAlertDialog = false }) { Text("إلغاء") } }
+        )
+    }
+
+    if (showSwapDialog) {
+        var swapNote by remember(listing.id) { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showSwapDialog = false },
+            title = { Text("اقترحي تبديل منتج") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("اختاري إعلاناً من إعلاناتك تعرضيه مقابل " + listing.title + ".")
+                    ownAvailableListings.forEach { own ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { selectedSwapListingId = own.id },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = selectedSwapListingId == own.id, onClick = { selectedSwapListingId = own.id })
+                            Text(own.title, modifier = Modifier.weight(1f))
+                            Text(formatEgp(own.priceEgp), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    OutlinedTextField(value = swapNote, onValueChange = { swapNote = it.take(300) }, label = { Text("رسالة للبائع (اختياري)") })
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val selected = ownAvailableListings.firstOrNull { it.id == selectedSwapListingId }
+                    if (selected == null) {
+                        Toast.makeText(context, "اختاري إعلاناً من إعلاناتك", Toast.LENGTH_SHORT).show()
+                    } else {
+                        showSwapDialog = false
+                        onSubmitSwap(selected, swapNote.ifBlank { null })
+                    }
+                }, enabled = !isSubmitting) { Text("إرسال طلب التبديل") }
+            },
+            dismissButton = { TextButton(onClick = { showSwapDialog = false }) { Text("إلغاء") } }
+        )
+    }
+
+
+    if (showAuctionDialog) {
+        var startingPrice by remember(listing.id) { mutableStateOf((listing.priceEgp.coerceAtLeast(10L)).toString()) }
+        var minimumIncrement by remember(listing.id) { mutableStateOf("10") }
+        var durationHours by remember(listing.id) { mutableStateOf("24") }
+        var auctionError by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { showAuctionDialog = false },
+            title = { Text("إنشاء مزاد للمنتج") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("حددي سعر البداية ومدة المزاد. المزايدات هتظهر للمشترين.")
+                    OutlinedTextField(
+                        value = startingPrice,
+                        onValueChange = { startingPrice = it.filter(Char::isDigit).take(6); auctionError = null },
+                        label = { Text("سعر البداية بالجنيه") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = minimumIncrement,
+                        onValueChange = { minimumIncrement = it.filter(Char::isDigit).take(5); auctionError = null },
+                        label = { Text("أقل زيادة للمزايدة") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = durationHours,
+                        onValueChange = { durationHours = it.filter(Char::isDigit).take(3); auctionError = null },
+                        label = { Text("مدة المزاد بالساعات (1–168)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+                    auctionError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !isSubmitting,
+                    onClick = {
+                        val start = startingPrice.toLongOrNull()
+                        val increment = minimumIncrement.toLongOrNull()
+                        val hours = durationHours.toLongOrNull()
+                        if (start == null || start !in 10L..500000L) auctionError = "سعر البداية من 10 إلى 500000 جنيه."
+                        else if (increment == null || increment !in 1L..50000L) auctionError = "أقل زيادة من 1 إلى 50000 جنيه."
+                        else if (hours == null || hours !in 1L..168L) auctionError = "مدة المزاد من ساعة إلى 168 ساعة."
+                        else {
+                            showAuctionDialog = false
+                            onCreateAuction(start, increment, hours)
+                        }
+                    }
+                ) { Text("إنشاء المزاد") }
+            },
+            dismissButton = { TextButton(onClick = { showAuctionDialog = false }) { Text("إلغاء") } }
         )
     }
 

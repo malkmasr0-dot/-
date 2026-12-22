@@ -71,6 +71,9 @@ let messagesUnsubscribe = null;
 let notificationsUnsubscribe = null;
 let listingsUnsubscribe = null;
 let savedSearchesUnsubscribe = null;
+let activePriceAlertListing = null;
+let activeSwapTargetListing = null;
+let activeAuctionListing = null;
 let listingSnapshotInitialized = false;
 let knownListingIds = new Set();
 const money = (v) => new Intl.NumberFormat("ar-EG").format(Number(v || 0)) + " ج.م";
@@ -300,6 +303,33 @@ function watchSavedSearches(user) {
     error => console.warn("Saved search listener failed:", error)
   );
 }
+
+let priceAlertCheckRunning = false;
+async function checkPriceAlertsAgainstCurrentListings() {
+  if (!state.user || priceAlertCheckRunning || !state.listings.length) return;
+  priceAlertCheckRunning = true;
+  const uid = state.user.uid;
+  try {
+    const snapshot = await getDocs(query(collection(db, "price_alerts"), where("userId", "==", uid)));
+    if (!state.user || state.user.uid !== uid) return;
+    const activeAlerts = snapshot.docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.isActive);
+    for (const alert of activeAlerts) {
+      const listing = state.listings.find(item => item.id === alert.listingId);
+      if (!listing || Number(listing.priceEgp) > Number(alert.targetPriceEgp)) continue;
+      await updateDoc(doc(db, "price_alerts", alert.id), {
+        isActive: false,
+        lastKnownPriceEgp: Number(listing.priceEgp),
+        updatedAt: serverTimestamp()
+      });
+      toast("السعر نزل! " + alert.listingTitle + " وصل إلى " + money(listing.priceEgp));
+    }
+  } catch (error) {
+    console.warn("Price alert check failed:", error);
+  } finally {
+    priceAlertCheckRunning = false;
+  }
+}
+
 function loadListings() {
   // Browsing is public; new listings stream in while the storefront is open.
   if (listingsUnsubscribe) return;
@@ -316,6 +346,7 @@ function loadListings() {
     knownListingIds = currentIds;
     listingSnapshotInitialized = true;
     state.listings=await Promise.all(rawListings.map(async item=>({...item,displayImageUrl:await resolveListingImage(item)})));
+    checkPriceAlertsAgainstCurrentListings();
     notice(state.listings.length ? "الإعلانات المتاحة من سوق مستعملك المحلي." : "مفيش إعلانات منشورة لسه — كن أول واحد يعرض منتجه.");
     refreshLocationFilter();
     updatePriceSuggestion();
@@ -540,6 +571,209 @@ document.addEventListener("click",e=>{const close=e.target.closest("[data-close]
 $("#search-input").addEventListener("input",e=>{state.search=e.target.value;state.visualSearchActive=false;state.visualSearchMatches=[];$("#visual-search-status").textContent="اختاري صورة منتج لعرض أقرب المنتجات المشابهة بصريًا.";render();});
 $("#search-clear").addEventListener("click",()=>{$("#search-input").value="";state.search="";state.visualSearchActive=false;state.visualSearchMatches=[];$("#visual-search-status").textContent="اختاري صورة منتج لعرض أقرب المنتجات المشابهة بصريًا.";render();});
 $("#visual-search-file")?.addEventListener("change",event=>{const file=event.target.files?.[0];if(file)runVisualSearch(file);event.target.value="";});
+
+$("#open-buyer-request")?.addEventListener("click",()=>{
+  if(!state.user){toast("سجّلي الدخول أولاً");login();return;}
+  $("#buyer-request-error").textContent="";
+  $("#buyer-request-dialog").showModal();
+});
+
+$("#buyer-request-form")?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!state.user){toast("سجّلي الدخول أولاً");return;}
+  const formEl=event.currentTarget;
+  const form=new FormData(formEl);
+  const minRaw=String(form.get("minPriceEgp")||"").trim();
+  const maxRaw=String(form.get("maxPriceEgp")||"").trim();
+  const min=minRaw?Number(minRaw):null, max=maxRaw?Number(maxRaw):null;
+  const error=$("#buyer-request-error"); error.textContent="";
+  if(min!==null&&max!==null&&min>max){error.textContent="الحد الأدنى أكبر من الحد الأقصى.";return;}
+  const button=formEl.querySelector('[type="submit"]');button.disabled=true;
+  try{
+    await addDoc(collection(db,"buyer_requests"),{
+      buyerId:state.user.uid,buyerName:(state.user.displayName||"عضو مستعملك").slice(0,60),
+      title:String(form.get("title")||"").trim(),description:String(form.get("description")||"").trim().slice(0,500),
+      category:String(form.get("category")||"WOMENS_CLOTHING"),size:String(form.get("size")||"").slice(0,20),
+      condition:"",governorate:String(form.get("governorate")||"ملوي - المدينة"),
+      minPriceEgp:min,maxPriceEgp:max,status:"OPEN",createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    formEl.reset();$("#buyer-request-dialog").close();toast("تم نشر طلب الشراء بنجاح.");
+  }catch(err){console.error(err);error.textContent=err.message||"تعذر نشر الطلب. جرّبي مرة تانية.";}
+  finally{button.disabled=false;}
+});
+
+
+$("#auction-create-form")?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const item=activeAuctionListing;
+  if(!state.user||!item||item.sellerId!==state.user.uid)return;
+  const startPrice=Number($("#auction-start-price").value);
+  const increment=Number($("#auction-min-increment").value);
+  const hours=Number($("#auction-duration").value);
+  const error=$("#auction-create-error");error.textContent="";
+  if(!Number.isInteger(startPrice)||startPrice<10||startPrice>500000||!Number.isInteger(increment)||increment<1||increment>50000){error.textContent="راجعي سعر البداية والزيادة.";return;}
+  const button=event.currentTarget.querySelector('[type="submit"]');button.disabled=true;
+  try{
+    const startsAt=new Date(),endsAt=new Date(startsAt.getTime()+hours*3600000);
+    await addDoc(collection(db,"product_auctions"),{
+      listingId:item.id,sellerId:state.user.uid,sellerName:(state.user.displayName||"بائعة مستعملك").slice(0,60),
+      title:item.title.slice(0,100),imageUrl:item.displayImageUrl||item.imageUrl||"",
+      startingPriceEgp:startPrice,currentPriceEgp:startPrice,minimumIncrementEgp:increment,
+      startsAt,endsAt,status:"SCHEDULED",createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    $("#auction-create-dialog").close();$("#detail-dialog").close();toast("تم إنشاء المزاد.");
+  }catch(err){console.error(err);error.textContent=err.message||"تعذر إنشاء المزاد.";}
+  finally{button.disabled=false;}
+});
+$("#open-auctions")?.addEventListener("click",async()=>{
+  if(!state.user){toast("سجّلي الدخول أولاً");login();return;}
+  $("#auctions-list").innerHTML='<p class="dialog-sub">جاري تحميل المزادات…</p>';
+  $("#auctions-dialog").showModal();
+  try{
+    const snap=await getDocs(query(collection(db,"product_auctions"),where("status","in",["SCHEDULED","LIVE"]),limit(40)));
+    const auctions=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.endsAt?.seconds||0)-(b.endsAt?.seconds||0));
+    $("#auctions-list").innerHTML=auctions.length?auctions.map(a=>'<article class="saved-search-item"><div><b>'+safe(a.title)+'</b><small>السعر الحالي '+money(a.currentPriceEgp)+' · أقل زيادة '+money(a.minimumIncrementEgp)+' · '+safe(a.status)+'</small></div><button type="button" data-auction-bid="'+safe(a.id)+'">زايدي</button></article>').join(""):'<p class="dialog-sub">لا توجد مزادات متاحة حاليًا.</p>';
+  }catch(err){console.error(err);$("#auctions-list").innerHTML='<p class="dialog-sub">تعذر تحميل المزادات.</p>';}
+});
+$("#auctions-list")?.addEventListener("click",async event=>{
+  const button=event.target.closest("[data-auction-bid]");if(!button||!state.user)return;
+  button.disabled=true;
+  try{
+    const auctionRef=doc(db,"product_auctions",button.dataset.auctionBid);
+    const snap=await getDoc(auctionRef);if(!snap.exists())throw new Error("المزاد لم يعد متاحًا.");
+    const auction=snap.data(),now=Date.now();
+    const starts=auction.startsAt?.toDate?.().getTime?.()??0,ends=auction.endsAt?.toDate?.().getTime?.()??0;
+    if(auction.sellerId===state.user.uid||now<starts||now>=ends||!["SCHEDULED","LIVE"].includes(auction.status))throw new Error("المزاد غير متاح للمزايدة الآن.");
+    const minimum=Number(auction.currentPriceEgp)+Number(auction.minimumIncrementEgp);
+    const amount=Number(window.prompt("أقل مزايدة "+money(minimum)+". اكتبي المبلغ:",""+minimum));
+    if(!Number.isInteger(amount)||amount<minimum)throw new Error("المزايدة لازم تكون أعلى من الحد الأدنى.");
+    const bidRef=doc(collection(db,"auction_bids")),batch=writeBatch(db);
+    batch.set(bidRef,{auctionId:auctionRef.id,bidderId:state.user.uid,bidderName:(state.user.displayName||"عضو مستعملك").slice(0,60),amountEgp:amount,createdAt:serverTimestamp()});
+    batch.update(auctionRef,{currentPriceEgp:amount,highestBidderId:state.user.uid,highestBidderName:(state.user.displayName||"عضو مستعملك").slice(0,60),lastBidId:bidRef.id,status:"LIVE",updatedAt:serverTimestamp()});
+    await batch.commit();toast("تم تسجيل مزايدتك.");
+    $("#open-auctions").click();
+  }catch(err){toast(err.message||"تعذرت المزايدة.");}
+  finally{button.disabled=false;}
+});
+$("#open-seller-verification")?.addEventListener("click",async()=>{
+  if(!state.user){toast("سجّلي الدخول أولاً");login();return;}
+  $("#seller-verification-error").textContent="";
+  $("#seller-verification-status").textContent="جاري التحقق من حالة طلبك…";
+  $("#seller-verification-dialog").showModal();
+  try{
+    const snap=await getDoc(doc(db,"seller_verifications",state.user.uid));
+    const data=snap.exists()?snap.data():null;
+    const labels={PENDING:"طلبك قيد المراجعة.",VERIFIED:"حسابك موثّق بالفعل.",REJECTED:"تم رفض الطلب السابق. يمكنك تعديل البيانات وإعادة الإرسال."};
+    $("#seller-verification-status").textContent=data?(labels[data.status]||"حالة التوثيق: "+data.status):"لم تقدمي طلب توثيق بعد.";
+    $("#seller-verification-type").value=data?.documentType||"";
+    $("#seller-verification-reference").value=data?.documentReference||"";
+    $("#seller-verification-form").dataset.status=data?.status||"";
+    $("#seller-verification-form").querySelector('[type="submit"]').disabled=!!data&&data.status!=="REJECTED";
+  }catch(err){$("#seller-verification-status").textContent="تعذر تحميل حالة التوثيق.";}
+});
+$("#seller-verification-form")?.addEventListener("submit",async event=>{
+  event.preventDefault();if(!state.user)return;
+  const type=$("#seller-verification-type").value.trim(),reference=$("#seller-verification-reference").value.trim();
+  const error=$("#seller-verification-error");error.textContent="";
+  if(type.length<2||reference.length<5){error.textContent="اكتبي نوع الإثبات ورابطًا صالحًا.";return;}
+  const button=event.currentTarget.querySelector('[type="submit"]');button.disabled=true;
+  const payload={sellerId:state.user.uid,sellerName:(state.user.displayName||"بائعة مستعملك").slice(0,60),status:"PENDING",documentType:type.slice(0,40),documentReference:reference.slice(0,500),submittedAt:serverTimestamp()};
+  try{
+    const ref=doc(db,"seller_verifications",state.user.uid),existing=await getDoc(ref);
+    if(existing.exists()){
+      if(existing.data().status!=="REJECTED")throw new Error("طلبك موجود بالفعل أو تم توثيقه.");
+      await updateDoc(ref,{status:"PENDING",documentType:payload.documentType,documentReference:payload.documentReference,submittedAt:serverTimestamp()});
+    }else await setDoc(ref,payload);
+    $("#seller-verification-status").textContent="تم إرسال طلب التوثيق للمراجعة.";
+    $("#seller-verification-dialog").close();toast("تم إرسال طلب التوثيق.");
+  }catch(err){error.textContent=err.message||"تعذر إرسال الطلب.";}
+  finally{button.disabled=false;}
+});
+$("#open-rewards")?.addEventListener("click",async()=>{
+  if(!state.user){toast("سجّلي الدخول أولاً");login();return;}
+  $("#rewards-balance").textContent="جاري تحميل رصيد النقاط…";$("#rewards-history").innerHTML="";
+  $("#rewards-dialog").showModal();
+  try{
+    const [walletSnap,txSnap]=await Promise.all([
+      getDoc(doc(db,"reward_wallets",state.user.uid)),
+      getDocs(query(collection(db,"reward_transactions"),where("userId","==",state.user.uid),limit(30)))
+    ]);
+    const wallet=walletSnap.exists()?walletSnap.data():{pointsBalance:0,lifetimePoints:0};
+    const formatPoints=(value)=>new Intl.NumberFormat("ar-EG").format(Number(value||0));
+    $("#rewards-balance").innerHTML='<strong>'+formatPoints(wallet.pointsBalance)+' نقطة</strong><small>إجمالي النقاط المكتسبة: '+formatPoints(wallet.lifetimePoints)+' نقطة</small>';
+    const tx=txSnap.docs.map(d=>d.data()).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    $("#rewards-history").innerHTML=tx.length?tx.map(x=>'<article class="saved-search-item"><div><b>'+safe(x.reason||"نقاط مستعملك")+'</b><small>'+formatPoints(x.points)+' نقطة</small></div></article>').join(""):'<p class="dialog-sub">لا توجد حركات نقاط مسجلة حتى الآن.</p>';
+  }catch(err){console.error(err);$("#rewards-balance").textContent="تعذر تحميل رصيد النقاط.";}
+});
+
+
+$("#open-buyer-requests")?.addEventListener("click",async()=>{
+  if(!state.user){toast("سجّلي الدخول أولاً");login();return;}
+  $("#buyer-requests-list").innerHTML='<p class="dialog-sub">جاري تحميل الطلبات…</p>';
+  $("#buyer-requests-dialog").showModal();
+  try{
+    const snap=await getDocs(query(collection(db,"buyer_requests"),where("status","==","OPEN"),limit(40)));
+    const requests=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    $("#buyer-requests-list").innerHTML=requests.length?requests.map(r=>'<article class="saved-search-item"><div><b>'+safe(r.title)+'</b><small>'+safe(r.description||"")+' · '+safe(r.governorate||"")+' · '+safe(categoryNames[r.category]||r.category||"")+'</small><small>'+((r.minPriceEgp||r.maxPriceEgp)?'الميزانية: '+money(r.minPriceEgp||0)+' - '+money(r.maxPriceEgp||0):"بدون ميزانية محددة")+'</small></div></article>').join(""):'<p class="dialog-sub">لا توجد طلبات شراء مفتوحة حاليًا.</p>';
+  }catch(err){console.error(err);$("#buyer-requests-list").innerHTML='<p class="dialog-sub">تعذر تحميل طلبات الشراء.</p>';}
+});
+$("#price-alert-form")?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const item=activePriceAlertListing;
+  if(!state.user||!item)return;
+  const target=Number($("#price-alert-target").value);
+  const error=$("#price-alert-error");error.textContent="";
+  if(!Number.isInteger(target)||target<10||target>=Number(item.priceEgp)){error.textContent="اختاري سعراً أقل من السعر الحالي.";return;}
+  const button=event.currentTarget.querySelector('[type="submit"]');button.disabled=true;
+  try{
+    await addDoc(collection(db,"price_alerts"),{
+      userId:state.user.uid,listingId:item.id,listingTitle:item.title.slice(0,100),
+      targetPriceEgp:target,lastKnownPriceEgp:Number(item.priceEgp),isActive:true,
+      createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    $("#price-alert-dialog").close();toast("اتفعّل تنبيه انخفاض السعر.");
+  }catch(err){console.error(err);error.textContent=err.message||"تعذر تفعيل التنبيه.";}
+  finally{button.disabled=false;}
+});
+
+$("#open-price-alerts")?.addEventListener("click",async()=>{
+  if(!state.user){toast("سجّلي الدخول أولاً");login();return;}
+  $("#price-alerts-list").innerHTML='<p class="dialog-sub">جاري تحميل التنبيهات…</p>';
+  $("#price-alerts-dialog").showModal();
+  try{
+    const snap=await getDocs(query(collection(db,"price_alerts"),where("userId","==",state.user.uid)));
+    const alerts=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    $("#price-alerts-list").innerHTML=alerts.length?alerts.map(a=>'<article class="saved-search-item"><div><b>'+safe(a.listingTitle)+'</b><small>نبّهيني عند '+money(a.targetPriceEgp)+' · آخر سعر '+money(a.lastKnownPriceEgp)+'</small></div><button type="button" data-delete-price-alert="'+safe(a.id)+'">حذف</button></article>').join(""):'<p class="dialog-sub">لسه مفيش تنبيهات أسعار.</p>';
+  }catch(err){console.error(err);$("#price-alerts-list").innerHTML='<p class="dialog-sub">تعذر تحميل التنبيهات.</p>';}
+});
+
+$("#price-alerts-list")?.addEventListener("click",async event=>{
+  const button=event.target.closest("[data-delete-price-alert]");if(!button||!state.user)return;
+  button.disabled=true;
+  try{await deleteDoc(doc(db,"price_alerts",button.dataset.deletePriceAlert));button.closest(".saved-search-item")?.remove();toast("تم حذف التنبيه.");}
+  catch(err){button.disabled=false;toast("تعذر حذف التنبيه.");}
+});
+
+$("#swap-form")?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const target=activeSwapTargetListing;
+  if(!state.user||!target)return;
+  const own=state.listings.find(x=>x.id===$("#swap-own-listing").value&&x.sellerId===state.user.uid);
+  const error=$("#swap-error");error.textContent="";
+  if(!own){error.textContent="اختاري إعلاناً من إعلاناتك.";return;}
+  const button=event.currentTarget.querySelector('[type="submit"]');button.disabled=true;
+  try{
+    await addDoc(collection(db,"product_swaps"),{
+      listingId:target.id,listingTitle:target.title.slice(0,100),listingOwnerId:target.sellerId,listingOwnerName:(target.sellerName||"").slice(0,60),
+      offeredListingId:own.id,offeredListingTitle:own.title.slice(0,100),offeredListingOwnerId:state.user.uid,offeredListingImageUrl:own.displayImageUrl||"",
+      note:$("#swap-note").value.trim().slice(0,300),initiatorId:state.user.uid,recipientId:target.sellerId,
+      status:"PENDING",createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    $("#swap-dialog").close();toast("تم إرسال طلب التبديل للبائع.");
+  }catch(err){console.error(err);error.textContent=err.message||"تعذر إرسال طلب التبديل.";}
+  finally{button.disabled=false;}
+});
+
 $("#sort-select").addEventListener("change",render);
 $("#location-filter").addEventListener("change",e=>{state.location=e.target.value;render();});
 $("#min-price").addEventListener("input",e=>{state.minPrice=e.target.value;render();});
@@ -570,14 +804,49 @@ $("#product-grid").addEventListener("click",e=>{
     <h2>${safe(item.title)}</h2><div class="detail-price">${money(item.priceEgp)}</div>
     <div class="detail-meta"><span>${safe(categoryNames[item.category]||"منتج")}</span><span>${safe(conditionNames[item.condition]||"متاح")}</span><span>المقاس: ${safe(item.size||"—")}</span><span>📍 ${safe(item.governorate||"ملوي")}</span></div>
     <p class="detail-desc">${safe(item.description||"لا يوجد وصف إضافي.")}</p><p class="detail-desc">البائع: ${safe(item.sellerName||"عضو مستعملك")}</p>
+    <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.governorate||"ملوي")}">📍 افتحي المنطقة على الخريطة</a>
     <div class="detail-actions">
       <button type="button" class="btn btn-ghost" id="detail-store">زيارة متجر البائع</button>
+      <button type="button" class="btn btn-ghost" id="detail-price-alert">🔔 تنبيه انخفاض السعر</button>
+      <button type="button" class="btn btn-ghost" id="detail-swap">🔄 اقترحي تبديل</button>
       <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("إعلان على مستعملك: "+item.title+" بسعر "+money(item.priceEgp)+" · "+window.location.origin)}">مشاركة واتساب</a>
     </div>
+    ${state.user && item.sellerId===state.user.uid ? "<button type=\"button\" class=\"btn btn-ghost\" id=\"detail-create-auction\">🔨 اطرحيه في مزاد</button>" : ""}
     <button class="btn btn-primary btn-submit" id="detail-contact">راسل البائع</button>
     <section class="similar-products"><h3>منتجات شبهه</h3><div class="similar-row">${state.listings.filter(x=>x.id!==item.id&&x.category===item.category).sort((a,b)=>Math.abs(Number(a.priceEgp||0)-Number(item.priceEgp||0))-Math.abs(Number(b.priceEgp||0)-Number(item.priceEgp||0))).slice(0,4).map(x=>`<button type="button" class="similar-item" data-similar-id="${safe(x.id)}"><b>${safe(x.title)}</b><span>${money(x.priceEgp)}</span></button>`).join("")||"<p>مفيش منتجات مشابهة حاليًا.</p>"}</div></section>`;
   $("#detail-dialog").showModal();
   $("#detail-contact").addEventListener("click",()=>startConversation(item));
+
+  $("#detail-create-auction")?.addEventListener("click",()=>{
+    if(!state.user){toast("سجّلي الدخول أولاً");login();return;}
+    activeAuctionListing=item;
+    $("#auction-listing-title").textContent=item.title;
+    $("#auction-start-price").value=Math.max(10,Number(item.priceEgp||100));
+    $("#auction-create-error").textContent="";
+    $("#auction-create-dialog").showModal();
+  });
+  $("#detail-price-alert").addEventListener("click",()=>{
+    if(!state.user){toast("سجّلي الدخول أولاً");login();return;}
+    activePriceAlertListing=item;
+    $("#price-alert-listing-title").textContent=item.title+" · السعر الحالي "+money(item.priceEgp);
+    $("#price-alert-target").max=Math.max(10,Number(item.priceEgp)-1);
+    $("#price-alert-target").value=Math.max(10,Math.floor(Number(item.priceEgp)*.85));
+    $("#price-alert-error").textContent="";
+    $("#price-alert-dialog").showModal();
+  });
+  $("#detail-swap").addEventListener("click",()=>{
+    if(!state.user){toast("سجّلي الدخول أولاً");login();return;}
+    if(item.sellerId===state.user.uid){toast("اختاري إعلان بائع تاني عشان تعرضي التبديل");return;}
+    activeSwapTargetListing=item;
+    const own=state.listings.filter(x=>x.sellerId===state.user.uid&&x.status==="AVAILABLE"&&x.id!==item.id);
+    if(!own.length){toast("لازم يكون عندك إعلان متاح عشان تعرضي التبديل");return;}
+    $("#swap-target-title").textContent="مقابل: "+item.title;
+    $("#swap-own-listing").innerHTML=own.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.title)+' · '+money(x.priceEgp)+'</option>').join("");
+    $("#swap-note").value="";
+    $("#swap-error").textContent="";
+    $("#swap-dialog").showModal();
+  });
+
   $("#detail-content").querySelectorAll("[data-similar-id]").forEach(button=>button.addEventListener("click",()=>{
     const related=state.listings.find(x=>x.id===button.dataset.similarId);
     if(related) $("#product-grid").querySelector(`[data-id="${CSS.escape(related.id)}"]`)?.click();

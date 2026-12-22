@@ -702,3 +702,12 @@ body.market-home{
 .visual-search-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:9px 0 4px}
 .visual-search-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #e8c7da;border-radius:12px;padding:9px 14px;background:#fff4fa;color:#8c3d6c;font-size:12px;font-weight:900;cursor:pointer}
 #visual-search-status{color:var(--muted);font-size:11px;line-height:1.6}
+
+.marketplace-feature-tools{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:22px auto 8px;padding:0 14px}
+.marketplace-feature-tools .btn{min-height:44px}
+.saved-search-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.saved-search-item div{display:grid;gap:4px;min-width:0}
+.saved-search-item small{color:var(--muted);font-size:12px}
+.saved-search-item button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;color:var(--green-dark);font-weight:800;cursor:pointer}
+#detail-price-alert,#detail-swap{flex:1}
+@media(max-width:560px){.marketplace-feature-tools{padding:0 10px}.marketplace-feature-tools .btn{flex:1;font-size:12px}}

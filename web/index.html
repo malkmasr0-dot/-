@@ -54,6 +54,16 @@
       <article><span>♡</span><b>اختيارات<br>على ذوقك</b></article>
     </section>
 
+
+    <section class="marketplace-feature-tools" aria-label="خدمات مستعملك">
+      <button type="button" id="open-buyer-request" class="btn btn-primary">🔎 اطلب منتج مش لاقيه</button>
+      <button type="button" id="open-buyer-requests" class="btn btn-ghost">📋 طلبات الشراء</button>
+      <button type="button" id="open-price-alerts" class="btn btn-ghost">🔔 تنبيهات الأسعار</button>
+      <button type="button" id="open-auctions" class="btn btn-ghost">🔨 المزادات</button>
+      <button type="button" id="open-seller-verification" class="btn btn-ghost">🛡️ توثيق البائعة</button>
+      <button type="button" id="open-rewards" class="btn btn-ghost">⭐ نقاطي</button>
+    </section>
+
     <section id="discovery-hub" class="discovery-hub" aria-label="اقتراحات مستعملك" hidden></section>
 
     <section class="listings-section">
@@ -63,6 +73,10 @@
           <button class="chip active" data-category="ALL">الكل</button>
           <button class="chip" data-category="WOMEN_SHOES">شوزات حريمي</button>
           <button class="chip" data-category="WOMENS_CLOTHING">ملابس حريمي</button>
+          <button class="chip" data-category="BAGS">شنط</button>
+          <button class="chip" data-category="ACCESSORIES">إكسسوارات</button>
+          <button class="chip" data-category="WATCHES">ساعات</button>
+          <button class="chip" data-category="BEAUTY">ميك أب وعناية</button>
         </div>
         <select id="sort-select" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="low">السعر: الأقل</option><option value="high">السعر: الأعلى</option></select>
       </div>
@@ -86,7 +100,7 @@
   <nav class="bottom-nav" aria-label="التنقل الرئيسي">
     <a class="nav-item active" href="./"><span>⌂</span><b>الرئيسية</b></a>
     <button class="nav-item" id="messages-nav"><span>▢</span><b>المحادثات</b></button>
-    <button class="nav-add" id="sell-btn" aria-label="أضيفي إعلان">＋<small>أضيفي إعلان</small></button>
+    <button class="nav-add" id="sell-btn" aria-label="أضف إعلان">＋<small>أضف إعلان</small></button>
     <button class="nav-item" id="my-listings-nav"><span>♧</span><b>إعلاناتي</b></button>
     <button class="nav-item" id="more-nav"><span>•••</span><b>المزيد</b></button>
   </nav>
@@ -98,7 +112,7 @@
       <button type="button" class="dialog-close" data-close="sell-dialog">×</button>
       <span class="section-kicker">إعلان جديد</span><h2>اعرضي منتجك للبيع</h2><p class="dialog-sub">اختاري القسم واكتبي التفاصيل، وإعلانك هيظهر على مستعملك.</p>
       <label>اسم المنتج<input name="title" required minlength="3" maxlength="100" placeholder="مثلاً: كوتشي أبيض بحالة ممتازة"></label>
-      <div class="form-row"><label>القسم<select name="category" required><option value="WOMEN_SHOES">شوزات حريمي</option><option value="WOMENS_CLOTHING">ملابس حريمي</option><option value="ACCESSORIES">إكسسوارات</option><option value="BAGS">شنط</option><option value="BEAUTY">ميك أب وعناية</option><option value="WATCHES">ساعات</option></select></label><label>السعر بالجنيه<input name="priceEgp" type="number" min="10" max="500000" required placeholder="مثلاً 450"><small id="price-suggestion" class="price-suggestion" aria-live="polite"></small></label></div>
+      <div class="form-row"><label>القسم<select name="category" required><option value="WOMEN_SHOES">شوزات حريمي</option><option value="WOMENS_CLOTHING">ملابس حريمي</option><option value="BAGS">شنط</option><option value="ACCESSORIES">إكسسوارات</option><option value="WATCHES">ساعات</option><option value="BEAUTY">ميك أب وعناية</option></select></label><label>السعر بالجنيه<input name="priceEgp" type="number" min="10" max="500000" required placeholder="مثلاً 450"><small id="price-suggestion" class="price-suggestion" aria-live="polite"></small></label></div>
       <div class="form-row"><label>المقاس / التفاصيل الإضافية<input name="size" maxlength="20" placeholder="اختياري — مثال: 38 أو مقاس موحد"></label><label>الحالة<select name="condition"><option value="NEW_WITH_TAGS">جديد بالتيكت</option><option value="LIKE_NEW">كالجديد</option><option value="GOOD" selected>استعمال نظيف ممتاز</option><option value="FAIR">حالة جيدة</option></select></label></div>
       <label>المكان<select name="governorate" required><option>ملوي - المدينة</option><option>ملوي - شارع المجيدي</option><option>ملوي - المحطة</option><option>ملوي - السوق</option><option>ملوي - إبشادات</option><option>ملوي - تندة</option><option>ملوي - أتقا</option><option>ملوي - إتليدم</option><option>ملوي - البرشا</option><option>ملوي - الشيخ عبادة</option><option>ملوي - سنجرج</option><option>ملوي - أم قمص</option><option>ديرمواس - المدينة</option><option>ديرمواس - دلجا</option><option>ديرمواس - بني حرام</option><option>ديرمواس - نزلة البدرمان</option><option>أبو قرقاص - المدينة</option><option>أبو قرقاص - الفكرية</option><option>المنيا - المدينة</option><option>المنيا - أبو فليو</option><option>المنيا - تلة</option><option>المنيا - بني أحمد</option><option>سمالوط - المدينة</option><option>سمالوط - قلوصنا</option><option>سمالوط - بني خالد</option><option>مطاي - المدينة</option><option>مطاي - أبو عزيز</option><option>بني مزار - المدينة</option><option>بني مزار - شلقام</option><option>بني مزار - صندفا</option><option>مغاغة - المدينة</option><option>مغاغة - أبا</option><option>العدوة - المدينة</option><option>ديروط - المدينة</option><option>ديروط - ديروط الشريف</option><option>ديروط - دشلوط</option><option>ديروط - صنبو</option><option>ديروط - مسارة</option><option>ديروط - ساو</option><option>ديروط - نزلة ساو</option><option>ديروط - باويط</option><option>ديروط - نزلة باويط</option><option>ديروط - سرقنا</option><option>ديروط - نزلة سرقنا</option><option>ديروط - زاوية هارون</option><option>ديروط - أبو الهدر</option><option>ديروط - نزلة بدوي</option><option>ديروط - نزلة فرج محمود</option><option>ديروط - المطاوعة</option><option>ديروط - الحواطة الشرقية</option><option>ديروط - الحواطة الغربية</option><option>ديروط - جرف سرحان</option><option>ديروط - كودية الإسلام</option><option>ديروط - كودية النصارى</option><option>ديروط - كوم بوها بحري</option><option>ديروط - كوم انجاشة</option><option>ديروط - بني يحيى بحري</option><option>ديروط - المندرة</option><option>ديروط - شلش</option><option>ديروط - نزلة عبد اللاه</option><option>ديروط - نزلة بلال</option><option>ديروط - مزينة</option><option>ديروط - أبو كريم</option><option>ديروط - بانوب</option><option>ديروط - أمشول</option><option>ديروط - قلانش</option><option>ديروط - أبو جبل بحري</option><option>ديروط - الشيخ مساعد</option><option>ديروط - نزلة العوامر</option><option>ديروط - بني مجد بحري</option><option>ديروط - نزلة مصطفى النديم</option><option>القوصية - المدينة</option><option>القوصية - مير</option><option>القوصية - بني قرة</option><option>منفلوط - المدينة</option><option>منفلوط - بني عديات</option><option>منفلوط - الحواتكة</option><option>أبنوب - المدينة</option><option>أبنوب - المعابدة</option><option>الفتح - مدينة أسيوط الجديدة</option><option>الفتح - عرب مطير</option><option>أسيوط - المدينة</option><option>أسيوط - الوليدية</option><option>أسيوط - فريال والنميس</option><option>أسيوط - الجامعة والأزهر</option><option>أسيوط - الحمراء</option><option>أسيوط الجديدة</option><option>أبو تيج - المدينة</option><option>أبو تيج - النخيلة</option><option>صدفا - المدينة</option><option>صدفا - مجريس</option><option>الغنايم - المدينة</option><option>ساحل سليم - المدينة</option><option>ساحل سليم - العونة</option><option>البداري - المدينة</option></select></label>
       <label>وصف المنتج<textarea name="description" required minlength="5" maxlength="600" rows="3" placeholder="اكتبي تفاصيل المنتج وحالته..."></textarea></label>
@@ -125,12 +139,12 @@
       <button type="button" class="dialog-close" data-close="messages-dialog" aria-label="إغلاق">×</button>
       <h2>محادثاتي</h2>
       <div class="messaging-layout">
-        <div id="conversation-list" class="conversation-list"><p class="dialog-sub">سجّلي الدخول لعرض محادثاتك.</p></div>
+        <div id="conversation-list" class="conversation-list"><p class="dialog-sub">سجّل الدخول لعرض محادثاتك.</p></div>
         <section class="chat-panel">
-          <div id="chat-heading" class="chat-heading">اختاري محادثة أو تواصلي مع بائعة من إعلان</div>
-          <div id="chat-thread" class="chat-thread"><p class="dialog-sub">رسائلك مع البائعة هتظهر هنا.</p></div>
+          <div id="chat-heading" class="chat-heading">اختار محادثة أو تواصل مع بائع من إعلان</div>
+          <div id="chat-thread" class="chat-thread"><p class="dialog-sub">رسائلك مع البائع هتظهر هنا.</p></div>
           <form id="chat-form" class="chat-form">
-            <input id="chat-input" maxlength="2000" placeholder="اكتبي رسالتك..." autocomplete="off" disabled>
+            <input id="chat-input" maxlength="2000" placeholder="اكتب رسالتك..." autocomplete="off" disabled>
             <button type="submit" class="btn btn-primary" disabled>إرسال</button>
           </form>
         </section>
@@ -141,20 +155,104 @@
     <section class="dialog-card">
       <button type="button" class="dialog-close" data-close="saved-searches-dialog" aria-label="إغلاق">×</button>
       <span class="section-kicker">بحثك</span><h2>عمليات البحث المحفوظة</h2>
-      <p class="dialog-sub">احفظي شروط البحث وارجعيلها في أي وقت.</p>
-      <div id="saved-search-list" class="saved-search-list"><p class="dialog-sub">سجّلي الدخول لعرض بحثك.</p></div>
+      <p class="dialog-sub">احفظ شروط البحث وارجعلها في أي وقت.</p>
+      <div id="saved-search-list" class="saved-search-list"><p class="dialog-sub">سجّل الدخول لعرض بحثك.</p></div>
     </section>
   </dialog>
   <dialog id="notifications-dialog" class="dialog">
     <section class="dialog-card notifications-card">
       <button type="button" class="dialog-close" data-close="notifications-dialog" aria-label="إغلاق">×</button>
       <h2>الإشعارات</h2>
-      <div id="notification-list" class="notification-list"><p class="dialog-sub">سجّلي الدخول لعرض إشعاراتك.</p></div>
+      <div id="notification-list" class="notification-list"><p class="dialog-sub">سجّل الدخول لعرض إشعاراتك.</p></div>
+    </section>
+  </dialog>
+
+  <dialog id="buyer-request-dialog" class="dialog">
+    <form id="buyer-request-form" class="dialog-card">
+      <button type="button" class="dialog-close" data-close="buyer-request-dialog" aria-label="إغلاق">×</button>
+      <span class="section-kicker">طلب شراء</span><h2>اطلبي المنتج اللي بتدوري عليه</h2>
+      <label>اسم المنتج<input name="title" required minlength="3" maxlength="100" placeholder="مثلاً: فستان سهرة أسود"></label>
+      <label>تفاصيل الطلب<textarea name="description" maxlength="500" rows="3" placeholder="المقاس واللون والماركة وأي تفاصيل مهمة"></textarea></label>
+      <div class="form-row"><label>القسم<select name="category" required><option value="WOMENS_CLOTHING">ملابس حريمي</option><option value="WOMEN_SHOES">شوزات حريمي</option><option value="ACCESSORIES">إكسسوارات</option><option value="BAGS">شنط</option><option value="BEAUTY">ميك أب وعناية</option><option value="WATCHES">ساعات</option></select></label><label>المقاس<input name="size" maxlength="20"></label></div>
+      <div class="form-row"><label>أقل سعر<input name="minPriceEgp" type="number" min="0" max="500000"></label><label>أعلى سعر<input name="maxPriceEgp" type="number" min="0" max="500000"></label></div>
+      <label>المكان<select name="governorate" required><option>ملوي - المدينة</option><option>ديرمواس - المدينة</option><option>أبو قرقاص - المدينة</option><option>المنيا - المدينة</option><option>سمالوط - المدينة</option><option>مطاي - المدينة</option><option>بني مزار - المدينة</option><option>مغاغة - المدينة</option><option>العدوة - المدينة</option><option>أسيوط - المدينة</option><option>ديروط - المدينة</option><option>القوصية - المدينة</option><option>منفلوط - المدينة</option><option>أبنوب - المدينة</option><option>الفتح - مدينة أسيوط الجديدة</option><option>أبو تيج - المدينة</option><option>صدفا - المدينة</option><option>الغنايم - المدينة</option><option>ساحل سليم - المدينة</option><option>البداري - المدينة</option></select></label>
+      <button class="btn btn-primary btn-submit" type="submit">نشر طلب الشراء</button>
+      <p id="buyer-request-error" class="form-error" role="alert"></p>
+    </form>
+  </dialog>
+  <dialog id="buyer-requests-dialog" class="dialog">
+    <section class="dialog-card">
+      <button type="button" class="dialog-close" data-close="buyer-requests-dialog" aria-label="إغلاق">×</button>
+      <span class="section-kicker">طلبات المجتمع</span><h2>طلبات الشراء المفتوحة</h2>
+      <div id="buyer-requests-list" class="saved-search-list"><p class="dialog-sub">جاري تحميل الطلبات…</p></div>
+    </section>
+  </dialog>
+  <dialog id="price-alert-dialog" class="dialog">
+    <form id="price-alert-form" class="dialog-card">
+      <button type="button" class="dialog-close" data-close="price-alert-dialog" aria-label="إغلاق">×</button>
+      <span class="section-kicker">تنبيه سعر</span><h2>تابعي انخفاض السعر</h2><p id="price-alert-listing-title" class="dialog-sub"></p>
+      <label>نبّهني لما السعر يوصل إلى<input id="price-alert-target" name="targetPriceEgp" type="number" min="10" required></label>
+      <button class="btn btn-primary btn-submit" type="submit">تفعيل التنبيه</button>
+      <p id="price-alert-error" class="form-error" role="alert"></p>
+    </form>
+  </dialog>
+  <dialog id="price-alerts-dialog" class="dialog">
+    <section class="dialog-card">
+      <button type="button" class="dialog-close" data-close="price-alerts-dialog" aria-label="إغلاق">×</button>
+      <span class="section-kicker">حسابك</span><h2>تنبيهات الأسعار</h2>
+      <div id="price-alerts-list" class="saved-search-list"><p class="dialog-sub">جاري تحميل التنبيهات…</p></div>
+    </section>
+  </dialog>
+  <dialog id="swap-dialog" class="dialog">
+    <form id="swap-form" class="dialog-card">
+      <button type="button" class="dialog-close" data-close="swap-dialog" aria-label="إغلاق">×</button>
+      <span class="section-kicker">تبديل المنتجات</span><h2>اعرضي منتجك مقابل المنتج ده</h2>
+      <p id="swap-target-title" class="dialog-sub"></p>
+      <label>اختاري إعلانك<select id="swap-own-listing" required></select></label>
+      <label>رسالة للبائع<textarea id="swap-note" maxlength="300" rows="3"></textarea></label>
+      <button class="btn btn-primary btn-submit" type="submit">إرسال طلب التبديل</button>
+      <p id="swap-error" class="form-error" role="alert"></p>
+    </form>
+  </dialog>
+  <dialog id="auctions-dialog" class="dialog">
+    <section class="dialog-card">
+      <button type="button" class="dialog-close" data-close="auctions-dialog" aria-label="إغلاق">×</button>
+      <span class="section-kicker">مزادات مستعملك</span><h2>المزادات المتاحة</h2>
+      <div id="auctions-list" class="saved-search-list"><p class="dialog-sub">جاري تحميل المزادات…</p></div>
+    </section>
+  </dialog>
+  <dialog id="auction-create-dialog" class="dialog">
+    <form id="auction-create-form" class="dialog-card">
+      <button type="button" class="dialog-close" data-close="auction-create-dialog" aria-label="إغلاق">×</button>
+      <span class="section-kicker">مزاد جديد</span><h2>اعرضي منتجك في مزاد</h2><p id="auction-listing-title" class="dialog-sub"></p>
+      <div class="form-row"><label>سعر البداية<input id="auction-start-price" type="number" min="10" max="500000" required></label><label>أقل زيادة<input id="auction-min-increment" type="number" min="1" max="50000" value="10" required></label></div>
+      <label>مدة المزاد<select id="auction-duration"><option value="6">6 ساعات</option><option value="12">12 ساعة</option><option value="24" selected>24 ساعة</option><option value="48">48 ساعة</option></select></label>
+      <button class="btn btn-primary btn-submit" type="submit">بدء المزاد</button><p id="auction-create-error" class="form-error" role="alert"></p>
+    </form>
+  </dialog>
+  <dialog id="seller-verification-dialog" class="dialog">
+    <form id="seller-verification-form" class="dialog-card">
+      <button type="button" class="dialog-close" data-close="seller-verification-dialog" aria-label="إغلاق">×</button>
+      <span class="section-kicker">توثيق البائعة</span><h2>قدّمي طلب التوثيق</h2>
+      <p id="seller-verification-status" class="dialog-sub">التوثيق قيد المراجعة من إدارة مستعملك.</p>
+      <label>نوع الإثبات<input id="seller-verification-type" maxlength="40" required placeholder="مثلاً: صفحة متجر عامة"></label>
+      <label>رابط صفحة عامة أو إثبات نشاط<input id="seller-verification-reference" maxlength="500" required placeholder="https://..."></label>
+      <small>لا تضعي كلمات مرور أو أرقام بطاقات أو بيانات شخصية حساسة.</small>
+      <button class="btn btn-primary btn-submit" type="submit">إرسال طلب التوثيق</button><p id="seller-verification-error" class="form-error" role="alert"></p>
+    </form>
+  </dialog>
+  <dialog id="rewards-dialog" class="dialog">
+    <section class="dialog-card">
+      <button type="button" class="dialog-close" data-close="rewards-dialog" aria-label="إغلاق">×</button>
+      <span class="section-kicker">مكافآت مستعملك</span><h2>رصيد نقاطك</h2>
+      <div id="rewards-balance" class="dialog-sub">جاري تحميل رصيد النقاط…</div>
+      <div id="rewards-history" class="saved-search-list"></div>
+      <small>النقاط تُضاف وتُراجع من إدارة المنصة؛ لا يمكن تعديل الرصيد من الحساب.</small>
     </section>
   </dialog>
   <dialog id="detail-dialog" class="dialog"><div id="detail-content" class="dialog-card detail-card"><button type="button" class="dialog-close" data-close="detail-dialog">×</button></div></dialog>
   <div id="toast" class="toast" role="status"></div>
-  <script type="module" src="./app.js?v=20261222-discovery-v1"></script>
+  <script type="module" src="./app.js?v=20261222-integrated-marketplace-v3"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
