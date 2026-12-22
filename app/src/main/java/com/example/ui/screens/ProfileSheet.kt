@@ -46,6 +46,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.model.ASSIUT_DAIRUT_LOCATIONS
+import com.example.model.SellerVerification
+import com.example.model.RewardWallet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,6 +58,9 @@ fun ProfileBottomSheet(
     currentPhone: String,
     myListingsCount: Int,
     myPurchasesCount: Int,
+    sellerVerification: SellerVerification? = null,
+    rewardWallet: RewardWallet? = null,
+    onSubmitSellerVerification: (documentType: String, documentReference: String) -> Unit = { _, _ -> },
     isAdminUser: Boolean = false,
     isSubmitting: Boolean,
     onDismiss: () -> Unit,
@@ -74,6 +79,8 @@ fun ProfileBottomSheet(
     var phone by remember(currentPhone) { mutableStateOf(currentPhone) }
     var govExpanded by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
+    var verificationType by remember { mutableStateOf("رابط حساب اجتماعي") }
+    var verificationReference by remember { mutableStateOf("") }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -111,6 +118,53 @@ fun ProfileBottomSheet(
                         )
                     }
                 }
+            }
+
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("نقاط مستعملك", style = MaterialTheme.typography.titleMedium)
+                    Text("${rewardWallet?.pointsBalance ?: 0} نقطة", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                    Text("إجمالي النقاط المكتسبة: ${rewardWallet?.lifetimePoints ?: 0}", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+
+            HorizontalDivider()
+            Text("توثيق حساب البائع", style = MaterialTheme.typography.titleMedium)
+            Text(
+                when (sellerVerification?.status) {
+                    "PENDING" -> "طلب التوثيق قيد المراجعة."
+                    "VERIFIED" -> "حسابك موثق."
+                    "REJECTED" -> "تم رفض الطلب. تواصلي مع الدعم لمعرفة السبب."
+                    else -> "قدمي رابطًا عامًا يثبت نشاط المتجر. لا ترسلي كلمات مرور أو أرقام بطاقات."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (sellerVerification == null) {
+                OutlinedTextField(
+                    value = verificationType,
+                    onValueChange = { verificationType = it.take(40) },
+                    label = { Text("نوع الإثبات") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = verificationReference,
+                    onValueChange = { verificationReference = it.take(500) },
+                    label = { Text("رابط الإثبات العام") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedButton(
+                    onClick = { onSubmitSellerVerification(verificationType, verificationReference) },
+                    enabled = !isSubmitting && verificationType.trim().length >= 2 && verificationReference.trim().length >= 5,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("إرسال طلب التوثيق") }
             }
 
             if (isAdminUser) {
