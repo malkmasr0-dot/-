@@ -740,8 +740,8 @@ service cloud.firestore {
     }
 
     match /product_auctions/{auctionId} {
-      allow get, list: if resource.data.status in ['SCHEDULED','LIVE','ENDED'] ||
-        (isSignedIn() && (resource.data.sellerId == request.auth.uid || isAdmin()));
+      allow get, list: if isAdmin() || resource.data.status in ['SCHEDULED','LIVE','ENDED'] ||
+        (isSignedIn() && resource.data.sellerId == request.auth.uid);
       allow create: if isSignedIn() && isValidId(auctionId) &&
         request.resource.data.sellerId == request.auth.uid &&
         request.resource.data.listingId is string &&
