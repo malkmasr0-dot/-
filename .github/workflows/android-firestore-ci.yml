@@ -2,9 +2,9 @@ name: Android and Firestore verification
 
 on:
   push:
-    branches: [main, "ci/**", "feat/**"]
+    branches: [main, "ci/**", "feat/**", "fix/**", "feature/**"]
   pull_request:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "fix/**", "feature/**"]
   workflow_dispatch:
 
 permissions:
@@ -156,8 +156,10 @@ jobs:
         run: |
           npm init -y
           npm install --no-save @firebase/rules-unit-testing firebase-tools
-      - name: Check marketplace website JavaScript syntax
-        run: node --check web/app.js
+      - name: Check marketplace and owner dashboard JavaScript syntax
+        run: |
+          node --check web/app.js
+          node --check web/owner.js
       - name: Run Firestore emulator rules tests
         env:
           GCP_PROJECT: demo-no-project
