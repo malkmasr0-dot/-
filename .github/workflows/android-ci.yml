@@ -46,8 +46,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Validate storefront JavaScript
-        run: node --input-type=module --check < web/app.js
+      - name: Validate storefront and owner dashboard JavaScript
+        run: |
+          node --input-type=module --check < web/app.js
+          node --input-type=module --check < web/owner.js
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
