@@ -79,6 +79,7 @@ data class ProductAuction(
     val minimumIncrementEgp: Long = 10L,
     val highestBidderId: String? = null,
     val highestBidderName: String? = null,
+    val lastBidId: String? = null,
     val startsAt: Timestamp? = null,
     val endsAt: Timestamp? = null,
     val status: String = AuctionStatus.SCHEDULED.name,
