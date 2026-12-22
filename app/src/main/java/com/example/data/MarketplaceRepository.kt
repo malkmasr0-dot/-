@@ -2267,15 +2267,24 @@ class MarketplaceRepository(
             require(documentReference.trim().length in 5..500)
             val ref = db.collection("seller_verifications").document(uid)
             val existing = ref.get().await()
-            check(!existing.exists()) { "طلب التوثيق موجود بالفعل أو قيد المراجعة." }
-            ref.set(mapOf(
-                "sellerId" to uid,
-                "sellerName" to (auth.currentUser?.displayName ?: "عضو مستعملك").take(60),
-                "status" to "PENDING",
-                "documentType" to documentType.trim().take(40),
-                "documentReference" to documentReference.trim().take(500),
-                "submittedAt" to FieldValue.serverTimestamp()
-            )).await()
+            if (existing.exists()) {
+                check(existing.getString("status") == "REJECTED") { "طلب التوثيق موجود بالفعل أو قيد المراجعة." }
+                ref.update(mapOf(
+                    "status" to "PENDING",
+                    "documentType" to documentType.trim().take(40),
+                    "documentReference" to documentReference.trim().take(500),
+                    "submittedAt" to FieldValue.serverTimestamp()
+                )).await()
+            } else {
+                ref.set(mapOf(
+                    "sellerId" to uid,
+                    "sellerName" to (auth.currentUser?.displayName ?: "عضو مستعملك").take(60),
+                    "status" to "PENDING",
+                    "documentType" to documentType.trim().take(40),
+                    "documentReference" to documentReference.trim().take(500),
+                    "submittedAt" to FieldValue.serverTimestamp()
+                )).await()
+            }
             Result.success(Unit)
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
