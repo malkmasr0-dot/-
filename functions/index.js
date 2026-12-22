@@ -145,18 +145,14 @@ exports.advanceAuctions = onSchedule(
       if (!startsAt || !endsAt) return;
 
       if (now >= endsAt) {
-        let winnerId = "";
-        let winnerName = "";
-        let winningPriceEgp = Number(auction.startingPriceEgp || 0);
-        let didClose = false;
-        await db.runTransaction(async transaction => {
+        const closedAuction = await db.runTransaction(async transaction => {
           const currentSnapshot = await transaction.get(auctionDoc.ref);
-          if (!currentSnapshot.exists) return;
+          if (!currentSnapshot.exists) return null;
           const current = currentSnapshot.data();
-          if (!["SCHEDULED", "LIVE"].includes(current.status) || current.endsAt.toMillis() > now) return;
-          winnerId = current.highestBidderId || "";
-          winnerName = current.highestBidderName || "";
-          winningPriceEgp = Number(current.currentPriceEgp || current.startingPriceEgp || 0);
+          if (!["SCHEDULED", "LIVE"].includes(current.status) || current.endsAt.toMillis() > now) return null;
+          const winnerId = current.highestBidderId || "";
+          const winnerName = current.highestBidderName || "";
+          const winningPriceEgp = Number(current.currentPriceEgp || current.startingPriceEgp || 0);
           transaction.update(auctionDoc.ref, {
             status: "ENDED",
             winnerId: winnerId || null,
@@ -165,9 +161,10 @@ exports.advanceAuctions = onSchedule(
             endedAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp()
           });
-          didClose = true;
+          return { winnerId, winningPriceEgp };
         });
-        if (!didClose) return;
+        if (!closedAuction) return;
+        const { winnerId, winningPriceEgp } = closedAuction;
         await notifyUser(auction.sellerId, "auction_ended_" + auctionDoc.id, {
           type: "AUCTION_ENDED",
           title: "انتهى مزاد منتجك",
