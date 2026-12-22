@@ -400,13 +400,15 @@ service cloud.firestore {
       allow create: if isSignedIn() &&
         isValidId(conversationId) &&
         incoming().keys().hasAll(['listingId', 'listingTitle', 'buyerId', 'sellerId', 'participants', 'lastMessage', 'createdAt', 'updatedAt']) &&
-        incoming().keys().hasOnly(['listingId', 'listingTitle', 'buyerId', 'sellerId', 'participants', 'lastMessage', 'lastMessageAt', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['listingId', 'listingTitle', 'buyerId', 'buyerName', 'sellerId', 'sellerName', 'participants', 'lastMessage', 'lastMessageAt', 'createdAt', 'updatedAt']) &&
         incoming().buyerId == request.auth.uid &&
         incoming().sellerId is string && incoming().sellerId != request.auth.uid &&
         incoming().participants is list && incoming().participants.size() == 2 &&
         request.auth.uid in incoming().participants &&
         incoming().sellerId in incoming().participants &&
         incoming().listingTitle is string && incoming().listingTitle.size() >= 1 && incoming().listingTitle.size() <= 100 &&
+        (!('buyerName' in incoming()) || (incoming().buyerName is string && incoming().buyerName.size() <= 60)) &&
+        (!('sellerName' in incoming()) || (incoming().sellerName is string && incoming().sellerName.size() <= 60)) &&
         incoming().lastMessage is string && incoming().lastMessage.size() <= 2000 &&
         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
