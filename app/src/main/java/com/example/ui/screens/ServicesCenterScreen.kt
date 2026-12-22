@@ -216,7 +216,7 @@ fun ServicesCenterScreen(
             available.take(12).forEach { listing ->
                 Row(
                     modifier = Modifier.fillMaxWidth().clickable {
-                        val location = listOfNotNull(listing.area.takeIf { it.isNotBlank() }, listing.governorate.takeIf { it.isNotBlank() }, "مصر").joinToString(", ")
+                        val location = listOfNotNull(listing.area?.takeIf { it.isNotBlank() }, listing.governorate?.takeIf { it.isNotBlank() }, "مصر").joinToString(", ")
                         val uri = Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(location))
                         context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                     }.padding(vertical = 6.dp),
@@ -225,7 +225,7 @@ fun ServicesCenterScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(listing.title, fontWeight = FontWeight.SemiBold)
-                        Text(listOfNotNull(listing.area.takeIf { it.isNotBlank() }, listing.governorate).joinToString(" • "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(listOfNotNull(listing.area?.takeIf { it.isNotBlank() }, listing.governorate?.takeIf { it.isNotBlank() }).joinToString(" • "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text("📍 الخريطة", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                 }
