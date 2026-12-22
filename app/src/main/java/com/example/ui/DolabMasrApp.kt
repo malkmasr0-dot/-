@@ -200,6 +200,8 @@ private fun AuthenticatedPlatformShell(
     val conversationsState by viewModel.conversationsState.collectAsStateWithLifecycle()
     val notificationsState by viewModel.notificationsState.collectAsStateWithLifecycle()
     val auctionsState by viewModel.auctionsState.collectAsStateWithLifecycle()
+    val sellerVerificationState by viewModel.sellerVerificationState.collectAsStateWithLifecycle()
+    val rewardWalletState by viewModel.rewardWalletState.collectAsStateWithLifecycle()
     val unreadNotificationsCount by viewModel.unreadNotificationsCount.collectAsStateWithLifecycle()
     val activeConversationId by viewModel.activeConversationId.collectAsStateWithLifecycle()
     val activeConversationMessagesState by viewModel.activeConversationMessagesState.collectAsStateWithLifecycle()
@@ -590,6 +592,9 @@ private fun AuthenticatedPlatformShell(
             currentPhone = profile?.phone ?: "",
             myListingsCount = myListingsCount,
             myPurchasesCount = myPurchasesCount,
+            sellerVerification = (sellerVerificationState as? UiState.Success)?.data,
+            rewardWallet = (rewardWalletState as? UiState.Success)?.data,
+            onSubmitSellerVerification = viewModel::submitSellerVerification,
             isAdminUser = isAdminUser,
             isSubmitting = isSubmitting,
             onDismiss = { showProfileSheet = false },
