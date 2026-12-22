@@ -21,7 +21,7 @@ const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
 
 const $ = (s) => document.querySelector(s);
-const state = { user: null, listings: [], category: "ALL", search: "", view: "all", location: "", minPrice: "", maxPrice: "", activeConversationId: null, conversations: [], savedSearches: [] };
+const state = { user: null, listings: [], category: "ALL", search: "", view: "all", location: "", minPrice: "", maxPrice: "", activeConversationId: null, conversations: [], savedSearches: [], selectedSellerId: null, selectedSellerName: "" };
 let conversationsUnsubscribe = null;
 let messagesUnsubscribe = null;
 let notificationsUnsubscribe = null;
@@ -118,6 +118,7 @@ function render() {
   const maxPrice = state.maxPrice === "" ? Number.POSITIVE_INFINITY : Number(state.maxPrice);
   let items=state.listings.filter(x => (state.category==="ALL" || x.category===state.category) &&
     (state.view!=="mine" || (state.user && x.sellerId===state.user.uid)) &&
+    (state.view!=="seller" || (state.selectedSellerId && x.sellerId===state.selectedSellerId)) &&
     (!state.location || x.governorate === state.location) &&
     Number(x.priceEgp || 0) >= minPrice && Number(x.priceEgp || 0) <= maxPrice &&
     (!term || [x.title,x.description,x.brand,x.governorate,x.area].join(" ").toLocaleLowerCase("ar").includes(term)));
@@ -125,7 +126,7 @@ function render() {
   if(sort==="low") items.sort((a,b)=>(a.priceEgp||0)-(b.priceEgp||0));
   else if(sort==="high") items.sort((a,b)=>(b.priceEgp||0)-(a.priceEgp||0));
   else items.sort((a,b)=>Number(b.createdAt?.seconds||0)-Number(a.createdAt?.seconds||0));
-  $("#results-count").textContent=items.length+" إعلان";
+  $("#results-count").textContent=state.view==="seller" ? `متجر ${state.selectedSellerName || "البائع"} · ${items.length} إعلان` : items.length+" إعلان";
   $("#product-grid").innerHTML=items.map(x=>{
     const img=x.displayImageUrl || "";
     return `<article class="product-card" data-id="${safe(x.id)}">
@@ -340,7 +341,7 @@ $("#saved-search-list")?.addEventListener("click", async event => {
 });
 $("#account-listings").addEventListener("click", () => {
   $("#account-dialog").close();
-  state.view = "mine"; state.category = "ALL"; render();
+  state.view = "mine"; state.selectedSellerId = null; state.selectedSellerName = ""; state.category = "ALL"; render();
   $("#product-grid").scrollIntoView({behavior:"smooth",block:"start"});
 });
 onAuthStateChanged(auth,user=>{
@@ -366,14 +367,14 @@ $("#location-filter").addEventListener("change",e=>{state.location=e.target.valu
 $("#min-price").addEventListener("input",e=>{state.minPrice=e.target.value;render();});
 $("#max-price").addEventListener("input",e=>{state.maxPrice=e.target.value;render();});
 $("#clear-filters").addEventListener("click",()=>{
-  state.location="";state.minPrice="";state.maxPrice="";
+  state.location="";state.minPrice="";state.maxPrice="";state.view="all";state.selectedSellerId=null;state.selectedSellerName="";
   $("#location-filter").value="";$("#min-price").value="";$("#max-price").value="";
   render();
 });
 $("#category-chips").addEventListener("click",e=>{
   const b=e.target.closest("[data-category]"); if(!b)return;
   state.category=b.dataset.category;
-  state.view="all";
+  state.view="all"; state.selectedSellerId = null; state.selectedSellerName = "";
   document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("active",x===b)); render();
 });
 $("#product-grid").addEventListener("click",e=>{
@@ -385,9 +386,18 @@ $("#product-grid").addEventListener("click",e=>{
     <h2>${safe(item.title)}</h2><div class="detail-price">${money(item.priceEgp)}</div>
     <div class="detail-meta"><span>${safe(categoryNames[item.category]||"منتج")}</span><span>${safe(conditionNames[item.condition]||"متاح")}</span><span>المقاس: ${safe(item.size||"—")}</span><span>📍 ${safe(item.governorate||"ملوي")}</span></div>
     <p class="detail-desc">${safe(item.description||"لا يوجد وصف إضافي.")}</p><p class="detail-desc">البائع: ${safe(item.sellerName||"عضو مستعملك")}</p>
+    <div class="detail-actions">
+      <button type="button" class="btn btn-ghost" id="detail-store">زيارة متجر البائع</button>
+      <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("إعلان على مستعملك: "+item.title+" بسعر "+money(item.priceEgp)+" · "+window.location.origin)}">مشاركة واتساب</a>
+    </div>
     <button class="btn btn-primary btn-submit" id="detail-contact">راسل البائع</button>`;
   $("#detail-dialog").showModal();
   $("#detail-contact").addEventListener("click",()=>startConversation(item));
+  $("#detail-store").addEventListener("click",()=>{
+    state.view="seller"; state.selectedSellerId=item.sellerId; state.selectedSellerName=item.sellerName||"البائع";
+    state.category="ALL"; $("#detail-dialog").close(); render();
+    $("#product-grid").scrollIntoView({behavior:"smooth",block:"start"});
+  });
 });
 async function uploadListingImage(file) {
   if (!file || !file.size) return null;
