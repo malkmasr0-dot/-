@@ -580,3 +580,16 @@ test("Seller verification: only verified admin can list and approve pending sell
   const approved = await aliceDb.collection("seller_verifications").doc(ALICE_UID).get();
   assert.equal(approved.data().status, "VERIFIED");
 });
+
+
+// --- OWNER AUDIT LOG IMMUTABILITY ---
+test("Owner audit log: verified admin can append and read, but cannot edit or delete", async () => {
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, { email: ADMIN_EMAIL, email_verified: true }).firestore();
+  const regularDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const entry = { actorUid: ADMIN_UID, actorEmail: ADMIN_EMAIL, action: "UPDATE_PLATFORM_SETTINGS", targetType: "platform_config", targetId: "settings", details: "تحديث الإعدادات", createdAt: pastDate() };
+  await assertSucceeds(adminDb.collection("owner_audit_logs").doc("audit_001").set(entry));
+  await assertSucceeds(adminDb.collection("owner_audit_logs").get());
+  await assertFails(regularDb.collection("owner_audit_logs").get());
+  await assertFails(adminDb.collection("owner_audit_logs").doc("audit_001").update({ details: "tampered" }));
+  await assertFails(adminDb.collection("owner_audit_logs").doc("audit_001").delete());
+});
