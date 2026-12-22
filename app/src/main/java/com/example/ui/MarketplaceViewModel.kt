@@ -403,6 +403,26 @@ class MarketplaceViewModel(
                 knownListingIds = listings.mapTo(mutableSetOf()) { it.id }
             }
         }
+        viewModelScope.launch {
+            combine(availableListingsState, priceAlertsState) { listingsUi, alertsUi ->
+                val listings = (listingsUi as? UiState.Success)?.data
+                val alerts = (alertsUi as? UiState.Success)?.data
+                if (listings == null || alerts == null) null else listings to alerts
+            }.collect { snapshot ->
+                if (snapshot == null) return@collect
+                val (listings, alerts) = snapshot
+                alerts.filter { it.isActive }.forEach { alert ->
+                    val listing = listings.firstOrNull { it.id == alert.listingId }
+                    if (listing != null && listing.priceEgp <= alert.targetPriceEgp) {
+                        repository.markPriceAlertTriggered(alert, listing.priceEgp).onSuccess {
+                            _messages.trySend("السعر نزل! ${alert.listingTitle} وصل إلى ${listing.priceEgp} ج.م")
+                        }.onFailure { error ->
+                            Log.w(TAG, "Could not trigger price alert ${alert.id}", error)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     fun openConversation(conversationId: String?) {
