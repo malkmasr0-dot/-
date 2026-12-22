@@ -408,3 +408,18 @@ data class MarketplaceMessage(
     val text: String = "",
     @ServerTimestamp val createdAt: Timestamp? = null
 )
+
+
+@Keep
+@IgnoreExtraProperties
+data class MarketplaceNotification(
+    @DocumentId val id: String = "",
+    val senderId: String = "",
+    val recipientId: String = "",
+    val type: String = "",
+    val title: String = "",
+    val body: String = "",
+    val conversationId: String = "",
+    val read: Boolean = false,
+    @ServerTimestamp val createdAt: Timestamp? = null
+)
