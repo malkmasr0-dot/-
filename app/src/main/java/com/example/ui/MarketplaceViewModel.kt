@@ -334,6 +334,49 @@ class MarketplaceViewModel(
     private val _messages = Channel<String>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
 
+    init {
+        viewModelScope.launch {
+            var knownListingIds: Set<String>? = null
+            combine(availableListingsState, savedSearchesState) { listingsUi, searchesUi ->
+                val listings = (listingsUi as? UiState.Success)?.data
+                val searches = (searchesUi as? UiState.Success)?.data
+                if (listings == null || searches == null) null else listings to searches
+            }.collect { snapshot ->
+                if (snapshot == null) return@collect
+                val (listings, searches) = snapshot
+                val previousIds = knownListingIds
+                if (previousIds != null && searches.isNotEmpty()) {
+                    val newMatches = listings.count { listing ->
+                        listing.id !in previousIds && searches.any { saved ->
+                            val term = saved.searchTerm.trim()
+                            val categoryMatches = saved.category == "ALL" ||
+                                saved.category == listing.categoryEnum().name
+                            val locationMatches = saved.location.isBlank() ||
+                                saved.location == listing.governorate
+                            val minMatches = saved.minPriceEgp == null ||
+                                listing.priceEgp >= saved.minPriceEgp
+                            val maxMatches = saved.maxPriceEgp == null ||
+                                listing.priceEgp <= saved.maxPriceEgp
+                            val sizeMatches = saved.size.isBlank() || saved.size == listing.size
+                            val conditionMatches = saved.condition.isBlank() ||
+                                saved.condition == listing.condition
+                            val featuredMatches = !saved.onlyFeatured || listing.isFeatured()
+                            val textMatches = term.isBlank() ||
+                                listOf(listing.title, listing.description, listing.brand, listing.governorate, listing.area)
+                                    .joinToString(" ").contains(term, ignoreCase = true)
+                            categoryMatches && locationMatches && minMatches && maxMatches &&
+                                sizeMatches && conditionMatches && featuredMatches && textMatches
+                        }
+                    }
+                    if (newMatches > 0) {
+                        _messages.trySend("ظهر $newMatches إعلان جديد يطابق بحثك المحفوظ.")
+                    }
+                }
+                knownListingIds = listings.mapTo(mutableSetOf()) { it.id }
+            }
+        }
+    }
+
     fun openConversation(conversationId: String?) {
         _activeConversationId.value = conversationId
     }
