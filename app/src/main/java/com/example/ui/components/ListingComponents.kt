@@ -98,7 +98,7 @@ private fun categoryCoverUrl(category: ClothingCategory): String {
         ClothingCategory.SNEAKERS -> "photo-1495555961986-6d4c1ecb7be3"
         ClothingCategory.BAGS, ClothingCategory.HANDBAGS -> "photo-1584917865442-de89df76afd3"
         ClothingCategory.BACKPACKS -> "photo-1553062407-98eeb64c6a62"
-        ClothingCategory.CROSSBODY -> "photo-159087帯"
+        ClothingCategory.CROSSBODY -> "photo-1548036328-c9fa89d128fa"
         ClothingCategory.WOMENS_CLOTHING -> "photo-1483985988355-763728e1935b"
         ClothingCategory.MENS_CLOTHING -> "photo-1516826957135-700dedea698c"
         ClothingCategory.ACCESSORIES -> "photo-1611652022419-a9419f74343d"
