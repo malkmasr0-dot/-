@@ -47,7 +47,12 @@ const normalizeCategory = (value) => {
   if (category === "SHOES") return "WOMEN_SHOES";
   return category;
 };
-const isLaunchArea = (value) => /ملوي|المنيا|المنيا|ديروط|أسيوط|اسيوط|أبو تيج|أبوتيج|القوصية|منفلوط|صدفا|الغنايم|الفتح|البداري|ساحل سليم|أبنوب|أبنوب|ديرمواس|أبو قرقاص|سمالوط|مطاي|بني مزار|مغاغة|العدوة/.test(String(value || ""));
+const normalizeArabicLocation = (value) => String(value || "").trim().replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/\s+/g, " ");
+const LAUNCH_CENTERS = ["ملوي","ديرمواس","أبو قرقاص","المنيا","سمالوط","مطاي","بني مزار","مغاغة","العدوة","أسيوط","ديروط","القوصية","منفلوط","أبنوب","الفتح","أبو تيج","صدفا","الغنايم","ساحل سليم","البداري"].map(normalizeArabicLocation);
+const isLaunchArea = (value) => {
+  const location = normalizeArabicLocation(value);
+  return LAUNCH_CENTERS.some(center => location.includes(center));
+};
 const conditionNames = { NEW_WITH_TAGS:"جديد بالتيكت", LIKE_NEW:"كالجديد", GOOD:"استعمال نظيف ممتاز", FAIR:"حالة جيدة" };
 const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 function toast(message) { const el=$("#toast"); el.textContent=message; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2600); }
