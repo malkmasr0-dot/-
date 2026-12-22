@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.VerifiedUser
@@ -78,6 +79,7 @@ import com.example.data.UiState
 import com.example.model.ClothingCategory
 import com.example.model.Listing
 import com.example.model.OfferStatus
+import com.example.model.MarketplaceNotification
 import com.example.model.OrderStatus
 import com.example.model.ReportStatus
 import com.example.ui.screens.BrokerScreen
@@ -85,6 +87,7 @@ import com.example.ui.screens.BrowseScreen
 import com.example.ui.screens.ClosetAndFavoritesScreen
 import com.example.ui.screens.ListingDetailScreen
 import com.example.ui.screens.MessagesScreen
+import com.example.ui.screens.NotificationsScreen
 import com.example.ui.screens.OrdersScreen
 import com.example.ui.screens.OwnerAdminScreen
 import com.example.ui.screens.ProfileBottomSheet
@@ -103,6 +106,7 @@ private enum class PlatformSection(
     CLOSET("متجري والمفضلة", Icons.Filled.Checkroom, "nav_closet"),
     ORDERS("طلباتي", Icons.AutoMirrored.Filled.ReceiptLong, "nav_orders"),
     MESSAGES("المحادثات", Icons.Filled.ChatBubbleOutline, "nav_messages"),
+    NOTIFICATIONS("الإشعارات", Icons.Filled.Notifications, "nav_notifications"),
     BROKER("وسيط بالعمولة", Icons.Filled.Handshake, "nav_broker"),
     SELL("اعرض منتجك", Icons.Filled.Add, "nav_sell"),
     SERVICES("الخدمات", Icons.Filled.AutoAwesome, "nav_services")
@@ -191,6 +195,8 @@ private fun AuthenticatedPlatformShell(
     val myBrokerProfileState by viewModel.myBrokerProfileState.collectAsStateWithLifecycle()
     val myBrokerOrdersState by viewModel.myBrokerOrdersState.collectAsStateWithLifecycle()
     val conversationsState by viewModel.conversationsState.collectAsStateWithLifecycle()
+    val notificationsState by viewModel.notificationsState.collectAsStateWithLifecycle()
+    val unreadNotificationsCount by viewModel.unreadNotificationsCount.collectAsStateWithLifecycle()
     val activeConversationId by viewModel.activeConversationId.collectAsStateWithLifecycle()
     val activeConversationMessagesState by viewModel.activeConversationMessagesState.collectAsStateWithLifecycle()
     val adminBrokersState by viewModel.adminBrokersState.collectAsStateWithLifecycle()
@@ -477,6 +483,17 @@ private fun AuthenticatedPlatformShell(
                     currentUserId = currentUser.uid,
                     onOpenConversation = viewModel::openConversation,
                     onSendMessage = viewModel::sendConversationMessage
+                )
+
+                PlatformSection.NOTIFICATIONS -> NotificationsScreen(
+                    notificationsState = notificationsState,
+                    onOpenNotification = { notification ->
+                        viewModel.markNotificationRead(notification.id)
+                        if (notification.conversationId.isNotBlank()) {
+                            viewModel.openConversation(notification.conversationId)
+                            currentSection = PlatformSection.MESSAGES
+                        }
+                    }
                 )
 
                 PlatformSection.ORDERS -> OrdersScreen(
