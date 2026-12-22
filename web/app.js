@@ -124,7 +124,13 @@ function refreshLocationFilter() {
   const select = $("#location-filter");
   if (!select) return;
   const current = state.location;
-  const locations = [...new Set(state.listings.map(item => item.governorate).filter(Boolean))].sort((a,b) => a.localeCompare(b, "ar"));
+  // Show every supported town/village from the listing form, even before it has listings.
+  const listingLocationSelect = document.querySelector('#listing-form [name="governorate"]');
+  const locations = [...new Set(
+    [...(listingLocationSelect?.options || [])]
+      .map(option => option.value || option.textContent.trim())
+      .filter(Boolean)
+  )].sort((a,b) => a.localeCompare(b, "ar"));
   select.innerHTML = '<option value="">كل الأماكن</option>' + locations.map(location => `<option value="${safe(location)}">${safe(location)}</option>`).join("");
   select.value = locations.includes(current) ? current : "";
   if (!locations.includes(current)) state.location = "";
