@@ -41,7 +41,8 @@ service cloud.firestore {
     }
 
     function isLaunchLocation(location) {
-      return location is string && (location.matches('.*ملوي.*') || location.matches('.*ديروط.*'));
+      return location is string && location.size() >= 2 && location.size() <= 80 &&
+        location.matches('.*(ملوي|ديرمواس|أبو قرقاص|ابو قرقاص|المنيا|سمالوط|مطاي|بني مزار|مغاغة|العدوة|أسيوط|اسيوط|ديروط|القوصية|منفلوط|أبنوب|ابنوب|الفتح|أبو تيج|ابو تيج|صدفا|الغنايم|ساحل سليم|البداري).*');
     }
 
     function isValidCondition(cond) {
