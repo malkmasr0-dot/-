@@ -816,7 +816,8 @@ service cloud.firestore {
         request.resource.data.userId == resource.data.userId &&
         request.resource.data.listingId == resource.data.listingId &&
         request.resource.data.createdAt == resource.data.createdAt &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['targetPriceEgp','isActive','updatedAt']);
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['targetPriceEgp','lastKnownPriceEgp','isActive','updatedAt']) &&
+        request.resource.data.lastKnownPriceEgp is int && request.resource.data.lastKnownPriceEgp >= 0 && request.resource.data.lastKnownPriceEgp <= 500000;
       allow delete: if isSignedIn() &&
         (resource.data.userId == request.auth.uid || isAdmin());
     }
