@@ -139,3 +139,41 @@ body.market-home{background:linear-gradient(180deg,#fff8fc 0,#fffafc 45%,#fbf6f1
   .market-home .category-tile b{font-size:10px}
   .market-home .category-tile i{flex-basis:15px;width:15px;height:15px;font-size:13px}
 }
+
+
+/* Visual polish: keep activity thumbnails aligned with listing-card proportions,
+   and prevent Arabic department labels from breaking vertically on phones. */
+.market-home .discovery-image{
+  width:100%;
+  aspect-ratio:1 / 1;
+  height:auto;
+  min-height:0;
+  overflow:hidden;
+  border-radius:10px;
+}
+.market-home .discovery-image img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.market-home .category-tile{
+  flex-wrap:nowrap;
+}
+.market-home .category-tile b{
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  overflow-wrap:normal;
+  word-break:keep-all;
+  font-size:clamp(9px,2.5vw,12px);
+  line-height:1.2;
+}
+.market-home .category-tile i{
+  display:none;
+}
+@media(max-width:380px){
+  .market-home .category-tile{gap:4px;padding:5px}
+  .market-home .category-tile img{flex-basis:30px;width:30px;height:30px}
+  .market-home .category-tile b{font-size:9px}
+}
