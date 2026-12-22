@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import com.example.model.ProductAuction
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,6 +56,9 @@ fun ServicesCenterScreen(
     myListings: List<Listing>,
     mySales: List<Order>,
     myPurchases: List<Order>,
+    auctions: List<ProductAuction> = emptyList(),
+    currentUserId: String = "",
+    onPlaceAuctionBid: (ProductAuction, Long) -> Unit = { _, _ -> },
     onListingClick: (Listing) -> Unit,
     onSellClick: () -> Unit,
     onSubmitOrderDispute: (Order, String, String) -> Unit
@@ -67,6 +74,9 @@ fun ServicesCenterScreen(
     var disputeOrder by remember { mutableStateOf<Order?>(null) }
     var disputeReason by remember { mutableStateOf("مشكلة في المنتج أو عدم مطابقته") }
     var disputeDetails by remember { mutableStateOf("") }
+    var selectedAuction by remember { mutableStateOf<ProductAuction?>(null) }
+    var bidAmount by remember { mutableStateOf("") }
+    val context = LocalContext.current
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
@@ -163,6 +173,55 @@ fun ServicesCenterScreen(
             )
         }
 
+
+        ServiceSectionCard(
+            title = "خريطة المنتجات القريبة",
+            description = "استكشفي أماكن المنتجات حسب المركز والقرية، وافتحي موقع المنطقة على الخريطة قبل الاتفاق على الاستلام.",
+            icon = { Icon(Icons.Filled.Storefront, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+        ) {
+            available.take(12).forEach { listing ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        val location = listOfNotNull(listing.area.takeIf { it.isNotBlank() }, listing.governorate.takeIf { it.isNotBlank() }, "مصر").joinToString(", ")
+                        val uri = Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(location))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    }.padding(vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(listing.title, fontWeight = FontWeight.SemiBold)
+                        Text(listOfNotNull(listing.area.takeIf { it.isNotBlank() }, listing.governorate).joinToString(" • "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("📍 الخريطة", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            if (available.isEmpty()) Text("لا توجد منتجات متاحة على الخريطة حتى الآن.")
+        }
+
+        ServiceSectionCard(
+            title = "مزادات مستعملك",
+            description = "تابعي المزادات المفتوحة وقدّمي مزايدة أعلى من السعر الحالي بالحد الأدنى المحدد.",
+            icon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+        ) {
+            if (auctions.isEmpty()) {
+                Text("لا توجد مزادات منشورة حاليًا.")
+            } else {
+                auctions.filter { it.status in listOf("SCHEDULED", "LIVE") }.forEach { auction ->
+                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                        Text(auction.title, fontWeight = FontWeight.SemiBold)
+                        Text("السعر الحالي: ${formatEgp(auction.currentPriceEgp)} • أقل زيادة: ${formatEgp(auction.minimumIncrementEgp)}", style = MaterialTheme.typography.bodySmall)
+                        Text("الحالة: " + if (auction.status == "LIVE") "جاري" else "يبدأ قريبًا", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        OutlinedButton(
+                            onClick = { selectedAuction = auction; bidAmount = (auction.currentPriceEgp + auction.minimumIncrementEgp).toString() },
+                            enabled = auction.sellerId != currentUserId && auction.status == "LIVE",
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (auction.sellerId == currentUserId) "مزادك" else "قدّمي مزايدة") }
+                    }
+                }
+            }
+        }
+
         ServiceSectionCard(
             title = "تسليم آمن وحماية التعامل",
             description = "قبل الدفع عند الاستلام: افحص المنتج، طابق المقاس والحالة والصور، واتفق مع البائع على مكان ووقت التسليم.",
@@ -209,6 +268,37 @@ fun ServicesCenterScreen(
             }
         }
         Spacer(Modifier.height(12.dp))
+    }
+
+
+    selectedAuction?.let { auction ->
+        AlertDialog(
+            onDismissRequest = { selectedAuction = null },
+            title = { Text("المزايدة على " + auction.title) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("السعر الحالي: ${formatEgp(auction.currentPriceEgp)}")
+                    TextField(
+                        value = bidAmount,
+                        onValueChange = { bidAmount = it.filter(Char::isDigit).take(6) },
+                        label = { Text("قيمة المزايدة بالجنيه") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text("أقل مزايدة مقبولة: ${formatEgp(auction.currentPriceEgp + auction.minimumIncrementEgp)}", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = bidAmount.toLongOrNull()?.let { it >= auction.currentPriceEgp + auction.minimumIncrementEgp } == true,
+                    onClick = {
+                        bidAmount.toLongOrNull()?.let { onPlaceAuctionBid(auction, it) }
+                        selectedAuction = null
+                    }
+                ) { Text("تأكيد المزايدة") }
+            },
+            dismissButton = { TextButton(onClick = { selectedAuction = null }) { Text("إلغاء") } }
+        )
     }
 
     disputeOrder?.let { order ->
