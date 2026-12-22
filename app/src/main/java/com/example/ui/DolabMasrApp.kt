@@ -79,6 +79,8 @@ import com.example.data.UiState
 import com.example.model.ClothingCategory
 import com.example.model.Listing
 import com.example.model.ListingStatus
+import com.google.firebase.Timestamp
+import java.util.Date
 import com.example.model.OfferStatus
 import com.example.model.OrderStatus
 import com.example.model.ReportStatus
@@ -363,6 +365,17 @@ private fun AuthenticatedPlatformShell(
                 },
                 onCreatePriceAlert = { targetPrice -> viewModel.createPriceAlert(activeDetailListing, targetPrice) },
                 onSubmitSwap = { offeredListing, note -> viewModel.submitProductSwap(activeDetailListing, offeredListing, note) },
+                onCreateAuction = { startingPrice, increment, durationHours ->
+                    val startsAt = Timestamp.now()
+                    val endsAt = Timestamp(Date(System.currentTimeMillis() + durationHours * 60L * 60L * 1000L))
+                    viewModel.createProductAuction(
+                        listing = activeDetailListing,
+                        startingPriceEgp = startingPrice,
+                        minimumIncrementEgp = increment,
+                        startsAt = startsAt,
+                        endsAt = endsAt
+                    )
+                },
                 onPlaceOrder = { name, phone, gov, address, note, promoCode, brokerProfile ->
                     viewModel.placeOrder(
                         listing = activeDetailListing,
