@@ -25,6 +25,10 @@ const state = { user: null, listings: [], category: "ALL", search: "", view: "al
 let conversationsUnsubscribe = null;
 let messagesUnsubscribe = null;
 let notificationsUnsubscribe = null;
+let listingsUnsubscribe = null;
+let savedSearchesUnsubscribe = null;
+let listingSnapshotInitialized = false;
+let knownListingIds = new Set();
 const money = (v) => new Intl.NumberFormat("ar-EG").format(Number(v || 0)) + " ج.م";
 const MARKET_CATEGORIES = [
   ["WOMEN_SHOES","شوزات حريمي","👠","photo-1543163521-1bf539c55dd2"],
@@ -138,26 +142,54 @@ function render() {
   $("#empty-state").hidden=items.length!==0;
   $("#product-grid").hidden=items.length===0;
 }
-async function loadListings() {
-  // Browsing is public; only publishing requires Google sign-in.
+function matchesSavedSearch(item, saved) {
+  const term = String(saved.searchTerm || "").trim().toLocaleLowerCase("ar");
+  const min = saved.minPriceEgp == null ? 0 : Number(saved.minPriceEgp);
+  const max = saved.maxPriceEgp == null ? Number.POSITIVE_INFINITY : Number(saved.maxPriceEgp);
+  return (saved.category === "ALL" || !saved.category || item.category === saved.category) &&
+    (!saved.location || item.governorate === saved.location) &&
+    Number(item.priceEgp || 0) >= min && Number(item.priceEgp || 0) <= max &&
+    (!term || [item.title,item.description,item.brand,item.governorate,item.area].join(" ").toLocaleLowerCase("ar").includes(term));
+}
+function watchSavedSearches(user) {
+  if (savedSearchesUnsubscribe) savedSearchesUnsubscribe();
+  savedSearchesUnsubscribe = null;
+  state.savedSearches = [];
+  if (!user) return;
+  savedSearchesUnsubscribe = onSnapshot(
+    query(collection(db, "users", user.uid, "saved_searches"), orderBy("createdAt", "desc"), limit(30)),
+    snapshot => { state.savedSearches = snapshot.docs.map(item => ({ id:item.id, ...item.data() })); },
+    error => console.warn("Saved search listener failed:", error)
+  );
+}
+function loadListings() {
+  // Browsing is public; new listings stream in while the storefront is open.
+  if (listingsUnsubscribe) return;
   notice("بنحمّل الإعلانات المتاحة…");
-  try {
-    const q=query(collection(db,"listings"),where("status","==","AVAILABLE"));
-    const snap=await getDocs(q);
+  const q=query(collection(db,"listings"),where("status","==","AVAILABLE"));
+  listingsUnsubscribe = onSnapshot(q, async snap => {
     const rawListings=snap.docs.map(d=>{const data=d.data();return {id:d.id,...data,category:normalizeCategory(data.category)};}).filter(x=>isLaunchArea(x.governorate) && ALLOWED_CATEGORIES.has(x.category));
+    const currentIds = new Set(rawListings.map(item => item.id));
+    if (listingSnapshotInitialized) {
+      const newItems = rawListings.filter(item => !knownListingIds.has(item.id));
+      const matchedCount = newItems.filter(item => state.savedSearches.some(saved => matchesSavedSearch(item, saved))).length;
+      if (matchedCount) toast(`ظهر ${matchedCount} إعلان جديد يطابق بحثك المحفوظ.`);
+    }
+    knownListingIds = currentIds;
+    listingSnapshotInitialized = true;
     state.listings=await Promise.all(rawListings.map(async item=>({...item,displayImageUrl:await resolveListingImage(item)})));
     notice(state.listings.length ? "الإعلانات المتاحة من سوق مستعملك المحلي." : "مفيش إعلانات منشورة لسه — كن أول واحد يعرض منتجه.");
     refreshLocationFilter();
     render();
-  } catch(err) {
-    console.error(err);
+  }, err => {
+    console.error("Listings listener failed:", err);
     state.listings=[];
     render();
     notice(err.code==="permission-denied"
       ? "الموقع شغال، لكن قراءة الإعلانات للزوار محتاجة السماح بالقراءة العامة في قواعد Firestore."
       : "تعذر تحميل الإعلانات حاليًا. حدّث الصفحة وجرب تاني.",true);
     $("#results-count").textContent="تعذر التحميل";
-  }
+  });
 }
 let loginPending = false;
 function updateLoginButton() {
@@ -346,6 +378,7 @@ $("#account-listings").addEventListener("click", () => {
 });
 onAuthStateChanged(auth,user=>{
   state.user=user;
+  watchSavedSearches(user);
   updateLoginButton();
   $("#user-label").textContent=user?(user.displayName||"أهلاً بيك"):"";
   $("#account-name").textContent=user?.displayName||"حسابي";
