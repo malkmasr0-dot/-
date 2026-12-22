@@ -232,13 +232,16 @@ service cloud.firestore {
             data.location is string && data.location.size() <= 40 &&
             (data.location == '' || isLaunchLocation(data.location)) &&
             (data.minPriceEgp == null || (data.minPriceEgp is int && data.minPriceEgp >= 0 && data.minPriceEgp <= 500000)) &&
-            (data.maxPriceEgp == null || (data.maxPriceEgp is int && data.maxPriceEgp >= 0 && data.maxPriceEgp <= 500000));
+            (data.maxPriceEgp == null || (data.maxPriceEgp is int && data.maxPriceEgp >= 0 && data.maxPriceEgp <= 500000)) &&
+            (!('size' in data) || (data.size is string && data.size.size() <= 20)) &&
+            (!('condition' in data) || data.condition == '' || data.condition in ['NEW_WITH_TAGS', 'LIKE_NEW', 'GOOD', 'FAIR']) &&
+            (!('onlyFeatured' in data) || data.onlyFeatured is bool);
         }
         allow get, list: if isSignedIn() && request.auth.uid == userId;
         allow create: if isSignedIn() && isValidId(userId) && isValidId(searchId) &&
           request.auth.uid == userId &&
           incoming().keys().hasAll(['userId', 'name', 'searchTerm', 'category', 'location', 'minPriceEgp', 'maxPriceEgp', 'createdAt']) &&
-          incoming().keys().hasOnly(['userId', 'name', 'searchTerm', 'category', 'location', 'minPriceEgp', 'maxPriceEgp', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'searchTerm', 'category', 'location', 'minPriceEgp', 'maxPriceEgp', 'size', 'condition', 'onlyFeatured', 'createdAt']) &&
           incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
           validSavedSearch(incoming()) &&
           (incoming().minPriceEgp == null || incoming().maxPriceEgp == null || incoming().minPriceEgp <= incoming().maxPriceEgp);
