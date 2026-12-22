@@ -58,6 +58,9 @@
     <section class="marketplace-feature-tools" aria-label="خدمات مستعملك">
       <button type="button" id="open-buyer-request" class="btn btn-primary">🔎 اطلب منتج مش لاقيه</button>
       <button type="button" id="open-price-alerts" class="btn btn-ghost">🔔 تنبيهات الأسعار</button>
+      <button type="button" id="open-auctions" class="btn btn-ghost">🔨 المزادات</button>
+      <button type="button" id="open-seller-verification" class="btn btn-ghost">🛡️ توثيق البائعة</button>
+      <button type="button" id="open-rewards" class="btn btn-ghost">⭐ نقاطي</button>
     </section>
 
     <section id="discovery-hub" class="discovery-hub" aria-label="اقتراحات مستعملك" hidden></section>
@@ -202,6 +205,42 @@
       <button class="btn btn-primary btn-submit" type="submit">إرسال طلب التبديل</button>
       <p id="swap-error" class="form-error" role="alert"></p>
     </form>
+  </dialog>
+  <dialog id="auctions-dialog" class="dialog">
+    <section class="dialog-card">
+      <button type="button" class="dialog-close" data-close="auctions-dialog" aria-label="إغلاق">×</button>
+      <span class="section-kicker">مزادات مستعملك</span><h2>المزادات المتاحة</h2>
+      <div id="auctions-list" class="saved-search-list"><p class="dialog-sub">جاري تحميل المزادات…</p></div>
+    </section>
+  </dialog>
+  <dialog id="auction-create-dialog" class="dialog">
+    <form id="auction-create-form" class="dialog-card">
+      <button type="button" class="dialog-close" data-close="auction-create-dialog" aria-label="إغلاق">×</button>
+      <span class="section-kicker">مزاد جديد</span><h2>اعرضي منتجك في مزاد</h2><p id="auction-listing-title" class="dialog-sub"></p>
+      <div class="form-row"><label>سعر البداية<input id="auction-start-price" type="number" min="10" max="500000" required></label><label>أقل زيادة<input id="auction-min-increment" type="number" min="1" max="50000" value="10" required></label></div>
+      <label>مدة المزاد<select id="auction-duration"><option value="6">6 ساعات</option><option value="12">12 ساعة</option><option value="24" selected>24 ساعة</option><option value="48">48 ساعة</option></select></label>
+      <button class="btn btn-primary btn-submit" type="submit">بدء المزاد</button><p id="auction-create-error" class="form-error" role="alert"></p>
+    </form>
+  </dialog>
+  <dialog id="seller-verification-dialog" class="dialog">
+    <form id="seller-verification-form" class="dialog-card">
+      <button type="button" class="dialog-close" data-close="seller-verification-dialog" aria-label="إغلاق">×</button>
+      <span class="section-kicker">توثيق البائعة</span><h2>قدّمي طلب التوثيق</h2>
+      <p id="seller-verification-status" class="dialog-sub">التوثيق قيد المراجعة من إدارة مستعملك.</p>
+      <label>نوع الإثبات<input id="seller-verification-type" maxlength="40" required placeholder="مثلاً: صفحة متجر عامة"></label>
+      <label>رابط صفحة عامة أو إثبات نشاط<input id="seller-verification-reference" maxlength="500" required placeholder="https://..."></label>
+      <small>لا تضعي كلمات مرور أو أرقام بطاقات أو بيانات شخصية حساسة.</small>
+      <button class="btn btn-primary btn-submit" type="submit">إرسال طلب التوثيق</button><p id="seller-verification-error" class="form-error" role="alert"></p>
+    </form>
+  </dialog>
+  <dialog id="rewards-dialog" class="dialog">
+    <section class="dialog-card">
+      <button type="button" class="dialog-close" data-close="rewards-dialog" aria-label="إغلاق">×</button>
+      <span class="section-kicker">مكافآت مستعملك</span><h2>رصيد نقاطك</h2>
+      <div id="rewards-balance" class="dialog-sub">جاري تحميل رصيد النقاط…</div>
+      <div id="rewards-history" class="saved-search-list"></div>
+      <small>النقاط تُضاف وتُراجع من إدارة المنصة؛ لا يمكن تعديل الرصيد من الحساب.</small>
+    </section>
   </dialog>
   <dialog id="detail-dialog" class="dialog"><div id="detail-content" class="dialog-card detail-card"><button type="button" class="dialog-close" data-close="detail-dialog">×</button></div></dialog>
   <div id="toast" class="toast" role="status"></div>
