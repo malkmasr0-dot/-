@@ -414,7 +414,7 @@ class MarketplaceViewModel(
     }
 
     fun applySavedSearch(search: SavedSearch) {
-        val category = search.category.takeIf { it != "ALL" }?.let(ClothingCategory::fromRaw)
+        val category = search.category.takeIf { it != "ALL" }?.let { ClothingCategory.fromRaw(it) }
         val department = when (category) {
             ClothingCategory.WOMEN_SHOES -> DepartmentFilter.WOMEN_SHOES
             ClothingCategory.WOMENS_CLOTHING -> DepartmentFilter.WOMENS_CLOTHING
