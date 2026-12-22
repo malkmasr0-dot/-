@@ -644,3 +644,25 @@ body.market-home{
   .market-home .category-tile b{font-size:11px;padding:3px 1px}
   .market-home .category-tile i{flex-basis:20px;width:20px;height:20px;font-size:16px}
 }
+
+
+/* Messaging and notification panels */
+.messaging-card,.notifications-card{width:min(920px,94vw);max-width:920px;max-height:86vh;overflow:auto;padding:24px}
+.messaging-card h2,.notifications-card h2{margin:0 0 16px;color:#55324a}
+.messaging-layout{display:grid;grid-template-columns:minmax(190px,30%) 1fr;gap:14px;min-height:420px}
+.conversation-list{display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow:auto}
+.conversation-row,.notification-row{display:flex;flex-direction:column;gap:5px;text-align:right;border:1px solid #f0dce7;background:#fff8fc;border-radius:13px;padding:12px;color:#493444;cursor:pointer}
+.conversation-row.active{border-color:#c65b98;background:#fceaf4}
+.conversation-row span,.conversation-row small,.notification-row span,.notification-row small{color:#806a79;font-size:12px}
+.chat-panel{display:flex;flex-direction:column;min-width:0;border:1px solid #f0dce7;border-radius:14px;overflow:hidden;background:#fff}
+.chat-heading{padding:12px;background:#fff3f9;font-weight:800;color:#56354b}
+.chat-thread{display:flex;flex-direction:column;gap:9px;padding:14px;min-height:270px;max-height:48vh;overflow:auto}
+.chat-bubble{max-width:82%;padding:9px 12px;border-radius:14px;background:#f5edf2;align-self:flex-start;overflow-wrap:anywhere}
+.chat-bubble.mine{background:#f9ddec;align-self:flex-end}
+.chat-bubble p{margin:0;white-space:pre-wrap}
+.chat-bubble small{display:block;margin-top:4px;color:#826d7b;font-size:10px}
+.chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid #f2e3eb}
+.chat-form input{flex:1;min-width:0;border:1px solid #e9d7e2;border-radius:10px;padding:10px;font:inherit}
+.chat-form button{white-space:nowrap}
+.notification-list{display:flex;flex-direction:column;gap:9px;max-height:65vh;overflow:auto}
+@media(max-width:650px){.messaging-card,.notifications-card{padding:18px 12px}.messaging-layout{grid-template-columns:1fr;min-height:0}.conversation-list{max-height:22vh}.chat-thread{min-height:220px;max-height:38vh}.chat-heading{font-size:13px}}
