@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p downloaded-apk
-          gh run download "${{ steps.source-run.outputs.run_id }}" --name mosta3mlak-v1.2-release-apk --dir downloaded-apk
+          gh run download "${{ steps.source-run.outputs.run_id }}" --name mosta3mlak-v1.3-release-apk --dir downloaded-apk
           test -n "$(find downloaded-apk -type f -name '*.apk' -print -quit)"
 
       - name: Publish APK into website
