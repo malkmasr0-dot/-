@@ -771,7 +771,10 @@ class MarketplaceRepository(
         category: String,
         location: String?,
         minPriceEgp: Long?,
-        maxPriceEgp: Long?
+        maxPriceEgp: Long?,
+        size: String = "",
+        condition: String = "",
+        onlyFeatured: Boolean = false
     ): Result<Unit> {
         val path = "users/${auth.currentUser?.uid ?: "unauthenticated"}/saved_searches"
         return try {
@@ -786,6 +789,8 @@ class MarketplaceRepository(
             require(cleanName.isNotBlank()) { "اكتب اسم البحث." }
             require(cleanTerm.length <= 80) { "كلمة البحث طويلة." }
             require(category in allowedCategories) { "القسم غير صالح." }
+            require(size.length <= 20) { "المقاس غير صالح." }
+            require(condition.isBlank() || condition in setOf("NEW_WITH_TAGS", "LIKE_NEW", "GOOD", "FAIR")) { "الحالة غير صالحة." }
             require(cleanLocation.isEmpty() || isAssiutDairutLocation(cleanLocation)) {
                 "المكان خارج نطاق مستعملك الحالي."
             }
@@ -802,6 +807,9 @@ class MarketplaceRepository(
                 "location" to cleanLocation,
                 "minPriceEgp" to minPriceEgp,
                 "maxPriceEgp" to maxPriceEgp,
+                "size" to size.trim(),
+                "condition" to condition,
+                "onlyFeatured" to onlyFeatured,
                 "createdAt" to FieldValue.serverTimestamp()
             )
             db.collection("users").document(uid).collection("saved_searches")
