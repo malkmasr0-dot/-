@@ -185,6 +185,20 @@ data class UserProfile(
 
 @Keep
 @IgnoreExtraProperties
+data class SavedSearch(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val name: String = "",
+    val searchTerm: String = "",
+    val category: String = "ALL",
+    val location: String = "",
+    val minPriceEgp: Long? = null,
+    val maxPriceEgp: Long? = null,
+    @ServerTimestamp val createdAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
 data class FavoriteItem(
     @DocumentId val id: String = "",
     val userId: String = "",
