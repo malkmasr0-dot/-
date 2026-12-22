@@ -13,6 +13,7 @@ import com.example.model.ListingReport
 import com.example.model.ListingStatus
 import com.example.model.MarketplaceConversation
 import com.example.model.MarketplaceMessage
+import com.example.model.MarketplaceNotification
 import com.example.model.OfferStatus
 import com.example.model.Order
 import com.example.model.OrderDispute
@@ -126,6 +127,33 @@ class MarketplaceRepository(
                     ).sortedByDescending { it.updatedAt ?: Timestamp(0, 0) }
                 }
         )
+    }
+
+    fun observeNotifications(userId: String): Flow<List<MarketplaceNotification>> = flow {
+        val uid = requireUserId()
+        check(uid == userId) { "جلسة المستخدم تغيرت." }
+        emitAll(
+            db.collection("users").document(uid).collection("notifications")
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        MarketplaceNotification::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+        )
+    }
+
+    suspend fun markNotificationRead(notificationId: String): Result<Unit> = try {
+        val uid = requireUserId()
+        require(notificationId.isNotBlank()) { "الإشعار غير صالح." }
+        db.collection("users").document(uid).collection("notifications")
+            .document(notificationId).update("read", true).await()
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 
     fun observeConversationMessages(conversationId: String): Flow<List<MarketplaceMessage>> = flow {
