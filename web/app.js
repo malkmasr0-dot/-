@@ -306,6 +306,9 @@ async function saveCurrentSearch() {
   const location = state.location || "";
   const minPriceEgp = state.minPrice === "" ? null : Math.trunc(Number(state.minPrice));
   const maxPriceEgp = state.maxPrice === "" ? null : Math.trunc(Number(state.maxPrice));
+  if (minPriceEgp !== null && maxPriceEgp !== null && minPriceEgp > maxPriceEgp) {
+    toast("أقل سعر لازم يكون أقل من أعلى سعر."); return;
+  }
   if (!searchTerm && category === "ALL" && !location && minPriceEgp === null && maxPriceEgp === null) {
     toast("اختار كلمة بحث أو فلتر واحد على الأقل."); return;
   }
