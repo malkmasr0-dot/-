@@ -23,12 +23,19 @@ provider.setCustomParameters({ prompt: "select_account" });
 const $ = (s) => document.querySelector(s);
 const state = { user: null, listings: [], category: "ALL", search: "", view: "all" };
 const money = (v) => new Intl.NumberFormat("ar-EG").format(Number(v || 0)) + " ج.م";
-const MARKET_CATEGORIES = [["WOMENS_CLOTHING","ملابس حريمي","👗"],["WOMEN_SHOES","شوزات حريمي","👠"],["BAGS","شنط","👜"],["ACCESSORIES","إكسسوارات","💍"],["WATCHES","ساعات","⌚"],["BEAUTY","ميك أب وعناية","💄"]];
+const MARKET_CATEGORIES = [
+  ["WOMEN_SHOES","شوزات حريمي","👠","photo-1543163521-1bf539c55dd2"],
+  ["WOMENS_CLOTHING","ملابس حريمي","👗","photo-1483985988355-763728e1935b"],
+  ["ACCESSORIES","إكسسوارات","💍","photo-1611652022419-a9419f74343d"],
+  ["BAGS","شنط","👜","photo-1584917865442-de89df76afd3"],
+  ["BEAUTY","ميك أب وعناية","💄","photo-1596462502278-27bfdc403348"],
+  ["WATCHES","ساعات","⌚","photo-1523275335684-37898b6baf30"]
+];
 const ALLOWED_CATEGORIES = new Set(MARKET_CATEGORIES.map(([id])=>id));
 const categoryNames = Object.fromEntries(MARKET_CATEGORIES.map(([id,label])=>[id,label]));
 function setupCategories() {
   const tiles=$("#category-tiles"), chips=$("#category-chips"), select=document.querySelector('[name="category"]');
-  if (tiles) tiles.innerHTML=MARKET_CATEGORIES.map(([id,label,emoji])=>{const photoClass=id==="WOMENS_CLOTHING"?"clothes-tile":id==="WOMEN_SHOES"?"shoes-tile":"";return `<button type="button" class="category-tile ${photoClass}" data-category="${id}"><span class="category-emoji">${emoji}</span><b>${label}</b><i>‹</i></button>`;}).join("");
+  if (tiles) tiles.innerHTML=MARKET_CATEGORIES.map(([id,label,emoji,photo])=>{const image=`https://images.unsplash.com/${photo}?auto=format&fit=crop&w=900&q=85`;return `<button type="button" class="category-tile" data-category="${id}" aria-label="${label}"><img src="${image}" alt="" loading="lazy" decoding="async"><span class="category-emoji" aria-hidden="true">${emoji}</span><b>${label}</b><i aria-hidden="true">‹</i></button>`;}).join("");
   if (chips) chips.innerHTML='<button class="chip active" data-category="ALL">الكل</button>'+MARKET_CATEGORIES.map(([id,label])=>`<button class="chip" data-category="${id}">${label}</button>`).join("");
   if (select) select.innerHTML=MARKET_CATEGORIES.map(([id,label])=>`<option value="${id}">${label}</option>`).join("");
 }
