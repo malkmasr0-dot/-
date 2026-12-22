@@ -552,13 +552,14 @@ $("#open-buyer-request")?.addEventListener("click",()=>{
 $("#buyer-request-form")?.addEventListener("submit",async event=>{
   event.preventDefault();
   if(!state.user){toast("سجّلي الدخول أولاً");return;}
-  const form=new FormData(event.currentTarget);
+  const formEl=event.currentTarget;
+  const form=new FormData(formEl);
   const minRaw=String(form.get("minPriceEgp")||"").trim();
   const maxRaw=String(form.get("maxPriceEgp")||"").trim();
   const min=minRaw?Number(minRaw):null, max=maxRaw?Number(maxRaw):null;
   const error=$("#buyer-request-error"); error.textContent="";
   if(min!==null&&max!==null&&min>max){error.textContent="الحد الأدنى أكبر من الحد الأقصى.";return;}
-  const button=event.currentTarget.querySelector('[type="submit"]');button.disabled=true;
+  const button=formEl.querySelector('[type="submit"]');button.disabled=true;
   try{
     await addDoc(collection(db,"buyer_requests"),{
       buyerId:state.user.uid,buyerName:(state.user.displayName||"عضو مستعملك").slice(0,60),
@@ -567,7 +568,7 @@ $("#buyer-request-form")?.addEventListener("submit",async event=>{
       condition:"",governorate:String(form.get("governorate")||"ملوي - المدينة"),
       minPriceEgp:min,maxPriceEgp:max,status:"OPEN",createdAt:serverTimestamp(),updatedAt:serverTimestamp()
     });
-    event.currentTarget.reset();$("#buyer-request-dialog").close();toast("تم نشر طلب الشراء بنجاح.");
+    formEl.reset();$("#buyer-request-dialog").close();toast("تم نشر طلب الشراء بنجاح.");
   }catch(err){console.error(err);error.textContent=err.message||"تعذر نشر الطلب. جرّبي مرة تانية.";}
   finally{button.disabled=false;}
 });
