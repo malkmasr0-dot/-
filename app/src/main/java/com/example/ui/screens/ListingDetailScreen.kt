@@ -123,6 +123,7 @@ fun ListingDetailScreen(
     onSubmitOffer: (offeredPriceEgp: Long, note: String?) -> Unit,
     onCreatePriceAlert: (targetPriceEgp: Long) -> Unit = {},
     onSubmitSwap: (offeredListing: Listing, note: String?) -> Unit = { _, _ -> },
+    onCreateAuction: (startingPriceEgp: Long, minimumIncrementEgp: Long, durationHours: Long) -> Unit = { _, _, _ -> },
     onPlaceOrder: (
         buyerName: String,
         buyerPhone: String,
@@ -147,6 +148,7 @@ fun ListingDetailScreen(
     var showReportDialog by remember { mutableStateOf(false) }
     var showPriceAlertDialog by remember { mutableStateOf(false) }
     var showSwapDialog by remember { mutableStateOf(false) }
+    var showAuctionDialog by remember { mutableStateOf(false) }
     var selectedSwapListingId by remember(ownAvailableListings) { mutableStateOf(ownAvailableListings.firstOrNull()?.id.orEmpty()) }
 
     Scaffold(
@@ -218,6 +220,14 @@ fun ListingDetailScreen(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
+                    if (isOwner && status == ListingStatus.AVAILABLE) {
+                        OutlinedButton(
+                            onClick = { showAuctionDialog = true },
+                            enabled = !isSubmitting,
+                            modifier = Modifier.fillMaxWidth().height(48.dp)
+                        ) { Text("🔨 حوّلي الإعلان لمزاد") }
+                    }
+
                     if (isOwner) {
                         Row(
                             modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
@@ -811,6 +821,63 @@ fun ListingDetailScreen(
                 }, enabled = !isSubmitting) { Text("إرسال طلب التبديل") }
             },
             dismissButton = { TextButton(onClick = { showSwapDialog = false }) { Text("إلغاء") } }
+        )
+    }
+
+
+    if (showAuctionDialog) {
+        var startingPrice by remember(listing.id) { mutableStateOf((listing.priceEgp.coerceAtLeast(10L)).toString()) }
+        var minimumIncrement by remember(listing.id) { mutableStateOf("10") }
+        var durationHours by remember(listing.id) { mutableStateOf("24") }
+        var auctionError by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { showAuctionDialog = false },
+            title = { Text("إنشاء مزاد للمنتج") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("حددي سعر البداية ومدة المزاد. المزايدات هتظهر للمشترين.")
+                    OutlinedTextField(
+                        value = startingPrice,
+                        onValueChange = { startingPrice = it.filter(Char::isDigit).take(6); auctionError = null },
+                        label = { Text("سعر البداية بالجنيه") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = minimumIncrement,
+                        onValueChange = { minimumIncrement = it.filter(Char::isDigit).take(5); auctionError = null },
+                        label = { Text("أقل زيادة للمزايدة") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = durationHours,
+                        onValueChange = { durationHours = it.filter(Char::isDigit).take(3); auctionError = null },
+                        label = { Text("مدة المزاد بالساعات (1–168)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+                    auctionError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !isSubmitting,
+                    onClick = {
+                        val start = startingPrice.toLongOrNull()
+                        val increment = minimumIncrement.toLongOrNull()
+                        val hours = durationHours.toLongOrNull()
+                        if (start == null || start !in 10L..500000L) auctionError = "سعر البداية من 10 إلى 500000 جنيه."
+                        else if (increment == null || increment !in 1L..50000L) auctionError = "أقل زيادة من 1 إلى 50000 جنيه."
+                        else if (hours == null || hours !in 1L..168L) auctionError = "مدة المزاد من ساعة إلى 168 ساعة."
+                        else {
+                            showAuctionDialog = false
+                            onCreateAuction(start, increment, hours)
+                        }
+                    }
+                ) { Text("إنشاء المزاد") }
+            },
+            dismissButton = { TextButton(onClick = { showAuctionDialog = false }) { Text("إلغاء") } }
         )
     }
 
