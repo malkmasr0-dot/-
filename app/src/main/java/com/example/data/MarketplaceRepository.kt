@@ -2031,11 +2031,28 @@ class MarketplaceRepository(
             val uid = requireUserId()
             require(alert.id.isNotBlank() && alert.userId == uid)
             require(currentPriceEgp in 0L..500000L)
-            db.collection("price_alerts").document(alert.id).update(mapOf(
-                "isActive" to false,
-                "lastKnownPriceEgp" to currentPriceEgp,
-                "updatedAt" to FieldValue.serverTimestamp()
-            )).await()
+            val alertRef = db.collection("price_alerts").document(alert.id)
+            val notificationRef = db.collection("users").document(uid).collection("notifications").document()
+            val now = FieldValue.serverTimestamp()
+            db.runBatch { batch ->
+                batch.update(alertRef, mapOf(
+                    "isActive" to false,
+                    "lastKnownPriceEgp" to currentPriceEgp,
+                    "updatedAt" to now
+                ))
+                batch.set(notificationRef, mapOf(
+                    "senderId" to uid,
+                    "recipientId" to uid,
+                    "type" to "PRICE_ALERT",
+                    "title" to "السعر وصل للحد اللي حددته",
+                    "body" to "${alert.listingTitle} أصبح بسعر ${currentPriceEgp} ج.م",
+                    "conversationId" to "",
+                    "listingId" to alert.listingId,
+                    "alertId" to alert.id,
+                    "read" to false,
+                    "createdAt" to now
+                ))
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
