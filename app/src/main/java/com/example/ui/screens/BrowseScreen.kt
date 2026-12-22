@@ -126,7 +126,11 @@ private suspend fun listingVisualSignature(listing: Listing): FloatArray? = with
             source.startsWith("data:image/", true) ->
                 Base64.decode(source.substringAfter("base64,"), Base64.DEFAULT)
                     .let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-            else -> null
+            else -> {
+                val encoded = source.removePrefix("base64:").filterNot { it.isWhitespace() }
+                runCatching { Base64.decode(encoded, Base64.DEFAULT) }
+                    .getOrNull()?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+            }
         } ?: return@withContext null
         val signature = visualSignature(bitmap)
         bitmap.recycle()
@@ -163,7 +167,7 @@ fun BrowseScreen(
     var showGovMenu by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
     var showCondMenu by remember { mutableStateOf(false) }
-    var visualMatchIds by remember { mutableStateOf<Set<String>?>(null) }
+    var visualMatchScores by remember { mutableStateOf<Map<String, Float>?>(null) }
     var visualSearchStatus by remember { mutableStateOf("") }
     var visualSearchLoading by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -173,22 +177,28 @@ fun BrowseScreen(
             visualSearchLoading = true
             visualSearchStatus = "بنقارن الصورة بصور المنتجات المتاحة…"
             scope.launch {
-                val matches = withContext(Dispatchers.IO) {
-                    val queryBitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-                    if (queryBitmap == null) emptyList()
-                    else {
-                        val querySignature = visualSignature(queryBitmap)
-                        queryBitmap.recycle()
-                        allAvailableListings.mapNotNull { listing ->
-                            val signature = listingVisualSignature(listing) ?: return@mapNotNull null
-                            listing.id to visualSimilarity(querySignature, signature)
-                        }.filter { it.second >= 0.22f }.sortedByDescending { it.second }.take(12)
+                try {
+                    val matches = withContext(Dispatchers.IO) {
+                        val queryBitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                        if (queryBitmap == null) emptyList()
+                        else {
+                            val querySignature = visualSignature(queryBitmap)
+                            queryBitmap.recycle()
+                            allAvailableListings.mapNotNull { listing ->
+                                val signature = listingVisualSignature(listing) ?: return@mapNotNull null
+                                listing.id to visualSimilarity(querySignature, signature)
+                            }.filter { it.second >= 0.22f }.sortedByDescending { it.second }.take(12)
+                        }
                     }
+                    visualMatchScores = matches.toMap()
+                    visualSearchStatus = if (matches.isEmpty()) "ملقيناش صور قريبة كفاية. جرّب صورة أوضح."
+                        else "لقينا ${matches.size} منتجات مرتبة حسب التشابه البصري التقريبي."
+                } catch (error: Exception) {
+                    visualMatchScores = null
+                    visualSearchStatus = "تعذر قراءة الصورة أو تحميل صور المنتجات."
+                } finally {
+                    visualSearchLoading = false
                 }
-                visualMatchIds = matches.map { it.first }.toSet()
-                visualSearchStatus = if (matches.isEmpty()) "ملقيناش صور قريبة كفاية. جرّب صورة أوضح."
-                    else "لقينا ${matches.size} منتجات مرتبة حسب التشابه البصري التقريبي."
-                visualSearchLoading = false
             }
         }
     }
@@ -269,7 +279,7 @@ fun BrowseScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedTextField(
                         value = filters.searchQuery,
-                        onValueChange = { value -> visualMatchIds = null; visualSearchStatus = ""; onSearchChange(value) },
+                        onValueChange = { value -> visualMatchScores = null; visualSearchStatus = ""; onSearchChange(value) },
                         placeholder = { Text("دوري على شوز أو قطعة ملابس نسائية...") },
                         leadingIcon = {
                             Icon(
@@ -309,7 +319,7 @@ fun BrowseScreen(
                         if (visualSearchLoading) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                         if (visualSearchStatus.isNotBlank()) Text(visualSearchStatus, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (visualMatchIds != null) TextButton(onClick = { visualMatchIds = null; visualSearchStatus = "" }) { Text("مسح") }
+                        if (visualMatchScores != null) TextButton(onClick = { visualMatchScores = null; visualSearchStatus = "" }) { Text("مسح") }
                     }
 
                     Row(
@@ -810,7 +820,7 @@ fun BrowseScreen(
                 }
 
                 is UiState.Success -> {
-                    val items = visualMatchIds?.let { ids -> allAvailableListings.filter { it.id in ids } } ?: listingsState.data
+                    val items = visualMatchScores?.let { ids -> allAvailableListings.filter { it.id in ids.keys }.sortedByDescending { ids[it.id] ?: 0f } } ?: listingsState.data
                     if (items.isEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             if (hasActiveFilters) {
