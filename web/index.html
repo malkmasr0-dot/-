@@ -114,9 +114,33 @@
       </div>
     </div>
   </dialog>
+  <dialog id="messages-dialog" class="dialog">
+    <section class="dialog-card messaging-card">
+      <button type="button" class="dialog-close" data-close="messages-dialog" aria-label="إغلاق">×</button>
+      <h2>محادثاتي</h2>
+      <div class="messaging-layout">
+        <div id="conversation-list" class="conversation-list"><p class="dialog-sub">سجّل الدخول لعرض محادثاتك.</p></div>
+        <section class="chat-panel">
+          <div id="chat-heading" class="chat-heading">اختار محادثة أو تواصل مع بائع من إعلان</div>
+          <div id="chat-thread" class="chat-thread"><p class="dialog-sub">رسائلك مع البائع هتظهر هنا.</p></div>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-input" maxlength="2000" placeholder="اكتب رسالتك..." autocomplete="off" disabled>
+            <button type="submit" class="btn btn-primary" disabled>إرسال</button>
+          </form>
+        </section>
+      </div>
+    </section>
+  </dialog>
+  <dialog id="notifications-dialog" class="dialog">
+    <section class="dialog-card notifications-card">
+      <button type="button" class="dialog-close" data-close="notifications-dialog" aria-label="إغلاق">×</button>
+      <h2>الإشعارات</h2>
+      <div id="notification-list" class="notification-list"><p class="dialog-sub">سجّل الدخول لعرض إشعاراتك.</p></div>
+    </section>
+  </dialog>
   <dialog id="detail-dialog" class="dialog"><div id="detail-content" class="dialog-card detail-card"><button type="button" class="dialog-close" data-close="detail-dialog">×</button></div></dialog>
   <div id="toast" class="toast" role="status"></div>
-  <script type="module" src="./app.js?v=20261222-launch-areas-2"></script>
+  <script type="module" src="./app.js?v=20261222-messaging-1"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
