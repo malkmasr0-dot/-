@@ -2023,6 +2023,26 @@ class MarketplaceRepository(
         }
     }
 
+
+    suspend fun markPriceAlertTriggered(alert: ListingPriceAlert, currentPriceEgp: Long): Result<Unit> {
+        val docPath = "price_alerts/" + alert.id
+        return try {
+            val uid = requireUserId()
+            require(alert.id.isNotBlank() && alert.userId == uid)
+            require(currentPriceEgp in 0L..500000L)
+            db.collection("price_alerts").document(alert.id).update(mapOf(
+                "isActive" to false,
+                "lastKnownPriceEgp" to currentPriceEgp,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
     suspend fun deletePriceAlert(alertId: String): Result<Unit> {
         val docPath = "price_alerts/$alertId"
         return try {
