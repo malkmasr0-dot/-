@@ -666,3 +666,10 @@ body.market-home{
 .chat-form button{white-space:nowrap}
 .notification-list{display:flex;flex-direction:column;gap:9px;max-height:65vh;overflow:auto}
 @media(max-width:650px){.messaging-card,.notifications-card{padding:18px 12px}.messaging-layout{grid-template-columns:1fr;min-height:0}.conversation-list{max-height:22vh}.chat-thread{min-height:220px;max-height:38vh}.chat-heading{font-size:13px}}
+
+
+/* Compact, usable marketplace filters */
+.advanced-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.advanced-filters select,.advanced-filters input{min-width:130px;max-width:190px;border:1px solid #ead7e2;background:#fff;border-radius:10px;padding:9px 11px;font:inherit;color:#553b4e}
+.advanced-filters button{border:1px solid #e5c8d8;background:#fff4fa;color:#8a3c69;border-radius:10px;padding:9px 12px;font:inherit;cursor:pointer}
+@media(max-width:560px){.advanced-filters{display:grid;grid-template-columns:1fr 1fr}.advanced-filters select{grid-column:1/-1;max-width:none}.advanced-filters input{min-width:0;max-width:none}.advanced-filters button{grid-column:1/-1}}
