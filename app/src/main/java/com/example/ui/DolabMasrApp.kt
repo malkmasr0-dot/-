@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Checkroom
+import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.VerifiedUser
@@ -83,6 +84,7 @@ import com.example.ui.screens.BrokerScreen
 import com.example.ui.screens.BrowseScreen
 import com.example.ui.screens.ClosetAndFavoritesScreen
 import com.example.ui.screens.ListingDetailScreen
+import com.example.ui.screens.MessagesScreen
 import com.example.ui.screens.OrdersScreen
 import com.example.ui.screens.OwnerAdminScreen
 import com.example.ui.screens.ProfileBottomSheet
@@ -100,6 +102,7 @@ private enum class PlatformSection(
     STOREFRONT("المنصة والتصنيفات", Icons.Filled.Storefront, "nav_browse"),
     CLOSET("متجري والمفضلة", Icons.Filled.Checkroom, "nav_closet"),
     ORDERS("طلباتي", Icons.AutoMirrored.Filled.ReceiptLong, "nav_orders"),
+    MESSAGES("المحادثات", Icons.Filled.ChatBubbleOutline, "nav_messages"),
     BROKER("وسيط بالعمولة", Icons.Filled.Handshake, "nav_broker"),
     SELL("اعرض منتجك", Icons.Filled.Add, "nav_sell"),
     SERVICES("الخدمات", Icons.Filled.AutoAwesome, "nav_services")
@@ -187,6 +190,9 @@ private fun AuthenticatedPlatformShell(
     val allReviews by viewModel.allReviewsState.collectAsStateWithLifecycle()
     val myBrokerProfileState by viewModel.myBrokerProfileState.collectAsStateWithLifecycle()
     val myBrokerOrdersState by viewModel.myBrokerOrdersState.collectAsStateWithLifecycle()
+    val conversationsState by viewModel.conversationsState.collectAsStateWithLifecycle()
+    val activeConversationId by viewModel.activeConversationId.collectAsStateWithLifecycle()
+    val activeConversationMessagesState by viewModel.activeConversationMessagesState.collectAsStateWithLifecycle()
     val adminBrokersState by viewModel.adminBrokersState.collectAsStateWithLifecycle()
     val adminOrderDisputesState by viewModel.adminOrderDisputesState.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
@@ -332,6 +338,12 @@ private fun AuthenticatedPlatformShell(
                     selectedListing = null
                     currentSection = PlatformSection.STOREFRONT
                 },
+                onMessageSeller = {
+                    viewModel.startConversation(activeDetailListing) {
+                        selectedListing = null
+                        currentSection = PlatformSection.MESSAGES
+                    }
+                },
                 onSubmitReport = { reason, details ->
                     viewModel.submitReport(activeDetailListing, reason, details)
                 },
@@ -456,6 +468,15 @@ private fun AuthenticatedPlatformShell(
                     onRemoveFavorite = viewModel::removeFavorite,
                     onGoToSell = { currentSection = PlatformSection.SELL },
                     onGoToBrowse = { currentSection = PlatformSection.STOREFRONT }
+                )
+
+                PlatformSection.MESSAGES -> MessagesScreen(
+                    conversationsState = conversationsState,
+                    messagesState = activeConversationMessagesState,
+                    activeConversationId = activeConversationId,
+                    currentUserId = currentUser.uid,
+                    onOpenConversation = viewModel::openConversation,
+                    onSendMessage = viewModel::sendConversationMessage
                 )
 
                 PlatformSection.ORDERS -> OrdersScreen(
@@ -657,6 +678,7 @@ private fun PlatformBottomNavigation(
                     }
                 }
             }
+            NavItem(PlatformSection.MESSAGES, "المحادثات", Icons.Filled.ChatBubbleOutline)
             NavItem(PlatformSection.ORDERS, "طلباتي", Icons.AutoMirrored.Filled.ReceiptLong)
             Column(
                 modifier = Modifier
