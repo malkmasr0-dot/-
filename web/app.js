@@ -258,8 +258,8 @@ async function saveCurrentSearch() {
   const searchTerm = state.search.trim().slice(0,80);
   const category = state.category || "ALL";
   const location = state.location || "";
-  const minPriceEgp = state.minPrice === "" ? null : Number(state.minPrice);
-  const maxPriceEgp = state.maxPrice === "" ? null : Number(state.maxPrice);
+  const minPriceEgp = state.minPrice === "" ? null : Math.trunc(Number(state.minPrice));
+  const maxPriceEgp = state.maxPrice === "" ? null : Math.trunc(Number(state.maxPrice));
   if (!searchTerm && category === "ALL" && !location && minPriceEgp === null && maxPriceEgp === null) {
     toast("اختار كلمة بحث أو فلتر واحد على الأقل."); return;
   }
