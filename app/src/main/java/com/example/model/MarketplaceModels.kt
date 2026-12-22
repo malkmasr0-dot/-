@@ -194,6 +194,9 @@ data class SavedSearch(
     val location: String = "",
     val minPriceEgp: Long? = null,
     val maxPriceEgp: Long? = null,
+    val size: String = "",
+    val condition: String = "",
+    val onlyFeatured: Boolean = false,
     @ServerTimestamp val createdAt: Timestamp? = null
 )
 
