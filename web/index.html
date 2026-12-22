@@ -57,6 +57,7 @@
 
     <section class="marketplace-feature-tools" aria-label="خدمات مستعملك">
       <button type="button" id="open-buyer-request" class="btn btn-primary">🔎 اطلب منتج مش لاقيه</button>
+      <button type="button" id="open-buyer-requests" class="btn btn-ghost">📋 طلبات الشراء</button>
       <button type="button" id="open-price-alerts" class="btn btn-ghost">🔔 تنبيهات الأسعار</button>
       <button type="button" id="open-auctions" class="btn btn-ghost">🔨 المزادات</button>
       <button type="button" id="open-seller-verification" class="btn btn-ghost">🛡️ توثيق البائعة</button>
@@ -178,6 +179,13 @@
       <button class="btn btn-primary btn-submit" type="submit">نشر طلب الشراء</button>
       <p id="buyer-request-error" class="form-error" role="alert"></p>
     </form>
+  </dialog>
+  <dialog id="buyer-requests-dialog" class="dialog">
+    <section class="dialog-card">
+      <button type="button" class="dialog-close" data-close="buyer-requests-dialog" aria-label="إغلاق">×</button>
+      <span class="section-kicker">طلبات المجتمع</span><h2>طلبات الشراء المفتوحة</h2>
+      <div id="buyer-requests-list" class="saved-search-list"><p class="dialog-sub">جاري تحميل الطلبات…</p></div>
+    </section>
   </dialog>
   <dialog id="price-alert-dialog" class="dialog">
     <form id="price-alert-form" class="dialog-card">
