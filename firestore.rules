@@ -85,7 +85,10 @@ service cloud.firestore {
           (!('originalPriceEgp' in data) || (data.originalPriceEgp is int && data.originalPriceEgp >= 10 && data.originalPriceEgp <= 1000000)) &&
           (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 200000)) &&
           (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 2048)) &&
-          (!('imagePath' in data) || (data.imagePath is string && data.imagePath.matches('^listing-images/[a-zA-Z0-9_-]+/[a-zA-Z0-9_.-]+$'))) &&
+          (!('imagePath' in data) || (data.imagePath is string && data.imagePath.size() <= 255)) &&
+          (!('imagePublicId' in data) || (data.imagePublicId is string && data.imagePublicId.size() <= 255)) &&
+          (!('imageProvider' in data) || data.imageProvider == 'cloudinary') &&
+          (!('imageFormat' in data) || (data.imageFormat is string && data.imageFormat.size() <= 12)) &&
           data.featuredTier in ['STANDARD', 'FEATURED'] &&
           data.boostFeePaidEgp is int && data.boostFeePaidEgp >= 0 && data.boostFeePaidEgp <= 10000 &&
           data.status in ['AVAILABLE', 'RESERVED', 'SOLD'];
@@ -259,7 +262,7 @@ service cloud.firestore {
                        ((incoming().featuredTier == 'STANDARD' && incoming().boostFeePaidEgp == 0) ||
                         (incoming().featuredTier == 'FEATURED' && incoming().boostFeePaidEgp >= 10)) &&
                        incoming().keys().hasAll(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'governorate', 'priceEgp', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'imageUrl', 'imagePath', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['sellerId', 'sellerName', 'title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'imageUrl', 'imagePath', 'imagePublicId', 'imageProvider', 'imageFormat', 'featuredTier', 'boostFeePaidEgp', 'status', 'createdAt', 'updatedAt']) &&
                        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
 
@@ -281,7 +284,7 @@ service cloud.firestore {
                               incoming().status == existing().status &&
                               incoming().featuredTier == existing().featuredTier &&
                               incoming().boostFeePaidEgp == existing().boostFeePaidEgp &&
-                              incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'imageUrl', 'imagePath', 'updatedAt'])) ||
+                              incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'size', 'condition', 'brand', 'governorate', 'area', 'priceEgp', 'originalPriceEgp', 'imageBase64', 'imageUrl', 'imagePath', 'imagePublicId', 'imageProvider', 'imageFormat', 'updatedAt'])) ||
                              // Action: Upgrade listing to FEATURED
                              (existing().featuredTier == 'STANDARD' &&
                               incoming().featuredTier == 'FEATURED' &&
