@@ -355,7 +355,7 @@ fun BrowseScreen(
 
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     PlatformDepartmentSpotlight(
-                        onShopShoesClick = { onDepartmentSelect(DepartmentFilter.SHOES) },
+                        onShopShoesClick = { onDepartmentSelect(DepartmentFilter.WOMEN_SHOES) },
                         onShopBagsClick = { onDepartmentSelect(DepartmentFilter.BAGS) }
                     )
                 }
@@ -731,8 +731,8 @@ fun BrowseScreen(
 
             item(span = { GridItemSpan(maxLineSpan) }) {
                 PlatformFooter(
-                    onShopShoes = { onDepartmentSelect(DepartmentFilter.SHOES) },
-                    onShopBags = { onDepartmentSelect(DepartmentFilter.CLOTHING_AND_ACCESSORIES) },
+                    onShopShoes = { onDepartmentSelect(DepartmentFilter.WOMEN_SHOES) },
+                    onShopBags = { onDepartmentSelect(DepartmentFilter.WOMENS_CLOTHING) },
                     onSellClick = onSellClick
                 )
             }
