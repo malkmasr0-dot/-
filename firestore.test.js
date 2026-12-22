@@ -593,3 +593,24 @@ test("Owner audit log: verified admin can append and read, but cannot edit or de
   await assertFails(adminDb.collection("owner_audit_logs").doc("audit_001").update({ details: "tampered" }));
   await assertFails(adminDb.collection("owner_audit_logs").doc("audit_001").delete());
 });
+
+
+// --- OWNER DASHBOARD AUCTION VISIBILITY ---
+test("Owner dashboard: verified admin can list private and ended auctions", async () => {
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
+    email: ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().collection("product_auctions").doc("private_auction").set({
+      sellerId: ALICE_UID,
+      status: "CANCELLED",
+      title: "مزاد خاص للاختبار",
+    });
+  });
+
+  const auctions = await assertSucceeds(adminDb.collection("product_auctions").get());
+  assert.equal(auctions.size, 1);
+  assert.equal(auctions.docs[0].id, "private_auction");
+});
