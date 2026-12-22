@@ -86,6 +86,7 @@ fun SellItemScreen(
     defaultGovernorate: String,
     commissionPercent: Long = 5L,
     boostFeeEgp: Long = 35L,
+    availableListings: List<Listing> = emptyList(),
     isSubmitting: Boolean,
     onCancelEdit: (() -> Unit)? = null,
     onSubmit: (
@@ -153,6 +154,18 @@ fun SellItemScreen(
     }
     var isFeatured by remember(existingListing?.id) {
         mutableStateOf(existingListing?.isFeatured() ?: false)
+    }
+
+    val categoryMedianPrice = remember(availableListings, category) {
+        val prices = availableListings
+            .filter { it.categoryEnum() == category && it.priceEgp > 0L }
+            .map { it.priceEgp }
+            .sorted()
+        if (prices.isEmpty()) null else {
+            val middle = prices.size / 2
+            if (prices.size % 2 == 1) prices[middle]
+            else (prices[middle - 1] + prices[middle]) / 2L
+        }
     }
     var isProcessingPhoto by remember { mutableStateOf(false) }
     var govExpanded by remember { mutableStateOf(false) }
@@ -432,6 +445,14 @@ fun SellItemScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
+                }
+
+                if (!isKuwaitiProduct && categoryMedianPrice != null) {
+                    Text(
+                        text = "وسيط الأسعار المعروضة في القسم: ${formatEgp(categoryMedianPrice)} — مؤشر استرشادي فقط.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
 
                 if (!isKuwaitiProduct) {
