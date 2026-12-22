@@ -11,6 +11,8 @@ import com.example.model.ItemCondition
 import com.example.model.Listing
 import com.example.model.ListingReport
 import com.example.model.ListingStatus
+import com.example.model.MarketplaceConversation
+import com.example.model.MarketplaceMessage
 import com.example.model.OfferStatus
 import com.example.model.Order
 import com.example.model.OrderDispute
@@ -109,6 +111,121 @@ class MarketplaceRepository(
             ?: throw IllegalStateException("يجب تسجيل الدخول بحساب Google أولاً.")
 
     // --- REALTIME STREAMS ---
+
+    fun observeConversations(userId: String): Flow<List<MarketplaceConversation>> = flow {
+        val uid = requireUserId()
+        check(uid == userId) { "جلسة المستخدم تغيرت." }
+        emitAll(
+            db.collection("conversations")
+                .whereArrayContains("participants", uid)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        MarketplaceConversation::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.updatedAt ?: Timestamp(0, 0) }
+                }
+        )
+    }
+
+    fun observeConversationMessages(conversationId: String): Flow<List<MarketplaceMessage>> = flow {
+        requireUserId()
+        emitAll(
+            db.collection("conversations").document(conversationId)
+                .collection("messages")
+                .orderBy("createdAt")
+                .limit(150)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        MarketplaceMessage::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                }
+        )
+    }
+
+    suspend fun startConversation(listing: Listing, buyerName: String): Result<String> {
+        return try {
+            val uid = requireUserId()
+            require(listing.id.isNotBlank()) { "الإعلان غير صالح." }
+            require(listing.sellerId.isNotBlank() && listing.sellerId != uid) { "لا يمكنك مراسلة نفسك." }
+            require(listing.statusEnum() == ListingStatus.AVAILABLE) { "الإعلان لم يعد متاحًا." }
+            val participants = listOf(uid, listing.sellerId).sorted()
+            val conversationId = (listOf(listing.id) + participants).joinToString("__")
+            val ref = db.collection("conversations").document(conversationId)
+            val existing = ref.get().await()
+            if (!existing.exists()) {
+                ref.set(mapOf(
+                    "listingId" to listing.id,
+                    "listingTitle" to listing.title.take(100),
+                    "buyerId" to uid,
+                    "buyerName" to buyerName.take(60),
+                    "sellerId" to listing.sellerId,
+                    "sellerName" to listing.sellerName.take(60),
+                    "participants" to participants,
+                    "lastMessage" to "",
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )).await()
+            } else {
+                check(uid in (existing.get("participants") as? List<*>)?.filterIsInstance<String>().orEmpty()) {
+                    "لا تملك صلاحية الوصول للمحادثة."
+                }
+            }
+            Result.success(conversationId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun sendConversationMessage(conversationId: String, text: String): Result<Unit> {
+        return try {
+            val uid = requireUserId()
+            val cleanText = text.trim()
+            require(cleanText.isNotEmpty() && cleanText.length <= 2000) { "اكتب رسالة من 1 إلى 2000 حرف." }
+            val conversationRef = db.collection("conversations").document(conversationId)
+            val conversation = conversationRef.get().await()
+            check(conversation.exists()) { "المحادثة غير موجودة." }
+            val participants = (conversation.get("participants") as? List<*>)?.filterIsInstance<String>().orEmpty()
+            check(uid in participants && participants.size == 2) { "لا تملك صلاحية إرسال الرسالة." }
+            val recipientId = participants.first { it != uid }
+            val batch = db.batch()
+            val messageRef = conversationRef.collection("messages").document()
+            val notificationRef = db.collection("users").document(recipientId)
+                .collection("notifications").document()
+            val now = FieldValue.serverTimestamp()
+            batch.set(messageRef, mapOf(
+                "senderId" to uid,
+                "recipientId" to recipientId,
+                "text" to cleanText,
+                "createdAt" to now
+            ))
+            batch.update(conversationRef, mapOf(
+                "lastMessage" to cleanText,
+                "lastMessageAt" to now,
+                "updatedAt" to now
+            ))
+            batch.set(notificationRef, mapOf(
+                "senderId" to uid,
+                "recipientId" to recipientId,
+                "type" to "MESSAGE",
+                "title" to "رسالة جديدة على مستعملك",
+                "body" to cleanText.take(200),
+                "conversationId" to conversationId,
+                "read" to false,
+                "createdAt" to now
+            ))
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 
     fun observeAvailableListings(): Flow<List<Listing>> = flow {
         val uid = requireUserId()
