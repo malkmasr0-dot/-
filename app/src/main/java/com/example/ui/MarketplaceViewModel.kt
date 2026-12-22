@@ -23,6 +23,7 @@ import com.example.model.PriceOffer
 import com.example.model.PromoCode
 import com.example.model.ReportStatus
 import com.example.model.SellerReview
+import com.example.model.SavedSearch
 import com.example.model.SortOption
 import com.example.model.UserProfile
 import com.example.model.isAssiutDairutLocation
@@ -144,6 +145,9 @@ class MarketplaceViewModel(
 
     val profileState: StateFlow<UiState<UserProfile?>> =
         repository.observeUserProfile(currentUserId).toUiStateFlow("profile")
+
+    val savedSearchesState: StateFlow<UiState<List<SavedSearch>>> =
+        repository.observeSavedSearches(currentUserId).toUiStateFlow("saved_searches")
 
     val myPurchasesState: StateFlow<UiState<List<Order>>> =
         repository.observeMyPurchases(currentUserId).toUiStateFlow("purchases")
@@ -367,6 +371,75 @@ class MarketplaceViewModel(
 
     fun updateSearchQuery(query: String) {
         _filters.value = _filters.value.copy(searchQuery = query)
+    }
+
+    fun saveCurrentSearch() {
+        val current = _filters.value
+        val category = current.selectedCategory?.name ?: when (current.selectedDepartment) {
+            DepartmentFilter.ALL -> "ALL"
+            DepartmentFilter.WOMEN_SHOES -> ClothingCategory.WOMEN_SHOES.name
+            DepartmentFilter.WOMENS_CLOTHING -> ClothingCategory.WOMENS_CLOTHING.name
+            DepartmentFilter.ACCESSORIES -> ClothingCategory.ACCESSORIES.name
+            DepartmentFilter.BAGS -> ClothingCategory.BAGS.name
+            DepartmentFilter.BEAUTY -> ClothingCategory.BEAUTY.name
+            DepartmentFilter.WATCHES -> ClothingCategory.WATCHES.name
+        }
+        val location = current.selectedGovernorate.orEmpty()
+        if (current.searchQuery.isBlank() && category == "ALL" && location.isBlank() &&
+            !current.onlyFeatured && current.maxPriceEgp == null && current.selectedSize == null &&
+            current.selectedCondition == null
+        ) {
+            _messages.trySend("اختار كلمة بحث أو فلتر واحد على الأقل.")
+            return
+        }
+        val name = current.searchQuery.trim().takeIf { it.isNotBlank() }
+            ?: current.selectedCategory?.labelAr
+            ?: current.selectedDepartment.labelAr.takeIf { current.selectedDepartment != DepartmentFilter.ALL }
+            ?: location.takeIf { it.isNotBlank() }
+            ?: "بحث محفوظ"
+        viewModelScope.launch {
+            repository.saveSearch(
+                name = name,
+                searchTerm = current.searchQuery,
+                category = category,
+                location = current.selectedGovernorate,
+                minPriceEgp = null,
+                maxPriceEgp = current.maxPriceEgp
+            ).onSuccess {
+                _messages.trySend("تم حفظ البحث.")
+            }.onFailure { error ->
+                _messages.trySend(error.localizedMessage ?: "تعذر حفظ البحث.")
+            }
+        }
+    }
+
+    fun applySavedSearch(search: SavedSearch) {
+        val category = search.category.takeIf { it != "ALL" }?.let(ClothingCategory::fromRaw)
+        val department = when (category) {
+            ClothingCategory.WOMEN_SHOES -> DepartmentFilter.WOMEN_SHOES
+            ClothingCategory.WOMENS_CLOTHING -> DepartmentFilter.WOMENS_CLOTHING
+            ClothingCategory.ACCESSORIES -> DepartmentFilter.ACCESSORIES
+            ClothingCategory.BAGS, ClothingCategory.HANDBAGS, ClothingCategory.BACKPACKS, ClothingCategory.CROSSBODY -> DepartmentFilter.BAGS
+            ClothingCategory.BEAUTY -> DepartmentFilter.BEAUTY
+            ClothingCategory.WATCHES -> DepartmentFilter.WATCHES
+            else -> DepartmentFilter.ALL
+        }
+        _filters.value = BrowseFilters(
+            searchQuery = search.searchTerm,
+            selectedDepartment = department,
+            selectedCategory = category,
+            selectedGovernorate = search.location.takeIf { it.isNotBlank() },
+            maxPriceEgp = search.maxPriceEgp
+        )
+        _messages.trySend("تم تطبيق البحث المحفوظ.")
+    }
+
+    fun deleteSavedSearch(searchId: String) {
+        viewModelScope.launch {
+            repository.deleteSavedSearch(searchId).onFailure { error ->
+                _messages.trySend(error.localizedMessage ?: "تعذر حذف البحث.")
+            }
+        }
     }
 
     fun selectDepartment(department: DepartmentFilter) {
