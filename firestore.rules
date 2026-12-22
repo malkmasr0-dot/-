@@ -726,7 +726,26 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/listings/$(request.resource.data.listingId)) &&
         get(/databases/$(database)/documents/listings/$(request.resource.data.listingId)).data.sellerId == request.auth.uid;
       // Auction price and winner are server-controlled; clients may only place separate bids.
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isSignedIn() &&
+        existing().sellerId != request.auth.uid &&
+        existing().status in ['SCHEDULED','LIVE'] &&
+        existing().startsAt is timestamp && existing().startsAt <= request.time &&
+        existing().endsAt is timestamp && existing().endsAt > request.time &&
+        incoming().sellerId == existing().sellerId &&
+        incoming().listingId == existing().listingId &&
+        incoming().status == 'LIVE' &&
+        incoming().currentPriceEgp is int &&
+        incoming().currentPriceEgp >= existing().currentPriceEgp + existing().minimumIncrementEgp &&
+        incoming().highestBidderId == request.auth.uid &&
+        incoming().lastBidId is string &&
+        existsAfter(/databases/$(database)/documents/auction_bids/$(incoming().lastBidId)) &&
+        getAfter(/databases/$(database)/documents/auction_bids/$(incoming().lastBidId)).data.auctionId == auctionId &&
+        getAfter(/databases/$(database)/documents/auction_bids/$(incoming().lastBidId)).data.bidderId == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/auction_bids/$(incoming().lastBidId)).data.amountEgp == incoming().currentPriceEgp &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['currentPriceEgp','highestBidderId','highestBidderName','lastBidId','status','updatedAt'])
+      );
+      allow delete: if isAdmin();
     }
 
     match /auction_bids/{bidId} {
@@ -741,7 +760,9 @@ service cloud.firestore {
         request.resource.data.amountEgp is int && request.resource.data.amountEgp >= 10 && request.resource.data.amountEgp <= 500000 &&
         request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
         exists(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)) &&
-        get(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.status == 'LIVE' &&
+        get(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.status in ['SCHEDULED','LIVE'] &&
+        get(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.startsAt <= request.time &&
+        get(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.endsAt > request.time &&
         get(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.sellerId != request.auth.uid &&
         request.resource.data.amountEgp >= get(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.currentPriceEgp +
           get(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.minimumIncrementEgp;
