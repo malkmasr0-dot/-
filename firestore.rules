@@ -394,6 +394,79 @@ service cloud.firestore {
       }
     }
 
+    // --- PRIVATE BUYER / SELLER MESSAGING ---
+    match /conversations/{conversationId} {
+      allow get, list: if isSignedIn() && request.auth.uid in resource.data.participants;
+      allow create: if isSignedIn() &&
+        isValidId(conversationId) &&
+        incoming().keys().hasAll(['listingId', 'listingTitle', 'buyerId', 'sellerId', 'participants', 'lastMessage', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['listingId', 'listingTitle', 'buyerId', 'sellerId', 'participants', 'lastMessage', 'lastMessageAt', 'createdAt', 'updatedAt']) &&
+        incoming().buyerId == request.auth.uid &&
+        incoming().sellerId is string && incoming().sellerId != request.auth.uid &&
+        incoming().participants is list && incoming().participants.size() == 2 &&
+        request.auth.uid in incoming().participants &&
+        incoming().sellerId in incoming().participants &&
+        incoming().listingTitle is string && incoming().listingTitle.size() >= 1 && incoming().listingTitle.size() <= 100 &&
+        incoming().lastMessage is string && incoming().lastMessage.size() <= 2000 &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
+        get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId &&
+        get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'AVAILABLE';
+      allow update: if isSignedIn() &&
+        request.auth.uid in existing().participants &&
+        incoming().participants == existing().participants &&
+        incoming().buyerId == existing().buyerId &&
+        incoming().sellerId == existing().sellerId &&
+        incoming().listingId == existing().listingId &&
+        incoming().listingTitle == existing().listingTitle &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        incoming().lastMessage is string && incoming().lastMessage.size() <= 2000 &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'lastMessageAt', 'updatedAt']);
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        function parentConversation() {
+          return get(/databases/$(database)/documents/conversations/$(conversationId)).data;
+        }
+        allow get, list: if isSignedIn() && request.auth.uid in parentConversation().participants;
+        allow create: if isSignedIn() &&
+          isValidId(messageId) &&
+          exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
+          request.auth.uid in parentConversation().participants &&
+          incoming().senderId == request.auth.uid &&
+          incoming().recipientId in parentConversation().participants &&
+          incoming().recipientId != request.auth.uid &&
+          incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 2000 &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().keys().hasAll(['senderId', 'recipientId', 'text', 'createdAt']) &&
+          incoming().keys().hasOnly(['senderId', 'recipientId', 'text', 'createdAt']);
+        allow update, delete: if false;
+      }
+    }
+
+    match /users/{userId}/notifications/{notificationId} {
+      allow get, list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() &&
+        request.auth.uid == incoming().senderId &&
+        incoming().recipientId == userId &&
+        incoming().type == 'MESSAGE' &&
+        incoming().read == false &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 100 &&
+        incoming().body is string && incoming().body.size() <= 200 &&
+        incoming().conversationId is string &&
+        exists(/databases/$(database)/documents/conversations/$(incoming().conversationId)) &&
+        request.auth.uid in get(/databases/$(database)/documents/conversations/$(incoming().conversationId)).data.participants &&
+        userId in get(/databases/$(database)/documents/conversations/$(incoming().conversationId)).data.participants &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().keys().hasAll(['senderId', 'recipientId', 'type', 'title', 'body', 'conversationId', 'read', 'createdAt']) &&
+        incoming().keys().hasOnly(['senderId', 'recipientId', 'type', 'title', 'body', 'conversationId', 'read', 'createdAt']);
+      allow update: if isSignedIn() && request.auth.uid == userId &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['read']) &&
+        incoming().read == true;
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
     match /reports/{reportId} {
       allow get, list: if isSignedIn() && (existing().reporterId == request.auth.uid || isAdmin());
       allow create: if isSignedIn() &&
