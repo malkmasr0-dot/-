@@ -305,11 +305,12 @@ $("#product-grid").addEventListener("click",e=>{
 });
 async function uploadListingImage(file) {
   if (!file || !file.size) return null;
-  const dataUrl = await compressImage(file);
-  if (!dataUrl) return null;
-  const blob = await (await fetch(dataUrl)).blob();
+  if (!file.type.startsWith("image/")) throw new Error("اختار ملف صورة صحيح.");
+  if (file.size > 10 * 1024 * 1024) throw new Error("حجم الصورة أكبر من 10 ميجابايت.");
+  // Upload the original file so HEIC, AVIF, WebP, GIF and phone camera formats
+  // are handled by Cloudinary instead of relying on browser canvas decoding.
   const form = new FormData();
-  form.append("file", blob, `mosta3mlak-${Date.now()}.jpg`);
+  form.append("file", file, file.name || `mosta3mlak-${Date.now()}`);
   form.append("upload_preset", "mosta3mlak_upload");
   form.append("folder", "mosta3mlak/listings");
   const response = await fetch("https://api.cloudinary.com/v1_1/agdfqpdi/image/upload", {
@@ -321,11 +322,13 @@ async function uploadListingImage(file) {
     console.error("Cloudinary upload failed:", result);
     throw new Error(result.error?.message || "فشل رفع الصورة. راجع إعداد Upload Preset في Cloudinary.");
   }
+  const optimizedUrl = result.secure_url.replace("/image/upload/", "/image/upload/f_auto,q_auto/");
   return {
-    imageUrl: result.secure_url,
+    imageUrl: optimizedUrl,
     imagePath: result.public_id,
     imagePublicId: result.public_id,
-    imageProvider: "cloudinary"
+    imageProvider: "cloudinary",
+    imageFormat: result.format || ""
   };
 }
 async function compressImage(file) {
