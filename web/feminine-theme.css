@@ -1,0 +1,141 @@
+/* مستعملك — Feminine Boutique x Shopping Mall x Fashion Editorial x Social Shopping */
+:root{
+  --ink:#38283a;--muted:#887889;--green:#b65b91;--green-dark:#87436f;--mint:#f7eaf1;
+  --paper:#fffafc;--line:#f0dce8;--orange:#d6adbd;--shadow:0 18px 48px rgba(113,62,91,.10);
+  --rose:#d98ab4;--plum:#76506f;--cream:#f7efe7;--lavender:#eee5f3;
+}
+body.market-home{background:linear-gradient(180deg,#fff8fc 0,#fffafc 45%,#fbf6f1 100%);color:var(--ink)}
+.mobile-header{background:rgba(255,250,252,.94);border-bottom:1px solid #f0dce8;box-shadow:0 5px 24px rgba(113,62,91,.05)}
+.brand-logo{gap:12px}.brand-logo b{color:#714765;letter-spacing:-.4px}.brand-logo small{color:#a58b9f}
+.logo-bag{background:linear-gradient(145deg,#e9a8ca,#9d6d9c);border:3px solid #f9e7f1;box-shadow:0 9px 20px #9d6d9c2b}
+.round-action{background:#f7eaf2;color:#865274;box-shadow:0 5px 14px #9d6d9c16}
+.profile-action{background:linear-gradient(145deg,#b96f9d,#76506f);color:#fff}
+.home-content{max-width:1120px;padding:0 clamp(16px,3vw,34px)}
+.home-search{padding:22px 0 18px}
+.market-home .searchbar{height:58px;border:1px solid #ead4e2;border-radius:22px;background:#fff;box-shadow:0 8px 25px rgba(113,62,91,.07)}
+.market-home .searchbar>span{color:#9d6d9c}.market-home .searchbar input::placeholder{color:#b09baa}
+.visual-search-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.visual-search-button{border:1px solid #ead4e2;background:#f8edf4;color:#79536f;border-radius:999px;padding:8px 15px;font-weight:800}
+#visual-search-status{font-size:11px;color:#9a8798}
+.category-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:8px 0 22px}
+.category-tile{position:relative;min-height:156px;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:5px;padding:15px;border:1px solid #f0dce8;border-radius:23px;background:linear-gradient(145deg,#f8e8f0,#eee5f3);box-shadow:0 8px 22px rgba(113,62,91,.08);color:#573e56;text-align:right;transition:transform .22s,box-shadow .22s}
+.category-tile:hover{transform:translateY(-3px);box-shadow:0 15px 28px rgba(113,62,91,.14)}
+.category-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;opacity:.76;transition:transform .35s}
+.category-tile:after{content:"";position:absolute;inset:25% 0 0;background:linear-gradient(0deg,rgba(48,30,48,.78),rgba(48,30,48,0));z-index:-1}
+.category-tile b{font-size:clamp(14px,1.8vw,18px);color:#fff;text-shadow:0 2px 8px #24152688}
+.category-emoji{font-size:27px;filter:drop-shadow(0 2px 5px #24152655)}
+.category-tile i{position:absolute;top:11px;left:11px;background:rgba(255,255,255,.88);color:#865274;width:28px;height:28px;font-size:23px}
+.promo-banner{min-height:280px;border-radius:28px;background:linear-gradient(115deg,#76506f 0%,#a66e92 48%,#e5b5cd 100%);box-shadow:0 16px 38px rgba(113,62,91,.16);margin:12px 0 20px}
+.promo-copy h1{font-size:clamp(28px,5vw,44px);line-height:1.25;color:#fff}
+.promo-copy h2{color:#fff2f8;font-size:15px;line-height:1.8}
+.promo-pill{background:#fff;color:#875573;border-radius:999px;padding:7px 14px}
+.promo-copy>a:not(.app-download-link){background:#fff;color:#76506f;border-radius:999px;padding:11px 20px}
+.promo-copy .app-download-link{color:#fff;border-color:#ffffff77}
+.promo-art{filter:drop-shadow(0 16px 25px #3a1d3740)}
+.benefits{gap:12px;margin:20px 0 30px}
+.benefits article{background:#fff;border:1px solid #f0dce8;border-radius:18px;box-shadow:0 7px 20px rgba(113,62,91,.05);color:#72536e}
+.benefits article span{color:#b66f9a}
+.listings-section{background:rgba(255,255,255,.78);border:1px solid #f0dce8;border-radius:25px;padding:20px;margin:20px 0 32px;box-shadow:0 10px 30px rgba(113,62,91,.05)}
+.section-heading h2,.discovery-heading h2{color:#674663}
+.section-heading>a{color:#a45d8a}
+.chip{background:#f8edf4;border-color:#ecd8e5;color:#805b78}
+.chip.active{background:#8f6388;color:white;border-color:#8f6388}
+.advanced-filters input,.advanced-filters select,.listing-tools select{border-color:#ead8e5;background:#fff;color:#604b5f;border-radius:12px}
+.product-card,.listing-card{border:1px solid #f0dce8;border-radius:20px;box-shadow:0 8px 24px rgba(113,62,91,.06)}
+.btn-primary{background:linear-gradient(135deg,#bd7ca4,#865b83);box-shadow:0 8px 20px #9d6d9c2b}
+.btn-primary:hover{background:#76506f}
+.bottom-nav{background:rgba(255,250,252,.96);border-top:1px solid #f0dce8;box-shadow:0 -8px 28px rgba(113,62,91,.08)}
+.nav-item{color:#927d91}.nav-item.active{color:#a65d8d}.nav-add{background:linear-gradient(145deg,#c987ad,#80577f);box-shadow:0 8px 20px #9d6d9c38}
+.dialog-card{border:1px solid #f0dce8;border-radius:24px;box-shadow:0 24px 70px rgba(65,37,61,.2)}
+.toast{background:#76506f}
+@media(min-width:760px){
+ .mobile-header{padding-inline:clamp(24px,7vw,100px)}
+ .home-content{padding-inline:clamp(24px,4vw,52px)}
+ .category-tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+ .category-tile{min-height:172px;padding:12px}
+ .promo-banner{padding:36px 54px}
+ .benefits{grid-template-columns:repeat(4,1fr)}
+}
+@media(max-width:480px){
+ .category-tiles{gap:10px}
+ .category-tile{min-height:126px;border-radius:18px;padding:10px}
+ .category-tile b{font-size:13px}
+ .category-emoji{font-size:23px}
+ .promo-banner{min-height:260px;padding:24px 20px}
+ .listings-section{padding:14px;border-radius:20px}
+}
+
+
+/* Compact category covers: keep the six departments easy to scan on phones. */
+.market-home .category-tiles{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+  padding:12px 0;
+  margin:4px 0 18px;
+}
+.market-home .category-tile{
+  min-width:0;
+  min-height:76px;
+  height:76px;
+  flex-direction:row;
+  align-items:center;
+  justify-content:space-between;
+  gap:7px;
+  padding:8px;
+  border:1px solid #f0dce8;
+  border-radius:16px;
+  background:#fff;
+  box-shadow:0 5px 16px rgba(113,62,91,.06);
+  text-align:center;
+}
+.market-home .category-tile:after{display:none}
+.market-home .category-tile img{
+  position:relative;
+  inset:auto;
+  z-index:1;
+  flex:0 0 42px;
+  width:42px;
+  height:42px;
+  border-radius:11px;
+  object-fit:cover;
+  opacity:1;
+  box-shadow:0 2px 7px rgba(55,30,48,.12);
+}
+.market-home .category-tile .category-emoji{display:none}
+.market-home .category-tile b{
+  position:relative;
+  z-index:1;
+  flex:1;
+  min-width:0;
+  color:#674663;
+  font-size:clamp(10px,1.15vw,13px);
+  line-height:1.35;
+  text-shadow:none;
+  overflow-wrap:anywhere;
+}
+.market-home .category-tile i{
+  position:relative;
+  inset:auto;
+  flex:0 0 18px;
+  display:grid;
+  place-items:center;
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  background:#f8edf4;
+  color:#865274;
+  font-size:15px;
+}
+@media(min-width:760px){
+  .market-home .category-tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;padding:16px 0}
+  .market-home .category-tile{height:82px;min-height:82px;padding:9px;gap:8px}
+  .market-home .category-tile img{flex-basis:46px;width:46px;height:46px}
+}
+@media(max-width:380px){
+  .market-home .category-tiles{gap:7px}
+  .market-home .category-tile{height:72px;min-height:72px;padding:6px;gap:5px}
+  .market-home .category-tile img{flex-basis:36px;width:36px;height:36px}
+  .market-home .category-tile b{font-size:10px}
+  .market-home .category-tile i{flex-basis:15px;width:15px;height:15px;font-size:13px}
+}

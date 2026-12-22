@@ -3,12 +3,12 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Mosta3mlak brand palette: rose, mauve and warm ivory.
-val TerracottaPrimary = Color(0xFFB83F83)
+val TerracottaPrimary = Color(0xFFB65B91)
 val OnTerracotta = Color(0xFFFFFFFF)
 val TerracottaContainer = Color(0xFFF9DCEB)
 val OnTerracottaContainer = Color(0xFF542044)
 
-val NileTealSecondary = Color(0xFF87508F)
+val NileTealSecondary = Color(0xFF76506F)
 val OnNileTeal = Color(0xFFFFFFFF)
 val NileTealContainer = Color(0xFFEEDFF0)
 val OnNileTealContainer = Color(0xFF3E2345)
