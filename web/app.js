@@ -702,7 +702,7 @@ $("#open-rewards")?.addEventListener("click",async()=>{
     const formatPoints=(value)=>new Intl.NumberFormat("ar-EG").format(Number(value||0));
     $("#rewards-balance").innerHTML='<strong>'+formatPoints(wallet.pointsBalance)+' نقطة</strong><small>إجمالي النقاط المكتسبة: '+formatPoints(wallet.lifetimePoints)+' نقطة</small>';
     const tx=txSnap.docs.map(d=>d.data()).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
-    $("#rewards-history").innerHTML=tx.length?tx.map(x=>'<article class="saved-search-item"><div><b>'+safe(x.reason||"نقاط مستعملك")+'</b><small>'+money(x.points)+' نقطة</small></div></article>').join(""):'<p class="dialog-sub">لا توجد حركات نقاط مسجلة حتى الآن.</p>';
+    $("#rewards-history").innerHTML=tx.length?tx.map(x=>'<article class="saved-search-item"><div><b>'+safe(x.reason||"نقاط مستعملك")+'</b><small>'+formatPoints(x.points)+' نقطة</small></div></article>').join(""):'<p class="dialog-sub">لا توجد حركات نقاط مسجلة حتى الآن.</p>';
   }catch(err){console.error(err);$("#rewards-balance").textContent="تعذر تحميل رصيد النقاط.";}
 });
 
