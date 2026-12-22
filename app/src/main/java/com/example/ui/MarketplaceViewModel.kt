@@ -12,6 +12,8 @@ import com.example.model.ItemCondition
 import com.example.model.Listing
 import com.example.model.ListingReport
 import com.example.model.ListingStatus
+import com.example.model.MarketplaceConversation
+import com.example.model.MarketplaceMessage
 import com.example.model.Order
 import com.example.model.OrderDispute
 import com.example.model.OrderStatus
@@ -105,6 +107,18 @@ class MarketplaceViewModel(
                 isAssiutDairutLocation(listing.governorate) && listing.categoryEnum() in MARKETPLACE_CATEGORIES
             } }
             .toUiStateFlow("available_listings")
+
+    val conversationsState: StateFlow<UiState<List<MarketplaceConversation>>> =
+        repository.observeConversations(currentUserId).toUiStateFlow("conversations")
+
+    private val _activeConversationId = MutableStateFlow<String?>(null)
+    val activeConversationId: StateFlow<String?> = _activeConversationId.asStateFlow()
+
+    val activeConversationMessagesState: StateFlow<UiState<List<MarketplaceMessage>>> =
+        _activeConversationId.flatMapLatest { conversationId ->
+            if (conversationId.isNullOrBlank()) flowOf(emptyList())
+            else repository.observeConversationMessages(conversationId)
+        }.toUiStateFlow("conversation_messages")
 
     val myListingsState: StateFlow<UiState<List<Listing>>> =
         repository.observeMyListings(currentUserId)
@@ -307,6 +321,33 @@ class MarketplaceViewModel(
 
     private val _messages = Channel<String>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
+
+    fun openConversation(conversationId: String?) {
+        _activeConversationId.value = conversationId
+    }
+
+    fun startConversation(listing: Listing, onSuccess: () -> Unit = {}) {
+        viewModelScope.launch {
+            val result = repository.startConversation(listing, effectiveUserName())
+            result.onSuccess { conversationId ->
+                _activeConversationId.value = conversationId
+                _messages.trySend("تم فتح المحادثة مع البائع.")
+                onSuccess()
+            }.onFailure { error ->
+                _messages.trySend(error.localizedMessage ?: "تعذر فتح المحادثة.")
+            }
+        }
+    }
+
+    fun sendConversationMessage(text: String) {
+        val conversationId = _activeConversationId.value ?: return
+        viewModelScope.launch {
+            val result = repository.sendConversationMessage(conversationId, text)
+            result.onFailure { error ->
+                _messages.trySend(error.localizedMessage ?: "تعذر إرسال الرسالة.")
+            }
+        }
+    }
 
     fun updateSearchQuery(query: String) {
         _filters.value = _filters.value.copy(searchQuery = query)
