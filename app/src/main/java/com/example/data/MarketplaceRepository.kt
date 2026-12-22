@@ -30,6 +30,9 @@ import com.example.model.AuctionStatus
 import com.example.model.BuyerRequestStatus
 import com.example.model.SwapStatus
 import com.example.model.ListingPriceAlert
+import com.example.model.RewardTransaction
+import com.example.model.RewardWallet
+import com.example.model.SellerVerification
 import com.example.model.AuctionBid
 import com.example.model.ProductAuction
 import com.example.model.BuyerProductRequest
@@ -2205,6 +2208,86 @@ class MarketplaceRepository(
             handleFirestoreError(e, OperationType.CREATE, docPath)
             Result.failure(e)
         }
+    }
+
+
+    fun observeSellerVerification(userId: String): Flow<SellerVerification?> = flow {
+        val uid = requireUserId()
+        check(uid == userId) { "جلسة المستخدم تغيرت." }
+        emitAll(
+            db.collection("seller_verifications").document(uid).snapshots().map { snapshot ->
+                snapshot.toObject(SellerVerification::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+            }
+        )
+    }
+
+    suspend fun submitSellerVerification(documentType: String, documentReference: String): Result<Unit> {
+        val docPath = "seller_verifications/" + (auth.currentUser?.uid.orEmpty())
+        return try {
+            val uid = requireUserId()
+            require(documentType.trim().length in 2..40)
+            require(documentReference.trim().length in 5..500)
+            val ref = db.collection("seller_verifications").document(uid)
+            val existing = ref.get().await()
+            check(!existing.exists()) { "طلب التوثيق موجود بالفعل أو قيد المراجعة." }
+            ref.set(mapOf(
+                "sellerId" to uid,
+                "sellerName" to (auth.currentUser?.displayName ?: "عضو مستعملك").take(60),
+                "status" to "PENDING",
+                "documentType" to documentType.trim().take(40),
+                "documentReference" to documentReference.trim().take(500),
+                "submittedAt" to FieldValue.serverTimestamp()
+            )).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    fun observeRewardWallet(userId: String): Flow<RewardWallet?> = flow {
+        val uid = requireUserId()
+        check(uid == userId) { "جلسة المستخدم تغيرت." }
+        emitAll(
+            db.collection("reward_wallets").document(uid).snapshots().map { snapshot ->
+                snapshot.toObject(RewardWallet::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+            }
+        )
+    }
+
+    fun observeRewardTransactions(userId: String): Flow<List<RewardTransaction>> = flow {
+        val uid = requireUserId()
+        check(uid == userId) { "جلسة المستخدم تغيرت." }
+        emitAll(
+            db.collection("reward_transactions").whereEqualTo("userId", uid).snapshots().map { snapshot ->
+                snapshot.toObjects(RewardTransaction::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                    .sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+            }
+        )
+    }
+
+    fun observeAuctions(): Flow<List<ProductAuction>> = flow {
+        requireUserId()
+        emitAll(
+            db.collection("product_auctions")
+                .whereIn("status", listOf(AuctionStatus.SCHEDULED.name, AuctionStatus.LIVE.name, AuctionStatus.ENDED.name))
+                .snapshots().map { snapshot ->
+                    snapshot.toObjects(ProductAuction::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                        .sortedByDescending { it.startsAt ?: Timestamp(0, 0) }
+                }
+        )
+    }
+
+    fun observeAuctionBids(auctionId: String): Flow<List<AuctionBid>> = flow {
+        requireUserId()
+        require(auctionId.isNotBlank())
+        emitAll(
+            db.collection("auction_bids").whereEqualTo("auctionId", auctionId).snapshots().map { snapshot ->
+                snapshot.toObjects(AuctionBid::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                    .sortedByDescending { it.amountEgp }
+            }
+        )
     }
 
 }
