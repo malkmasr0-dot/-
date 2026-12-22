@@ -22,6 +22,50 @@ provider.setCustomParameters({ prompt: "select_account" });
 
 const $ = (s) => document.querySelector(s);
 const state = { user: null, listings: [], category: "ALL", search: "", view: "all", location: "", minPrice: "", maxPrice: "", activeConversationId: null, conversations: [], savedSearches: [], selectedSellerId: null, selectedSellerName: "" };
+const DISCOVERY_PREFS_KEY = "mosta3mlak_discovery_preferences_v1";
+function readDiscoveryPrefs() {
+  try { return JSON.parse(localStorage.getItem(DISCOVERY_PREFS_KEY) || "{}"); } catch (_) { return {}; }
+}
+function saveDiscoveryPrefs(prefs) {
+  try { localStorage.setItem(DISCOVERY_PREFS_KEY, JSON.stringify(prefs)); } catch (_) {}
+}
+function recordDiscoverySignal(item) {
+  const prefs=readDiscoveryPrefs(); prefs.categories=prefs.categories||{}; prefs.locations=prefs.locations||{};
+  prefs.categories[item.category]=Math.min(100,Number(prefs.categories[item.category]||0)+1);
+  if(item.governorate) prefs.locations[item.governorate]=Math.min(100,Number(prefs.locations[item.governorate]||0)+1);
+  prefs.lastSeenAt=Date.now(); saveDiscoveryPrefs(prefs);
+}
+function listingTimestamp(item) {
+  return Number(item.createdAt?.seconds || (item.createdAt?.toDate ? item.createdAt.toDate().getTime()/1000 : 0));
+}
+function listingPopularity(item) {
+  return Number(item.viewsCount||item.viewCount||item.views||0)+Number(item.favoriteCount||item.favoritesCount||0)*3+Number(item.inquiriesCount||item.messagesCount||0)*4;
+}
+function personalizedScore(item,prefs) {
+  let score=0;
+  for(const saved of state.savedSearches) if(matchesSavedSearch(item,saved)) score+=12;
+  score+=Number(prefs.categories?.[item.category]||0)*2;
+  score+=Number(prefs.locations?.[item.governorate]||0)*1.5;
+  score+=Math.max(0,8-Math.max(0,(Date.now()/1000-listingTimestamp(item))/86400));
+  return score;
+}
+function renderDiscovery() {
+  const host=$("#discovery-hub"); if(!host) return;
+  const available=state.listings.filter(x=>x.status==="AVAILABLE"||!x.status);
+  if(!available.length){host.hidden=true;return;} host.hidden=false;
+  const prefs=readDiscoveryPrefs();
+  const latest=[...available].sort((a,b)=>listingTimestamp(b)-listingTimestamp(a)).slice(0,6);
+  const recommended=[...available].sort((a,b)=>personalizedScore(b,prefs)-personalizedScore(a,prefs)).slice(0,6);
+  const popular=[...available].sort((a,b)=>listingPopularity(b)-listingPopularity(a)||listingTimestamp(b)-listingTimestamp(a)).slice(0,6);
+  const groups=new Map(); for(const x of available){const k=x.category||"OTHER";if(!groups.has(k))groups.set(k,[]);groups.get(k).push(Number(x.priceEgp||0));}
+  const deals=[];
+  for(const x of available){const prices=(groups.get(x.category||"OTHER")||[]).filter(v=>v>0).sort((a,b)=>a-b);if(prices.length<3)continue;const median=prices[Math.floor(prices.length/2)];if(Number(x.priceEgp||0)<=median*.8)deals.push({...x,dealReferencePrice:median});}
+  deals.sort((a,b)=>(a.priceEgp/a.dealReferencePrice)-(b.priceEgp/b.dealReferencePrice));
+  const cards=items=>items.map(x=>{const img=x.displayImageUrl||"";return `<button type="button" class="discovery-card" data-discovery-id="${safe(x.id)}"><span class="discovery-image">${img?`<img loading="lazy" src="${safe(img)}" alt="">`:"🛍️"}</span><b>${safe(x.title)}</b><strong>${money(x.priceEgp)}</strong><small>📍 ${safe(x.governorate||"ملوي")}</small></button>`;}).join("");
+  const section=(title,note,items)=>items.length?`<section class="discovery-section"><div class="discovery-heading"><h2>${title}</h2><p>${note}</p></div><div class="discovery-row">${cards(items)}</div></section>`:"";
+  host.innerHTML=section("اختارنا لك","اقتراحات حسب الأقسام والأماكن اللي بتتابعها وبحثك المحفوظ.",recommended)+section("نبض مستعملك","أحدث الإعلانات المتاحة في سوقك المحلي.",latest)+section("الأكثر نشاطًا","ترتيب حسب إشارات المشاهدة والمفضلة والاستفسارات المسجلة إن توفرت.",popular)+section("لقطات وأسعار مميزة","سعر أقل من وسيط أسعار نفس القسم عند توافر بيانات مقارنة كافية.",deals.slice(0,6));
+}
+
 let conversationsUnsubscribe = null;
 let messagesUnsubscribe = null;
 let notificationsUnsubscribe = null;
@@ -160,6 +204,7 @@ function render() {
   }).join("");
   $("#empty-state").hidden=items.length!==0;
   $("#product-grid").hidden=items.length===0;
+  renderDiscovery();
 }
 function matchesSavedSearch(item, saved) {
   const term = String(saved.searchTerm || "").trim().toLocaleLowerCase("ar");
@@ -435,9 +480,15 @@ $("#category-chips").addEventListener("click",e=>{
   state.view="all"; state.selectedSellerId = null; state.selectedSellerName = "";
   document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("active",x===b)); render();
 });
+$("#discovery-hub").addEventListener("click",event=>{
+  const card=event.target.closest("[data-discovery-id]");if(!card)return;
+  const target=$("#product-grid").querySelector(`[data-id="${CSS.escape(card.dataset.discoveryId)}"]`);
+  if(target) target.click();
+});
 $("#product-grid").addEventListener("click",e=>{
   const card=e.target.closest("[data-id]");if(!card)return;
   const item=state.listings.find(x=>x.id===card.dataset.id);if(!item)return;
+  recordDiscoverySignal(item);
   const img=item.displayImageUrl || "";
   $("#detail-content").innerHTML=`<button type="button" class="dialog-close" data-close="detail-dialog">×</button>
     ${img?`<img class="detail-image" src="${safe(img)}" alt="${safe(item.title)}">`:'<div class="product-image">🛍️</div>'}
@@ -448,9 +499,14 @@ $("#product-grid").addEventListener("click",e=>{
       <button type="button" class="btn btn-ghost" id="detail-store">زيارة متجر البائع</button>
       <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("إعلان على مستعملك: "+item.title+" بسعر "+money(item.priceEgp)+" · "+window.location.origin)}">مشاركة واتساب</a>
     </div>
-    <button class="btn btn-primary btn-submit" id="detail-contact">راسل البائع</button>`;
+    <button class="btn btn-primary btn-submit" id="detail-contact">راسل البائع</button>
+    <section class="similar-products"><h3>منتجات شبهه</h3><div class="similar-row">${state.listings.filter(x=>x.id!==item.id&&x.category===item.category).sort((a,b)=>Math.abs(Number(a.priceEgp||0)-Number(item.priceEgp||0))-Math.abs(Number(b.priceEgp||0)-Number(item.priceEgp||0))).slice(0,4).map(x=>`<button type="button" class="similar-item" data-similar-id="${safe(x.id)}"><b>${safe(x.title)}</b><span>${money(x.priceEgp)}</span></button>`).join("")||"<p>مفيش منتجات مشابهة حاليًا.</p>"}</div></section>`;
   $("#detail-dialog").showModal();
   $("#detail-contact").addEventListener("click",()=>startConversation(item));
+  $("#detail-content").querySelectorAll("[data-similar-id]").forEach(button=>button.addEventListener("click",()=>{
+    const related=state.listings.find(x=>x.id===button.dataset.similarId);
+    if(related) $("#product-grid").querySelector(`[data-id="${CSS.escape(related.id)}"]`)?.click();
+  }));
   $("#detail-store").addEventListener("click",()=>{
     state.view="seller"; state.selectedSellerId=item.sellerId; state.selectedSellerName=item.sellerName||"البائع";
     state.category="ALL"; $("#detail-dialog").close(); render();
