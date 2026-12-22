@@ -261,10 +261,12 @@ function render() {
     const scores = new Map(state.visualSearchMatches.map(match => [match.id, match.score]));
     items = items.filter(item => scores.has(item.id)).sort((a,b) => scores.get(b.id) - scores.get(a.id));
   }
-  const sort=$("#sort-select").value;
-  if(sort==="low") items.sort((a,b)=>(a.priceEgp||0)-(b.priceEgp||0));
-  else if(sort==="high") items.sort((a,b)=>(b.priceEgp||0)-(a.priceEgp||0));
-  else items.sort((a,b)=>Number(b.createdAt?.seconds||0)-Number(a.createdAt?.seconds||0));
+  if (!state.visualSearchActive) {
+    const sort=$("#sort-select").value;
+    if(sort==="low") items.sort((a,b)=>(a.priceEgp||0)-(b.priceEgp||0));
+    else if(sort==="high") items.sort((a,b)=>(b.priceEgp||0)-(a.priceEgp||0));
+    else items.sort((a,b)=>Number(b.createdAt?.seconds||0)-Number(a.createdAt?.seconds||0));
+  }
   $("#results-count").textContent=state.view==="seller" ? `متجر ${state.selectedSellerName || "البائع"} · ${items.length} إعلان` : items.length+" إعلان";
   $("#product-grid").innerHTML=items.map(x=>{
     const img=x.displayImageUrl || "";
