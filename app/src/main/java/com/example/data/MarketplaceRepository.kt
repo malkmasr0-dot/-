@@ -33,6 +33,7 @@ import com.example.model.ListingPriceAlert
 import com.example.model.RewardTransaction
 import com.example.model.RewardWallet
 import com.example.model.SellerVerification
+import com.example.model.SellerVerificationStatus
 import com.example.model.AuctionBid
 import com.example.model.ProductAuction
 import com.example.model.BuyerProductRequest
