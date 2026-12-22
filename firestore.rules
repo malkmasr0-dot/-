@@ -500,6 +500,7 @@ service cloud.firestore {
             incoming().listingId is string &&
             incoming().alertId is string &&
             getAfter(/databases/$(database)/documents/price_alerts/$(incoming().alertId)).data.userId == userId &&
+            get(/databases/$(database)/documents/price_alerts/$(incoming().alertId)).data.isActive == true &&
             getAfter(/databases/$(database)/documents/price_alerts/$(incoming().alertId)).data.listingId == incoming().listingId &&
             getAfter(/databases/$(database)/documents/price_alerts/$(incoming().alertId)).data.isActive == false &&
             getAfter(/databases/$(database)/documents/price_alerts/$(incoming().alertId)).data.lastKnownPriceEgp <= get(/databases/$(database)/documents/price_alerts/$(incoming().alertId)).data.targetPriceEgp &&
