@@ -5,6 +5,7 @@ const {
 } = require("@firebase/rules-unit-testing");
 const { test, before, after, beforeEach } = require("node:test");
 const fs = require("node:fs");
+const assert = require("node:assert/strict");
 
 let testEnv;
 const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
@@ -537,4 +538,45 @@ test("Price alert: users cannot forge a notification without the matching trigge
       createdAt: pastDate(),
     })
   );
+});
+
+// --- SELLER VERIFICATION ADMIN REVIEW ---
+
+test("Seller verification: only verified admin can list and approve pending seller documents", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
+    email: ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const created = pastDate(10000);
+
+  await assertSucceeds(aliceDb.collection("seller_verifications").doc(ALICE_UID).set({
+    sellerId: ALICE_UID,
+    sellerName: "نور علي",
+    status: "PENDING",
+    documentType: "بطاقة شخصية",
+    documentReference: "private-document-reference",
+    submittedAt: created,
+  }));
+
+  await assertFails(bobDb.collection("seller_verifications").where("status", "==", "PENDING").get());
+  await assertSucceeds(
+    adminDb.collection("seller_verifications").where("status", "==", "PENDING").get()
+  );
+
+  await assertFails(aliceDb.collection("seller_verifications").doc(ALICE_UID).update({
+    status: "VERIFIED",
+    reviewerId: ALICE_UID,
+    reviewedAt: pastDate(1000),
+  }));
+
+  await assertSucceeds(adminDb.collection("seller_verifications").doc(ALICE_UID).update({
+    status: "VERIFIED",
+    reviewerId: ADMIN_UID,
+    reviewedAt: pastDate(1000),
+  }));
+
+  const approved = await aliceDb.collection("seller_verifications").doc(ALICE_UID).get();
+  assert.equal(approved.data().status, "VERIFIED");
 });
