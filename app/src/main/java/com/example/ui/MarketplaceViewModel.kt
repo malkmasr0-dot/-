@@ -28,6 +28,9 @@ import com.example.model.SortOption
 import com.example.model.UserProfile
 import com.google.firebase.Timestamp
 import com.example.model.ListingPriceAlert
+import com.example.model.RewardTransaction
+import com.example.model.RewardWallet
+import com.example.model.SellerVerification
 import com.example.model.ProductAuction
 import com.example.model.BuyerProductRequest
 import com.example.model.ProductSwapOffer
@@ -127,6 +130,19 @@ class MarketplaceViewModel(
 
     val openBuyerRequestsState: StateFlow<UiState<List<BuyerProductRequest>>> =
         repository.observeOpenBuyerRequests().toUiStateFlow("buyer_requests")
+
+
+    val sellerVerificationState: StateFlow<UiState<SellerVerification?>> =
+        repository.observeSellerVerification(currentUserId).toUiStateFlow("seller_verification")
+
+    val rewardWalletState: StateFlow<UiState<RewardWallet?>> =
+        repository.observeRewardWallet(currentUserId).toUiStateFlow("reward_wallet")
+
+    val rewardTransactionsState: StateFlow<UiState<List<RewardTransaction>>> =
+        repository.observeRewardTransactions(currentUserId).toUiStateFlow("reward_transactions")
+
+    val auctionsState: StateFlow<UiState<List<ProductAuction>>> =
+        repository.observeAuctions().toUiStateFlow("product_auctions")
 
     val unreadNotificationsCount: StateFlow<Int> = notificationsState
         .map { state -> (state as? UiState.Success)?.data?.count { !it.read } ?: 0 }
@@ -1216,6 +1232,17 @@ class MarketplaceViewModel(
             _isSubmitting.value = false
             result.onSuccess { _messages.trySend("تم تسجيل مزايدتك.") }
                 .onFailure { _messages.trySend(it.localizedMessage ?: "تعذر تسجيل المزايدة") }
+        }
+    }
+
+
+    fun submitSellerVerification(documentType: String, documentReference: String, onSuccess: () -> Unit = {}) {
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.submitSellerVerification(documentType, documentReference)
+            _isSubmitting.value = false
+            result.onSuccess { _messages.trySend("تم استلام طلب توثيق حسابك للمراجعة."); onSuccess() }
+                .onFailure { _messages.trySend(it.localizedMessage ?: "تعذر إرسال طلب التوثيق") }
         }
     }
 
