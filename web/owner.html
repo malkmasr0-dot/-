@@ -14,13 +14,14 @@
 <section class="welcome"><div><span class="eyebrow">OWNER CONTROL CENTER</span><h1>إدارة مستعملك من مكان واحد</h1><p>نظرة تشغيلية على السوق، الطلبات، البائعين والبلاغات.</p></div><button id="refresh" class="primary">تحديث البيانات</button></section>
 <section class="stats" id="stats"></section>
 <nav class="tabs" aria-label="أقسام لوحة المالك">
-<button class="tab active" data-tab="overview">نظرة عامة</button><button class="tab" data-tab="reports">البلاغات</button><button class="tab" data-tab="verification">توثيق البائعين</button><button class="tab" data-tab="listings">الإعلانات</button><button class="tab" data-tab="orders">الطلبات</button><button class="tab" data-tab="settings">إعدادات المنصة</button><button class="tab" data-tab="roadmap">باقي أدوات المالك</button>
+<button class="tab active" data-tab="overview">نظرة عامة</button><button class="tab" data-tab="reports">البلاغات</button><button class="tab" data-tab="verification">توثيق البائعين</button><button class="tab" data-tab="listings">الإعلانات</button><button class="tab" data-tab="orders">الطلبات</button><button class="tab" data-tab="audit">سجل الإدارة</button><button class="tab" data-tab="settings">إعدادات المنصة</button><button class="tab" data-tab="roadmap">باقي أدوات المالك</button>
 </nav>
 <section class="panel tab-panel" data-panel="overview"><h2>ملخص النشاط</h2><div id="overview-content" class="cards"></div><p class="muted">الأرقام المعروضة مبنية على السجلات المتاحة وصلاحيات Firestore الحالية.</p></section>
 <section class="panel tab-panel" data-panel="reports" hidden><h2>البلاغات المفتوحة</h2><div id="reports-list" class="records"></div></section>
 <section class="panel tab-panel" data-panel="verification" hidden><h2>طلبات توثيق البائعين</h2><div id="verification-list" class="records"></div></section>
 <section class="panel tab-panel" data-panel="listings" hidden><h2>أحدث الإعلانات</h2><div id="listings-list" class="records"></div></section>
 <section class="panel tab-panel" data-panel="orders" hidden><h2>أحدث الطلبات</h2><div id="orders-list" class="records"></div></section>
+<section class="panel tab-panel" data-panel="audit" hidden><h2>سجل إجراءات الإدارة</h2><div id="audit-list" class="records"></div></section>
 <section class="panel tab-panel" data-panel="settings" hidden><h2>إعدادات العمولة والإعلان المميز</h2><form id="settings-form" class="settings-form"><label>نسبة العمولة %<input name="commissionPercent" type="number" min="1" max="25" required></label><label>سعر تمييز الإعلان بالجنيه<input name="boostFeeEgp" type="number" min="10" max="5000" required></label><button class="primary" type="submit">حفظ الإعدادات</button></form><p id="settings-status" class="muted"></p></section>
 <section class="panel tab-panel" data-panel="roadmap" hidden><h2>أدوات المالك الإضافية</h2><div id="roadmap-list" class="roadmap"></div><p class="muted">دي خريطة تنفيذ واضحة؛ الأدوات التي تحتاج صلاحيات أو سجل آمن أو مصدر بيانات إضافي لن تظهر كأنها شغالة قبل اكتمالها واختبارها.</p></section>
 </div>
