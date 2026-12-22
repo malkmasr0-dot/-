@@ -22,5 +22,39 @@ $("#reports-list").onclick=async e=>{const b=e.target.closest("[data-act]");if(!
 $("#verification-list").onclick=async e=>{const b=e.target.closest("[data-act]");if(!b)return;try{await updateDoc(doc(db,"seller_verifications",b.dataset.id),{status:b.dataset.act==="verify"?"VERIFIED":"REJECTED",reviewerId:current.uid,reviewedAt:serverTimestamp()});await audit("SELLER_"+b.dataset.act,"seller_verification",b.dataset.id,"مراجعة طلب توثيق");await load()}catch(err){alert("تعذر تحديث التوثيق: "+err.message)}};
 $("#broadcast-form").onsubmit=async e=>{e.preventDefault();if(!current||!rows.users?.length)return;const f=e.currentTarget,title=f.elements.title.value.trim(),body=f.elements.body.value.trim(),region=f.elements.region.value.trim();if(title.length<2||title.length>100||body.length<2||body.length>200)return;const audience=rows.users.filter(u=>!region||(u.governorate||"").includes(region));if(!audience.length){$("#broadcast-status").textContent="مفيش مستخدمين مطابقين للمنطقة دي.";return}if(!confirm("إرسال الإشعار إلى "+audience.length+" حساب؟"))return;const button=f.querySelector("button[type=submit]");button.disabled=true;try{for(let i=0;i<audience.length;i+=400){const batch=writeBatch(db);audience.slice(i,i+400).forEach(u=>{const ref=doc(collection(db,"users",u.id,"notifications"));batch.set(ref,{senderId:current.uid,recipientId:u.id,type:"ADMIN_ANNOUNCEMENT",title,body,conversationId:"",read:false,createdAt:serverTimestamp()})});await batch.commit()}await audit("BROADCAST_ANNOUNCEMENT","users",region||"all","إرسال إلى "+audience.length+" مستخدم");$("#broadcast-status").textContent="تم إرسال الإشعار إلى "+audience.length+" مستخدم من الحسابات المحملة (بحد أقصى 500).";f.reset()}catch(err){$("#broadcast-status").textContent="تعذر إكمال الإرسال: "+err.message}finally{button.disabled=false}};
 $("#settings-form").onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,commissionPercent=Number(f.elements.commissionPercent.value),boostFeeEgp=Number(f.elements.boostFeeEgp.value);if(!Number.isInteger(commissionPercent)||commissionPercent<1||commissionPercent>25||!Number.isInteger(boostFeeEgp)||boostFeeEgp<10||boostFeeEgp>5000)return;try{await setDoc(doc(db,"platform_config","settings"),{commissionPercent,boostFeeEgp,updatedAt:serverTimestamp()});await audit("UPDATE_PLATFORM_SETTINGS","platform_config","settings","تحديث العمولة ورسوم التمييز");$("#settings-status").textContent="تم الحفظ."}catch(err){$("#settings-status").textContent="فشل الحفظ: "+err.message}};
-const tools=["إدارة الحسابات والحظر الآمن","سجل تدقيق إجراءات الإدارة","صلاحيات المشرفين","وضع الطوارئ وإيقاف النشر","تقارير الإيرادات والعمولات المحصلة","أكواد الخصم والحملات","كشف الإعلانات المكررة","تنبيهات البلاغات والأعطال","تصدير ونسخ البيانات","إشعارات حسب المنطقة والفئة","إدارة البانرات والإعلانات المثبتة","ترتيب الأقسام والمنتجات","معاينة تجربة المستخدم","إدارة الشكاوى والمقترحات","الهوية البصرية والسياسات","تحليلات المناطق والأقسام","وضع الصيانة"];
+
+function csvCell(value){
+  let text=value==null?"":String(value);
+  if(/^[=+@\\-\\t\\r]/.test(text))text="'"+text;
+  return '"'+text.replace(/"/g,'""').replace(/\\r?\\n/g," ")+'"';
+}
+function exportCsv(filename,columns,records){
+  const lines=[columns.map(x=>csvCell(x.label)).join(",")];
+  for(const record of records)lines.push(columns.map(x=>csvCell(x.value(record))).join(","));
+  const blob=new Blob(["\\uFEFF"+lines.join("\\r\\n")],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+  $("#export-status").textContent="تم تجهيز "+records.length+" سجل في الملف "+filename;
+}
+function exportDate(value){
+  if(value?.toDate)return value.toDate().toISOString();
+  if(value instanceof Date)return value.toISOString();
+  return value??"";
+}
+$("#export-listings").onclick=()=>exportCsv("mosta3mlak-listings.csv",[
+  {label:"عنوان الإعلان",value:x=>x.title},{label:"القسم",value:x=>x.category},
+  {label:"السعر بالجنيه",value:x=>x.priceEgp},{label:"الحالة",value:x=>x.status},
+  {label:"المحافظة/المركز",value:x=>x.governorate},{label:"تاريخ الإنشاء",value:x=>exportDate(x.createdAt)}
+],rows.listings||[]);
+$("#export-orders").onclick=()=>exportCsv("mosta3mlak-orders.csv",[
+  {label:"رقم الطلب",value:x=>x.id},{label:"المنتج",value:x=>x.listingTitle},
+  {label:"السعر بالجنيه",value:x=>x.listingPriceEgp},{label:"رسوم المنصة المسجلة",value:x=>x.platformFeeEgp},
+  {label:"الحالة",value:x=>x.status},{label:"تاريخ الإنشاء",value:x=>exportDate(x.createdAt)}
+],rows.orders||[]);
+$("#export-users").onclick=()=>exportCsv("mosta3mlak-users.csv",[
+  {label:"اسم العرض",value:x=>x.displayName},{label:"المنطقة",value:x=>x.governorate},
+  {label:"تاريخ التسجيل",value:x=>exportDate(x.createdAt)}
+],rows.users||[]);
+
+const tools=["إدارة الحسابات والحظر الآمن","سجل تدقيق إجراءات الإدارة","صلاحيات المشرفين","وضع الطوارئ وإيقاف النشر","تقارير الإيرادات والعمولات المحصلة","أكواد الخصم والحملات","كشف الإعلانات المكررة","تنبيهات البلاغات والأعطال","النسخ الاحتياطي الكامل (قيد التنفيذ)","إشعارات حسب المنطقة والفئة","إدارة البانرات والإعلانات المثبتة","ترتيب الأقسام والمنتجات","معاينة تجربة المستخدم","إدارة الشكاوى والمقترحات","الهوية البصرية والسياسات","تحليلات المناطق والأقسام","وضع الصيانة"];
 $("#roadmap-list").innerHTML=tools.map((x,i)=>'<div class="roadmap-item"><b>'+String(i+1).padStart(2,"0")+". "+x+'</b><small>مرحلة تالية — غير مفعلة قبل إضافة صلاحيات واختبارات آمنة</small></div>').join("");
