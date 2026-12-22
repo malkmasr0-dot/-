@@ -180,6 +180,7 @@ private fun AuthenticatedPlatformShell(
     val favoritesState by viewModel.favoritesState.collectAsStateWithLifecycle()
     val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
     val profileState by viewModel.profileState.collectAsStateWithLifecycle()
+    val savedSearchesState by viewModel.savedSearchesState.collectAsStateWithLifecycle()
     val purchasesState by viewModel.myPurchasesState.collectAsStateWithLifecycle()
     val salesState by viewModel.mySalesState.collectAsStateWithLifecycle()
     val buyerOrderPins by viewModel.buyerOrderPins.collectAsStateWithLifecycle()
@@ -417,7 +418,11 @@ private fun AuthenticatedPlatformShell(
                     allAvailableListings = (availableListingsState as? UiState.Success)?.data.orEmpty(),
                     filters = filters,
                     favoriteIds = favoriteIds,
+                    savedSearches = (savedSearchesState as? UiState.Success)?.data.orEmpty(),
                     onSearchChange = viewModel::updateSearchQuery,
+                    onSaveSearch = viewModel::saveCurrentSearch,
+                    onApplySavedSearch = viewModel::applySavedSearch,
+                    onDeleteSavedSearch = viewModel::deleteSavedSearch,
                     onDepartmentSelect = viewModel::selectDepartment,
                     onCategorySelect = viewModel::selectCategory,
                     onSizeSelect = viewModel::selectSize,
