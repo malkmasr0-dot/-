@@ -107,6 +107,19 @@ async function resolveListingImage(item) {
   }
   return "";
 }
+function updatePriceSuggestion() {
+  const hint = $("#price-suggestion");
+  const category = $("#listing-form")?.elements?.category?.value;
+  if (!hint || !category) return;
+  const prices = state.listings
+    .filter(item => item.category === category && Number(item.priceEgp) > 0)
+    .map(item => Number(item.priceEgp))
+    .sort((a,b) => a-b);
+  if (!prices.length) { hint.textContent = ""; return; }
+  const middle = Math.floor(prices.length / 2);
+  const median = prices.length % 2 ? prices[middle] : Math.round((prices[middle-1] + prices[middle]) / 2);
+  hint.textContent = `وسيط الأسعار المعروضة في القسم حاليًا: ${money(median)} — مؤشر استرشادي فقط.`;
+}
 function refreshLocationFilter() {
   const select = $("#location-filter");
   if (!select) return;
@@ -180,6 +193,7 @@ function loadListings() {
     state.listings=await Promise.all(rawListings.map(async item=>({...item,displayImageUrl:await resolveListingImage(item)})));
     notice(state.listings.length ? "الإعلانات المتاحة من سوق مستعملك المحلي." : "مفيش إعلانات منشورة لسه — كن أول واحد يعرض منتجه.");
     refreshLocationFilter();
+    updatePriceSuggestion();
     render();
   }, err => {
     console.error("Listings listener failed:", err);
@@ -389,8 +403,10 @@ onAuthStateChanged(auth,user=>{
 function openSell() {
   if(!state.user){toast("سجّل دخولك الأول بحساب Google");login();return;}
   $("#form-error").textContent="";
+  updatePriceSuggestion();
   $("#sell-dialog").showModal();
 }
+$("#listing-form")?.elements?.category?.addEventListener("change", updatePriceSuggestion);
 ["#sell-btn","#hero-sell","#empty-sell"].forEach(s=>{const el=$(s);if(el)el.addEventListener("click",openSell);});
 document.addEventListener("click",e=>{const close=e.target.closest("[data-close]");if(!close)return;const dialog=$("#"+close.dataset.close);if(dialog?.open)dialog.close();});
 $("#search-input").addEventListener("input",e=>{state.search=e.target.value;render();});
