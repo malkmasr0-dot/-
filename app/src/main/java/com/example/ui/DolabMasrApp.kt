@@ -281,6 +281,7 @@ private fun AuthenticatedPlatformShell(
                 defaultGovernorate = viewModel.effectiveGovernorate(),
                 commissionPercent = platformConfig.commissionPercent,
                 boostFeeEgp = platformConfig.boostFeeEgp,
+                availableListings = (availableListingsState as? UiState.Success)?.data.orEmpty(),
                 isSubmitting = isSubmitting,
                 onCancelEdit = { editingListing = null },
                 onSubmit = { title, desc, cat, size, cond, brand, gov, area, price, origPrice, img, _ ->
@@ -443,6 +444,7 @@ private fun AuthenticatedPlatformShell(
                     defaultGovernorate = viewModel.effectiveGovernorate(),
                     commissionPercent = platformConfig.commissionPercent,
                     boostFeeEgp = platformConfig.boostFeeEgp,
+                    availableListings = (availableListingsState as? UiState.Success)?.data.orEmpty(),
                     isSubmitting = isSubmitting,
                     onSubmit = { title, desc, cat, size, cond, brand, gov, area, price, origPrice, img, isFeatured ->
                         viewModel.publishListing(
