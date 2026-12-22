@@ -145,7 +145,7 @@ fun ProfileBottomSheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (sellerVerification == null) {
+            if (sellerVerification == null || sellerVerification.status == "REJECTED") {
                 OutlinedTextField(
                     value = verificationType,
                     onValueChange = { verificationType = it.take(40) },
