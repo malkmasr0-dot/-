@@ -260,3 +260,35 @@ body.market-home{background:linear-gradient(180deg,#fff8fc 0,#fffafc 45%,#fbf6f1
 @media(max-width:680px){
   .market-home{--market-listing-photo-height:clamp(100px,30vw,140px)}
 }
+
+
+/* Compact cards in the three discovery shelves: اختارنا لك، نبض مستعملك، الأكثر نشاطًا. */
+.market-home #discovery-hub .discovery-row{
+  grid-auto-columns:112px;
+  gap:8px;
+}
+.market-home #discovery-hub .discovery-card{
+  gap:4px;
+  padding:6px;
+  border-radius:11px;
+}
+.market-home #discovery-hub .discovery-image{
+  height:76px;
+  min-height:76px;
+  aspect-ratio:auto;
+  border-radius:8px;
+}
+.market-home #discovery-hub .discovery-card b{
+  font-size:10px;
+  line-height:1.35;
+}
+.market-home #discovery-hub .discovery-card strong{
+  font-size:11px;
+}
+.market-home #discovery-hub .discovery-card small{
+  font-size:9px;
+}
+@media(min-width:760px){
+  .market-home #discovery-hub .discovery-row{grid-auto-columns:128px}
+  .market-home #discovery-hub .discovery-image{height:88px;min-height:88px}
+}
