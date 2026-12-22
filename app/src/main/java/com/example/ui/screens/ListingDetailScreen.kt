@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -114,6 +115,7 @@ fun ListingDetailScreen(
     onMarkSold: () -> Unit,
     onDeleteListing: () -> Unit,
     onVisitSellerStore: (sellerId: String, sellerName: String) -> Unit,
+    onMessageSeller: () -> Unit,
     onSubmitReport: (reason: String, details: String?) -> Unit,
     onVerifyPromoCode: (rawCode: String, onResult: (PromoCode?, String?) -> Unit) -> Unit,
     onVerifyBrokerCode: (rawCode: String, onResult: (BrokerProfile?, String?) -> Unit) -> Unit,
@@ -165,6 +167,16 @@ fun ListingDetailScreen(
                         )
                     }
                     if (!isOwner) {
+                        IconButton(
+                            onClick = onMessageSeller,
+                            modifier = Modifier.testTag("detail_message_seller_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.ChatBubbleOutline,
+                                contentDescription = "راسل البائع",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                         IconButton(
                             onClick = { showReportDialog = true },
                             modifier = Modifier.testTag("detail_report_button")
