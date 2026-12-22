@@ -177,3 +177,60 @@ body.market-home{background:linear-gradient(180deg,#fff8fc 0,#fffafc 45%,#fbf6f1
   .market-home .category-tile img{flex-basis:30px;width:30px;height:30px}
   .market-home .category-tile b{font-size:9px}
 }
+
+
+/* Category cards: image cover first, full Arabic category title below. */
+.market-home .category-tiles{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+}
+.market-home .category-tile{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:7px;
+  height:auto;
+  min-height:0;
+  padding:7px;
+  border-radius:16px;
+  background:#fff;
+  text-align:center;
+  overflow:hidden;
+}
+.market-home .category-tile:after{display:none}
+.market-home .category-tile img{
+  position:relative;
+  inset:auto;
+  display:block;
+  flex:0 0 auto;
+  width:100%;
+  height:auto;
+  aspect-ratio: 1 / 0.82;
+  border-radius:11px;
+  object-fit:cover;
+  opacity:1;
+}
+.market-home .category-tile .category-emoji,
+.market-home .category-tile i{display:none}
+.market-home .category-tile b{
+  display:block;
+  width:100%;
+  min-width:0;
+  padding:0 2px 3px;
+  color:#674663;
+  font-size:clamp(11px,2.8vw,14px);
+  line-height:1.45;
+  font-weight:800;
+  white-space:normal;
+  overflow:visible;
+  text-overflow:clip;
+  overflow-wrap:normal;
+  word-break:normal;
+  text-shadow:none;
+}
+@media(min-width:760px){
+  .market-home .category-tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+  .market-home .category-tile{padding:9px;border-radius:18px}
+  .market-home .category-tile b{font-size:13px}
+}
