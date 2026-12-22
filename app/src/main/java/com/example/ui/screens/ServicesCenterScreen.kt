@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import com.example.model.ProductAuction
+import com.example.model.BuyerProductRequest
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -57,6 +58,9 @@ fun ServicesCenterScreen(
     mySales: List<Order>,
     myPurchases: List<Order>,
     auctions: List<ProductAuction> = emptyList(),
+    openBuyerRequests: List<BuyerProductRequest> = emptyList(),
+    defaultBuyerName: String = "عضو مستعملك",
+    onCreateBuyerRequest: (BuyerProductRequest) -> Unit = {},
     currentUserId: String = "",
     onPlaceAuctionBid: (ProductAuction, Long) -> Unit = { _, _ -> },
     onListingClick: (Listing) -> Unit,
@@ -76,6 +80,14 @@ fun ServicesCenterScreen(
     var disputeDetails by remember { mutableStateOf("") }
     var selectedAuction by remember { mutableStateOf<ProductAuction?>(null) }
     var bidAmount by remember { mutableStateOf("") }
+    var showBuyerRequestDialog by remember { mutableStateOf(false) }
+    var buyerRequestTitle by remember { mutableStateOf("") }
+    var buyerRequestDescription by remember { mutableStateOf("") }
+    var buyerRequestCategory by remember { mutableStateOf("WOMENS_CLOTHING") }
+    var buyerRequestSize by remember { mutableStateOf("") }
+    var buyerRequestLocation by remember { mutableStateOf("ملوي") }
+    var buyerRequestMinPrice by remember { mutableStateOf("") }
+    var buyerRequestMaxPrice by remember { mutableStateOf("") }
     val context = LocalContext.current
 
     Column(
@@ -174,6 +186,28 @@ fun ServicesCenterScreen(
         }
 
 
+
+        ServiceSectionCard(
+            title = "طلبات الشراء",
+            description = "اطلبي المنتج اللي بتدوري عليه أو شوفي طلبات المشترين المفتوحة.",
+            icon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+        ) {
+            Button(onClick = { showBuyerRequestDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("＋ إنشاء طلب شراء")
+            }
+            openBuyerRequests.take(8).forEach { request ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                    Text(request.title, fontWeight = FontWeight.SemiBold)
+                    Text("${request.governorate} • ${request.category} • ${request.size}", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        listOfNotNull(request.minPriceEgp?.let { "من ${formatEgp(it)}" }, request.maxPriceEgp?.let { "إلى ${formatEgp(it)}" }).joinToString(" "),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+            if (openBuyerRequests.isEmpty()) Text("مفيش طلبات شراء مفتوحة حاليًا.", style = MaterialTheme.typography.bodySmall)
+        }
+
         ServiceSectionCard(
             title = "خريطة المنتجات القريبة",
             description = "استكشفي أماكن المنتجات حسب المركز والقرية، وافتحي موقع المنطقة على الخريطة قبل الاتفاق على الاستلام.",
@@ -270,6 +304,52 @@ fun ServicesCenterScreen(
         Spacer(Modifier.height(12.dp))
     }
 
+
+
+    if (showBuyerRequestDialog) {
+        AlertDialog(
+            onDismissRequest = { showBuyerRequestDialog = false },
+            title = { Text("طلب شراء جديد") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    TextField(value = buyerRequestTitle, onValueChange = { buyerRequestTitle = it.take(100) }, label = { Text("اسم المنتج") }, singleLine = true)
+                    TextField(value = buyerRequestDescription, onValueChange = { buyerRequestDescription = it.take(500) }, label = { Text("تفاصيل المنتج") }, minLines = 2)
+                    TextField(value = buyerRequestCategory, onValueChange = { buyerRequestCategory = it.trim().uppercase().take(30) }, label = { Text("القسم (مثال WOMENS_CLOTHING)") }, singleLine = true)
+                    TextField(value = buyerRequestSize, onValueChange = { buyerRequestSize = it.take(20) }, label = { Text("المقاس") }, singleLine = true)
+                    TextField(value = buyerRequestLocation, onValueChange = { buyerRequestLocation = it.take(80) }, label = { Text("المركز / القرية") }, singleLine = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextField(value = buyerRequestMinPrice, onValueChange = { buyerRequestMinPrice = it.filter(Char::isDigit).take(6) }, label = { Text("أقل سعر") }, modifier = Modifier.weight(1f), singleLine = true)
+                        TextField(value = buyerRequestMaxPrice, onValueChange = { buyerRequestMaxPrice = it.filter(Char::isDigit).take(6) }, label = { Text("أعلى سعر") }, modifier = Modifier.weight(1f), singleLine = true)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = buyerRequestTitle.trim().length >= 3 &&
+                        (buyerRequestMinPrice.toLongOrNull() == null || buyerRequestMaxPrice.toLongOrNull() == null ||
+                            buyerRequestMinPrice.toLong() <= buyerRequestMaxPrice.toLong()),
+                    onClick = {
+                        onCreateBuyerRequest(
+                            BuyerProductRequest(
+                                buyerName = defaultBuyerName,
+                                title = buyerRequestTitle.trim(),
+                                description = buyerRequestDescription.trim(),
+                                category = buyerRequestCategory,
+                                size = buyerRequestSize,
+                                governorate = buyerRequestLocation,
+                                minPriceEgp = buyerRequestMinPrice.toLongOrNull(),
+                                maxPriceEgp = buyerRequestMaxPrice.toLongOrNull()
+                            )
+                        )
+                        showBuyerRequestDialog = false
+                        buyerRequestTitle = ""
+                        buyerRequestDescription = ""
+                    }
+                ) { Text("نشر الطلب") }
+            },
+            dismissButton = { TextButton(onClick = { showBuyerRequestDialog = false }) { Text("إلغاء") } }
+        )
+    }
 
     selectedAuction?.let { auction ->
         AlertDialog(
