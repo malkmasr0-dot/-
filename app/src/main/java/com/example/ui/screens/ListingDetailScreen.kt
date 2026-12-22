@@ -455,7 +455,6 @@ fun ListingDetailScreen(
                             )
                         }
                     }
-                }
 
                     if (!isOwner && status == ListingStatus.AVAILABLE) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -469,6 +468,7 @@ fun ListingDetailScreen(
                             ) { Text("🔄 تبديل") }
                         }
                     }
+                }
 
                 if (!isKuwaitiProduct) {
                 // Key Specs Grid Card
