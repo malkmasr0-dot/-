@@ -594,7 +594,7 @@ private fun AuthenticatedPlatformShell(
             myPurchasesCount = myPurchasesCount,
             sellerVerification = (sellerVerificationState as? UiState.Success)?.data,
             rewardWallet = (rewardWalletState as? UiState.Success)?.data,
-            onSubmitSellerVerification = viewModel::submitSellerVerification,
+            onSubmitSellerVerification = { type, reference -> viewModel.submitSellerVerification(type, reference) },
             isAdminUser = isAdminUser,
             isSubmitting = isSubmitting,
             onDismiss = { showProfileSheet = false },
