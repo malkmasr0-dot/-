@@ -148,6 +148,7 @@ exports.advanceAuctions = onSchedule(
         let winnerId = "";
         let winnerName = "";
         let winningPriceEgp = Number(auction.startingPriceEgp || 0);
+        let didClose = false;
         await db.runTransaction(async transaction => {
           const currentSnapshot = await transaction.get(auctionDoc.ref);
           if (!currentSnapshot.exists) return;
@@ -164,7 +165,9 @@ exports.advanceAuctions = onSchedule(
             endedAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp()
           });
+          didClose = true;
         });
+        if (!didClose) return;
         await notifyUser(auction.sellerId, "auction_ended_" + auctionDoc.id, {
           type: "AUCTION_ENDED",
           title: "انتهى مزاد منتجك",
