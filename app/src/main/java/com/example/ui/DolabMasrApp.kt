@@ -551,7 +551,7 @@ private fun AuthenticatedPlatformShell(
                     auctions = (auctionsState as? UiState.Success)?.data.orEmpty(),
                     openBuyerRequests = (openBuyerRequestsState as? UiState.Success)?.data.orEmpty(),
                     defaultBuyerName = viewModel.effectiveUserName(),
-                    onCreateBuyerRequest = viewModel::createBuyerRequest,
+                    onCreateBuyerRequest = { request -> viewModel.createBuyerRequest(request) },
                     currentUserId = currentUser.uid,
                     onPlaceAuctionBid = viewModel::placeAuctionBid,
                     onListingClick = { selectedListing = it },
