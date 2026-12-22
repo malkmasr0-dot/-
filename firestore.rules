@@ -663,12 +663,20 @@ service cloud.firestore {
         request.resource.data.keys().hasAll(['listingId','listingTitle','listingOwnerId','offeredListingId','offeredListingTitle','offeredListingOwnerId','initiatorId','recipientId','status','createdAt','updatedAt']) &&
         request.resource.data.keys().hasOnly(['listingId','listingTitle','listingOwnerId','listingOwnerName','offeredListingId','offeredListingTitle','offeredListingOwnerId','offeredListingImageUrl','note','initiatorId','recipientId','status','createdAt','updatedAt']) &&
         request.resource.data.initiatorId == request.auth.uid &&
+        request.resource.data.listingId is string && request.resource.data.offeredListingId is string &&
+        request.resource.data.listingId != request.resource.data.offeredListingId &&
         request.resource.data.recipientId is string &&
         request.resource.data.recipientId != request.auth.uid &&
         request.resource.data.listingOwnerId == request.resource.data.recipientId &&
         request.resource.data.offeredListingOwnerId == request.auth.uid &&
         request.resource.data.status == 'PENDING' &&
         request.resource.data.note is string && request.resource.data.note.size() <= 300 &&
+        exists(/databases/$(database)/documents/listings/$(request.resource.data.listingId)) &&
+        exists(/databases/$(database)/documents/listings/$(request.resource.data.offeredListingId)) &&
+        get(/databases/$(database)/documents/listings/$(request.resource.data.listingId)).data.sellerId == request.resource.data.recipientId &&
+        get(/databases/$(database)/documents/listings/$(request.resource.data.listingId)).data.status == 'AVAILABLE' &&
+        get(/databases/$(database)/documents/listings/$(request.resource.data.offeredListingId)).data.sellerId == request.auth.uid &&
+        get(/databases/$(database)/documents/listings/$(request.resource.data.offeredListingId)).data.status == 'AVAILABLE' &&
         request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
         request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt <= request.time;
       allow update: if isSignedIn() &&
@@ -724,7 +732,8 @@ service cloud.firestore {
         request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
         request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt <= request.time &&
         exists(/databases/$(database)/documents/listings/$(request.resource.data.listingId)) &&
-        get(/databases/$(database)/documents/listings/$(request.resource.data.listingId)).data.sellerId == request.auth.uid;
+        get(/databases/$(database)/documents/listings/$(request.resource.data.listingId)).data.sellerId == request.auth.uid &&
+        get(/databases/$(database)/documents/listings/$(request.resource.data.listingId)).data.status == 'AVAILABLE';
       // Auction price and winner are server-controlled; clients may only place separate bids.
       allow update: if isAdmin() || (
         isSignedIn() &&
@@ -765,7 +774,11 @@ service cloud.firestore {
         get(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.endsAt > request.time &&
         get(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.sellerId != request.auth.uid &&
         request.resource.data.amountEgp >= get(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.currentPriceEgp +
-          get(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.minimumIncrementEgp;
+          get(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.minimumIncrementEgp &&
+        existsAfter(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)) &&
+        getAfter(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.lastBidId == bidId &&
+        getAfter(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.currentPriceEgp == request.resource.data.amountEgp &&
+        getAfter(/databases/$(database)/documents/product_auctions/$(request.resource.data.auctionId)).data.highestBidderId == request.auth.uid;
       allow update, delete: if false;
     }
 
@@ -823,6 +836,9 @@ service cloud.firestore {
         request.resource.data.lastKnownPriceEgp is int && request.resource.data.lastKnownPriceEgp >= 0 && request.resource.data.lastKnownPriceEgp <= 500000 &&
         request.resource.data.isActive is bool &&
         request.resource.data.keys().hasOnly(['userId','listingId','listingTitle','targetPriceEgp','lastKnownPriceEgp','isActive','createdAt','updatedAt']) &&
+        exists(/databases/$(database)/documents/listings/$(request.resource.data.listingId)) &&
+        get(/databases/$(database)/documents/listings/$(request.resource.data.listingId)).data.sellerId != request.auth.uid &&
+        request.resource.data.targetPriceEgp < get(/databases/$(database)/documents/listings/$(request.resource.data.listingId)).data.priceEgp &&
         request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
         request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt <= request.time;
       allow update: if isSignedIn() &&
@@ -830,8 +846,12 @@ service cloud.firestore {
         request.resource.data.userId == resource.data.userId &&
         request.resource.data.listingId == resource.data.listingId &&
         request.resource.data.createdAt == resource.data.createdAt &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['targetPriceEgp','lastKnownPriceEgp','isActive','updatedAt']) &&
-        request.resource.data.lastKnownPriceEgp is int && request.resource.data.lastKnownPriceEgp >= 0 && request.resource.data.lastKnownPriceEgp <= 500000;
+        resource.data.isActive == true &&
+        request.resource.data.isActive == false &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastKnownPriceEgp','isActive','updatedAt']) &&
+        exists(/databases/$(database)/documents/listings/$(resource.data.listingId)) &&
+        get(/databases/$(database)/documents/listings/$(resource.data.listingId)).data.priceEgp <= resource.data.targetPriceEgp &&
+        request.resource.data.lastKnownPriceEgp == get(/databases/$(database)/documents/listings/$(resource.data.listingId)).data.priceEgp;
       allow delete: if isSignedIn() &&
         (resource.data.userId == request.auth.uid || isAdmin());
     }
