@@ -316,11 +316,26 @@ async function checkPriceAlertsAgainstCurrentListings() {
     for (const alert of activeAlerts) {
       const listing = state.listings.find(item => item.id === alert.listingId);
       if (!listing || Number(listing.priceEgp) > Number(alert.targetPriceEgp)) continue;
-      await updateDoc(doc(db, "price_alerts", alert.id), {
+      const batch = writeBatch(db);
+      batch.update(doc(db, "price_alerts", alert.id), {
         isActive: false,
         lastKnownPriceEgp: Number(listing.priceEgp),
         updatedAt: serverTimestamp()
       });
+      const notificationRef = doc(collection(db, "users", uid, "notifications"));
+      batch.set(notificationRef, {
+        senderId: uid,
+        recipientId: uid,
+        type: "PRICE_ALERT",
+        title: "السعر وصل للحد اللي حددته",
+        body: String(alert.listingTitle || "إعلان مستعملك").slice(0, 100) + " أصبح بسعر " + money(listing.priceEgp),
+        conversationId: "",
+        listingId: alert.listingId,
+        alertId: alert.id,
+        read: false,
+        createdAt: serverTimestamp()
+      });
+      await batch.commit();
       toast("السعر نزل! " + alert.listingTitle + " وصل إلى " + money(listing.priceEgp));
     }
   } catch (error) {
