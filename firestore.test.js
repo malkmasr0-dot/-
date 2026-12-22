@@ -411,3 +411,39 @@ test("Reports: buyer can submit report; non-admin cannot read other users' repor
     adminDb.collection("reports").doc("rep_1").update({ status: "RESOLVED" })
   );
 });
+
+
+test("Saved searches: private to owner, schema-validated, immutable except owner deletion", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const created = pastDate();
+  const savedSearch = {
+    userId: ALICE_UID,
+    name: "شوزات ملوي",
+    searchTerm: "شوز",
+    category: "WOMEN_SHOES",
+    location: "ملوي - المدينة",
+    minPriceEgp: 100,
+    maxPriceEgp: 900,
+    createdAt: created,
+  };
+  const ref = aliceDb.collection("users").doc(ALICE_UID)
+    .collection("saved_searches").doc("search_1");
+
+  await assertSucceeds(ref.set(savedSearch));
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID)
+      .collection("saved_searches").doc("search_1").get()
+  );
+  await assertFails(
+    ref.update({ maxPriceEgp: 50 })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID)
+      .collection("saved_searches").doc("bad_search").set({
+        ...savedSearch,
+        minPriceEgp: -10,
+      })
+  );
+  await assertSucceeds(ref.delete());
+});
