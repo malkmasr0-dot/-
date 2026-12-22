@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">مستعملك</string>
-    <string name="app_tagline">بيع واشتري بسهولة في ملوي</string>
+    <string name="app_tagline">سوقك النسائي الأنيق في المنيا وأسيوط</string>
     <string name="auth_headline">أهلاً بيك في مستعملك</string>
-    <string name="auth_subtitle">سوقك المحلي للبيع والشراء في ملوي. اعرض منتجاتك واكتشف أفضل العروض بسهولة وأمان.</string>
+    <string name="auth_subtitle">سوق نسائي يجمع الشوزات والملابس والشنط والإكسسوارات والميك أب والساعات. اعرضي منتجاتك واكتشفي أفضل العروض في ملوي والمنيا وأسيوط ومراكزهم بسهولة وأمان.</string>
     <string name="sign_in_with_google">الدخول بحساب Google</string>
     <string name="tab_browse">تصفح</string>
     <string name="tab_sell">أضف إعلان</string>
