@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, setPersistence, browserLocalPersistence, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-import { getFirestore, collection, query, where, getDocs, addDoc, serverTimestamp, doc, getDoc, setDoc, updateDoc, writeBatch, onSnapshot, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import { getFirestore, collection, query, where, getDocs, addDoc, serverTimestamp, doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js";
 
 // Public Firebase client configuration for the existing مستعملك project.
@@ -21,7 +21,7 @@ const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
 
 const $ = (s) => document.querySelector(s);
-const state = { user: null, listings: [], category: "ALL", search: "", view: "all", location: "", minPrice: "", maxPrice: "", activeConversationId: null, conversations: [] };
+const state = { user: null, listings: [], category: "ALL", search: "", view: "all", location: "", minPrice: "", maxPrice: "", activeConversationId: null, conversations: [], savedSearches: [] };
 let conversationsUnsubscribe = null;
 let messagesUnsubscribe = null;
 let notificationsUnsubscribe = null;
@@ -251,6 +251,92 @@ $("#login-btn").addEventListener("click", async () => {
 $("#account-signout").addEventListener("click", async () => {
   try { await signOut(auth); $("#account-dialog").close(); toast("تم تسجيل الخروج."); }
   catch(err) { console.error("Sign-out failed:", err); toast("تعذر تسجيل الخروج. حاول تاني."); }
+});
+async function saveCurrentSearch() {
+  if (!state.user) { toast("سجّل الدخول لحفظ البحث."); login(); return; }
+  const searchTerm = state.search.trim().slice(0,80);
+  const category = state.category || "ALL";
+  const location = state.location || "";
+  const minPriceEgp = state.minPrice === "" ? null : Number(state.minPrice);
+  const maxPriceEgp = state.maxPrice === "" ? null : Number(state.maxPrice);
+  if (!searchTerm && category === "ALL" && !location && minPriceEgp === null && maxPriceEgp === null) {
+    toast("اختار كلمة بحث أو فلتر واحد على الأقل."); return;
+  }
+  const name = searchTerm || categoryNames[category] || (location ? "إعلانات " + location : "بحث محفوظ");
+  try {
+    await addDoc(collection(db, "users", state.user.uid, "saved_searches"), {
+      userId: state.user.uid, name: name.slice(0,80), searchTerm, category, location,
+      minPriceEgp, maxPriceEgp, createdAt: serverTimestamp()
+    });
+    toast("اتحفظ البحث في حسابك.");
+  } catch (error) {
+    console.error("Could not save search:", error);
+    toast("تعذر حفظ البحث. حاول تاني.");
+  }
+}
+async function openSavedSearches() {
+  if (!state.user) { toast("سجّل الدخول لعرض بحثك المحفوظ."); login(); return; }
+  $("#saved-searches-dialog").showModal();
+  const list = $("#saved-search-list");
+  list.innerHTML = '<p class="dialog-sub">بنحمّل عمليات البحث المحفوظة…</p>';
+  try {
+    const snapshot = await getDocs(query(
+      collection(db, "users", state.user.uid, "saved_searches"),
+      orderBy("createdAt", "desc"), limit(30)
+    ));
+    state.savedSearches = snapshot.docs.map(item => ({ id:item.id, ...item.data() }));
+    renderSavedSearches();
+  } catch (error) {
+    console.error("Could not load saved searches:", error);
+    list.innerHTML = '<p class="dialog-sub">تعذر تحميل بحثك المحفوظ.</p>';
+  }
+}
+function renderSavedSearches() {
+  const list = $("#saved-search-list");
+  if (!state.savedSearches.length) {
+    list.innerHTML = '<p class="dialog-sub">لسه مفيش عمليات بحث محفوظة.</p>'; return;
+  }
+  list.innerHTML = state.savedSearches.map(item => `
+    <article class="saved-search-row">
+      <div><b>${safe(item.name || "بحث محفوظ")}</b><small>${safe(item.location || "كل الأماكن")} · ${safe(item.category === "ALL" ? "كل الأقسام" : categoryNames[item.category] || "قسم محدد")}</small></div>
+      <div class="saved-search-buttons">
+        <button type="button" data-saved-apply="${safe(item.id)}">عرض</button>
+        <button type="button" data-saved-delete="${safe(item.id)}" aria-label="حذف البحث">حذف</button>
+      </div>
+    </article>`).join("");
+}
+$("#save-search-btn")?.addEventListener("click", saveCurrentSearch);
+$("#saved-searches-btn")?.addEventListener("click", openSavedSearches);
+$("#saved-search-list")?.addEventListener("click", async event => {
+  const apply = event.target.closest("[data-saved-apply]");
+  const remove = event.target.closest("[data-saved-delete]");
+  if (apply) {
+    const item = state.savedSearches.find(entry => entry.id === apply.dataset.savedApply);
+    if (!item) return;
+    state.search = item.searchTerm || "";
+    state.category = item.category || "ALL";
+    state.location = item.location || "";
+    state.minPrice = item.minPriceEgp == null ? "" : String(item.minPriceEgp);
+    state.maxPrice = item.maxPriceEgp == null ? "" : String(item.maxPriceEgp);
+    $("#search-input").value = state.search;
+    $("#location-filter").value = state.location;
+    $("#min-price").value = state.minPrice;
+    $("#max-price").value = state.maxPrice;
+    document.querySelectorAll("#category-chips [data-category]").forEach(button => button.classList.toggle("active", button.dataset.category === state.category));
+    $("#saved-searches-dialog").close();
+    render();
+  } else if (remove && state.user) {
+    const id = remove.dataset.savedDelete;
+    try {
+      await deleteDoc(doc(db, "users", state.user.uid, "saved_searches", id));
+      state.savedSearches = state.savedSearches.filter(entry => entry.id !== id);
+      renderSavedSearches();
+      toast("تم حذف البحث المحفوظ.");
+    } catch (error) {
+      console.error("Could not delete saved search:", error);
+      toast("تعذر حذف البحث.");
+    }
+  }
 });
 $("#account-listings").addEventListener("click", () => {
   $("#account-dialog").close();
