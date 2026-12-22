@@ -778,10 +778,24 @@ service cloud.firestore {
         request.resource.data.documentType is string && request.resource.data.documentType.size() >= 2 && request.resource.data.documentType.size() <= 40 &&
         request.resource.data.documentReference is string && request.resource.data.documentReference.size() >= 5 && request.resource.data.documentReference.size() <= 500 &&
         request.resource.data.keys().hasOnly(['sellerId','sellerName','status','documentType','documentReference','submittedAt']);
-      allow update: if isAdmin() &&
+      allow update: if (
+        isAdmin() &&
         request.resource.data.sellerId == resource.data.sellerId &&
         request.resource.data.status in ['VERIFIED','REJECTED'] &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewerId','reviewNote','reviewedAt']);
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewerId','reviewNote','reviewedAt'])
+      ) || (
+        isSignedIn() && request.auth.uid == sellerId &&
+        resource.data.status == 'REJECTED' &&
+        request.resource.data.sellerId == sellerId &&
+        request.resource.data.status == 'PENDING' &&
+        request.resource.data.documentType is string &&
+        request.resource.data.documentType.size() >= 2 &&
+        request.resource.data.documentType.size() <= 40 &&
+        request.resource.data.documentReference is string &&
+        request.resource.data.documentReference.size() >= 5 &&
+        request.resource.data.documentReference.size() <= 500 &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','documentType','documentReference','submittedAt'])
+      );
       allow delete: if false;
     }
 
