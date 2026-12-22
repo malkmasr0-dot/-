@@ -21,7 +21,7 @@ const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
 
 const $ = (s) => document.querySelector(s);
-const state = { user: null, listings: [], category: "ALL", search: "", view: "all", activeConversationId: null, conversations: [] };
+const state = { user: null, listings: [], category: "ALL", search: "", view: "all", location: "", minPrice: "", maxPrice: "", activeConversationId: null, conversations: [] };
 let conversationsUnsubscribe = null;
 let messagesUnsubscribe = null;
 let notificationsUnsubscribe = null;
@@ -103,10 +103,23 @@ async function resolveListingImage(item) {
   }
   return "";
 }
+function refreshLocationFilter() {
+  const select = $("#location-filter");
+  if (!select) return;
+  const current = state.location;
+  const locations = [...new Set(state.listings.map(item => item.governorate).filter(Boolean))].sort((a,b) => a.localeCompare(b, "ar"));
+  select.innerHTML = '<option value="">كل الأماكن</option>' + locations.map(location => `<option value="${safe(location)}">${safe(location)}</option>`).join("");
+  select.value = locations.includes(current) ? current : "";
+  if (!locations.includes(current)) state.location = "";
+}
 function render() {
   const term=state.search.trim().toLocaleLowerCase("ar");
+  const minPrice = state.minPrice === "" ? 0 : Number(state.minPrice);
+  const maxPrice = state.maxPrice === "" ? Number.POSITIVE_INFINITY : Number(state.maxPrice);
   let items=state.listings.filter(x => (state.category==="ALL" || x.category===state.category) &&
     (state.view!=="mine" || (state.user && x.sellerId===state.user.uid)) &&
+    (!state.location || x.governorate === state.location) &&
+    Number(x.priceEgp || 0) >= minPrice && Number(x.priceEgp || 0) <= maxPrice &&
     (!term || [x.title,x.description,x.brand,x.governorate,x.area].join(" ").toLocaleLowerCase("ar").includes(term)));
   const sort=$("#sort-select").value;
   if(sort==="low") items.sort((a,b)=>(a.priceEgp||0)-(b.priceEgp||0));
@@ -133,6 +146,7 @@ async function loadListings() {
     const rawListings=snap.docs.map(d=>{const data=d.data();return {id:d.id,...data,category:normalizeCategory(data.category)};}).filter(x=>isLaunchArea(x.governorate) && ALLOWED_CATEGORIES.has(x.category));
     state.listings=await Promise.all(rawListings.map(async item=>({...item,displayImageUrl:await resolveListingImage(item)})));
     notice(state.listings.length ? "الإعلانات المتاحة من سوق مستعملك المحلي." : "مفيش إعلانات منشورة لسه — كن أول واحد يعرض منتجه.");
+    refreshLocationFilter();
     render();
   } catch(err) {
     console.error(err);
@@ -262,6 +276,14 @@ document.addEventListener("click",e=>{const close=e.target.closest("[data-close]
 $("#search-input").addEventListener("input",e=>{state.search=e.target.value;render();});
 $("#search-clear").addEventListener("click",()=>{$("#search-input").value="";state.search="";render();});
 $("#sort-select").addEventListener("change",render);
+$("#location-filter").addEventListener("change",e=>{state.location=e.target.value;render();});
+$("#min-price").addEventListener("input",e=>{state.minPrice=e.target.value;render();});
+$("#max-price").addEventListener("input",e=>{state.maxPrice=e.target.value;render();});
+$("#clear-filters").addEventListener("click",()=>{
+  state.location="";state.minPrice="";state.maxPrice="";
+  $("#location-filter").value="";$("#min-price").value="";$("#max-price").value="";
+  render();
+});
 $("#category-chips").addEventListener("click",e=>{
   const b=e.target.closest("[data-category]"); if(!b)return;
   state.category=b.dataset.category;
