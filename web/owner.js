@@ -25,13 +25,13 @@ $("#settings-form").onsubmit=async e=>{e.preventDefault();const f=e.currentTarge
 
 function csvCell(value){
   let text=value==null?"":String(value);
-  if(/^[=+@\\-\\t\\r]/.test(text))text="'"+text;
-  return '"'+text.replace(/"/g,'""').replace(/\\r?\\n/g," ")+'"';
+  if(/^[=+\-@\t\r]/.test(text))text="'"+text;
+  return '"'+text.replace(/"/g,'""').replace(/\r?\n/g," ")+'"';
 }
 function exportCsv(filename,columns,records){
   const lines=[columns.map(x=>csvCell(x.label)).join(",")];
   for(const record of records)lines.push(columns.map(x=>csvCell(x.value(record))).join(","));
-  const blob=new Blob(["\\uFEFF"+lines.join("\\r\\n")],{type:"text/csv;charset=utf-8"});
+  const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
   $("#export-status").textContent="تم تجهيز "+records.length+" سجل في الملف "+filename;
