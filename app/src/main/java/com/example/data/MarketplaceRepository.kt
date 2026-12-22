@@ -25,6 +25,15 @@ import com.example.model.ReportStatus
 import com.example.model.SellerReview
 import com.example.model.SavedSearch
 import com.example.model.UserProfile
+import kotlinx.coroutines.flow.combine
+import com.example.model.AuctionStatus
+import com.example.model.BuyerRequestStatus
+import com.example.model.SwapStatus
+import com.example.model.ListingPriceAlert
+import com.example.model.AuctionBid
+import com.example.model.ProductAuction
+import com.example.model.BuyerProductRequest
+import com.example.model.ProductSwapOffer
 import com.example.model.isAssiutDairutLocation
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
@@ -1971,4 +1980,231 @@ class MarketplaceRepository(
             Result.failure(e)
         }
     }
+
+    // --- NEW MARKETPLACE FEATURES: SWAPS, BUYER REQUESTS, AUCTIONS, PRICE ALERTS ---
+
+    fun observePriceAlerts(userId: String): Flow<List<ListingPriceAlert>> = flow {
+        val uid = requireUserId()
+        check(uid == userId) { "جلسة المستخدم تغيرت." }
+        emitAll(
+            db.collection("price_alerts").whereEqualTo("userId", uid).snapshots().map { snapshot ->
+                snapshot.toObjects(ListingPriceAlert::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                    .sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+            }
+        )
+    }
+
+    suspend fun createPriceAlert(listing: Listing, targetPriceEgp: Long): Result<String> {
+        var docPath = "price_alerts"
+        return try {
+            val uid = requireUserId()
+            require(listing.id.isNotBlank() && listing.priceEgp > 0L)
+            require(targetPriceEgp in 10L until listing.priceEgp) { "حدد سعراً أقل من السعر الحالي." }
+            val ref = db.collection("price_alerts").document()
+            docPath = ref.path
+            ref.set(mapOf(
+                "userId" to uid,
+                "listingId" to listing.id,
+                "listingTitle" to listing.title.take(100),
+                "targetPriceEgp" to targetPriceEgp,
+                "lastKnownPriceEgp" to listing.priceEgp,
+                "isActive" to true,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )).await()
+            Result.success(ref.id)
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deletePriceAlert(alertId: String): Result<Unit> {
+        val docPath = "price_alerts/$alertId"
+        return try {
+            requireUserId()
+            require(alertId.isNotBlank())
+            db.collection("price_alerts").document(alertId).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun submitProductSwap(listing: Listing, offeredListing: Listing, note: String?): Result<String> {
+        var docPath = "product_swaps"
+        return try {
+            val uid = requireUserId()
+            require(listing.id.isNotBlank() && offeredListing.id.isNotBlank())
+            require(listing.id != offeredListing.id) { "لا يمكن تبديل المنتج بنفسه." }
+            require(listing.sellerId != uid && offeredListing.sellerId == uid) { "اختار إعلاناً تملكه ومنتجاً لبائع آخر." }
+            require(listing.status == ListingStatus.AVAILABLE.name && offeredListing.status == ListingStatus.AVAILABLE.name) {
+                "لا يمكن التبديل على منتج غير متاح."
+            }
+            val ref = db.collection("product_swaps").document()
+            docPath = ref.path
+            ref.set(mapOf(
+                "listingId" to listing.id,
+                "listingTitle" to listing.title.take(100),
+                "listingOwnerId" to listing.sellerId,
+                "listingOwnerName" to listing.sellerName.take(60),
+                "offeredListingId" to offeredListing.id,
+                "offeredListingTitle" to offeredListing.title.take(100),
+                "offeredListingOwnerId" to uid,
+                "offeredListingImageUrl" to (offeredListing.imageUrl ?: ""),
+                "note" to (note?.trim()?.take(300) ?: ""),
+                "initiatorId" to uid,
+                "recipientId" to listing.sellerId,
+                "status" to SwapStatus.PENDING.name,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )).await()
+            Result.success(ref.id)
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun respondToProductSwap(swapId: String, accept: Boolean): Result<Unit> {
+        val docPath = "product_swaps/$swapId"
+        return try {
+            val uid = requireUserId()
+            require(swapId.isNotBlank())
+            val ref = db.collection("product_swaps").document(swapId)
+            val snapshot = ref.get().await()
+            val offer = snapshot.toObject(ProductSwapOffer::class.java)
+                ?: throw IllegalStateException("طلب التبديل غير موجود.")
+            check(offer.recipientId == uid && offer.status == SwapStatus.PENDING.name) {
+                "لا يمكنك الرد على طلب التبديل ده."
+            }
+            ref.update(mapOf(
+                "status" to if (accept) SwapStatus.ACCEPTED.name else SwapStatus.DECLINED.name,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    fun observeOpenBuyerRequests(): Flow<List<BuyerProductRequest>> = flow {
+        requireUserId()
+        emitAll(
+            db.collection("buyer_requests").whereEqualTo("status", BuyerRequestStatus.OPEN.name)
+                .snapshots().map { snapshot ->
+                    snapshot.toObjects(BuyerProductRequest::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                        .sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                }
+        )
+    }
+
+    suspend fun createBuyerRequest(request: BuyerProductRequest): Result<String> {
+        var docPath = "buyer_requests"
+        return try {
+            val uid = requireUserId()
+            require(request.title.trim().length in 3..100) { "اكتب اسم المنتج المطلوب." }
+            require(request.description.length <= 500)
+            require(request.minPriceEgp == null || request.minPriceEgp >= 0L)
+            require(request.maxPriceEgp == null || request.maxPriceEgp >= 0L)
+            require(request.minPriceEgp == null || request.maxPriceEgp == null || request.minPriceEgp <= request.maxPriceEgp) {
+                "الحد الأدنى للسعر أكبر من الحد الأقصى."
+            }
+            require(isAssiutDairutLocation(request.governorate)) { "اختار مركزاً داخل نطاق مستعملك." }
+            val ref = db.collection("buyer_requests").document()
+            docPath = ref.path
+            ref.set(mapOf(
+                "buyerId" to uid,
+                "buyerName" to request.buyerName.trim().take(60),
+                "title" to request.title.trim().take(100),
+                "description" to request.description.trim().take(500),
+                "category" to request.category,
+                "size" to request.size.take(20),
+                "condition" to request.condition,
+                "governorate" to request.governorate.take(80),
+                "minPriceEgp" to request.minPriceEgp,
+                "maxPriceEgp" to request.maxPriceEgp,
+                "status" to BuyerRequestStatus.OPEN.name,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )).await()
+            Result.success(ref.id)
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun createProductAuction(
+        listing: Listing,
+        startingPriceEgp: Long,
+        minimumIncrementEgp: Long,
+        startsAt: Timestamp,
+        endsAt: Timestamp
+    ): Result<String> {
+        var docPath = "product_auctions"
+        return try {
+            val uid = requireUserId()
+            require(listing.sellerId == uid && listing.status == ListingStatus.AVAILABLE.name) {
+                "يمكنك إنشاء مزاد لإعلان متاح تملكه فقط."
+            }
+            require(startingPriceEgp in 10L..500000L && minimumIncrementEgp in 1L..50000L)
+            require(endsAt > startsAt && endsAt > Timestamp.now()) { "موعد انتهاء المزاد غير صالح." }
+            val ref = db.collection("product_auctions").document()
+            docPath = ref.path
+            ref.set(mapOf(
+                "listingId" to listing.id,
+                "sellerId" to uid,
+                "sellerName" to listing.sellerName.take(60),
+                "title" to listing.title.take(100),
+                "imageUrl" to (listing.imageUrl ?: ""),
+                "startingPriceEgp" to startingPriceEgp,
+                "currentPriceEgp" to startingPriceEgp,
+                "minimumIncrementEgp" to minimumIncrementEgp,
+                "startsAt" to startsAt,
+                "endsAt" to endsAt,
+                "status" to AuctionStatus.SCHEDULED.name,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )).await()
+            Result.success(ref.id)
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun placeAuctionBid(auction: ProductAuction, amountEgp: Long, bidderName: String): Result<String> {
+        var docPath = "auction_bids"
+        return try {
+            val uid = requireUserId()
+            require(auction.id.isNotBlank() && auction.sellerId != uid)
+            require(auction.status == AuctionStatus.LIVE.name) { "المزاد لم يبدأ أو انتهى." }
+            require(auction.endsAt != null && auction.endsAt > Timestamp.now()) { "انتهى وقت المزاد." }
+            require(amountEgp >= auction.currentPriceEgp + auction.minimumIncrementEgp) { "المزايدة أقل من الحد المطلوب." }
+            val ref = db.collection("auction_bids").document()
+            docPath = ref.path
+            ref.set(mapOf(
+                "auctionId" to auction.id,
+                "bidderId" to uid,
+                "bidderName" to bidderName.trim().take(60),
+                "amountEgp" to amountEgp,
+                "createdAt" to FieldValue.serverTimestamp()
+            )).await()
+            Result.success(ref.id)
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
 }
