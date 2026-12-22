@@ -47,7 +47,7 @@ const normalizeCategory = (value) => {
   if (category === "SHOES") return "WOMEN_SHOES";
   return category;
 };
-const isLaunchArea = (value) => /ملوي|ديروط/.test(String(value || ""));
+const isLaunchArea = (value) => /ملوي|المنيا|المنيا|ديروط|أسيوط|اسيوط|أبو تيج|أبوتيج|القوصية|منفلوط|صدفا|الغنايم|الفتح|البداري|ساحل سليم|أبنوب|أبنوب|ديرمواس|أبو قرقاص|سمالوط|مطاي|بني مزار|مغاغة|العدوة/.test(String(value || ""));
 const conditionNames = { NEW_WITH_TAGS:"جديد بالتيكت", LIKE_NEW:"كالجديد", GOOD:"استعمال نظيف ممتاز", FAIR:"حالة جيدة" };
 const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 function toast(message) { const el=$("#toast"); el.textContent=message; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2600); }
