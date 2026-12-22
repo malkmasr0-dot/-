@@ -14,6 +14,7 @@ import com.example.model.ListingReport
 import com.example.model.ListingStatus
 import com.example.model.MarketplaceConversation
 import com.example.model.MarketplaceMessage
+import com.example.model.MarketplaceNotification
 import com.example.model.Order
 import com.example.model.OrderDispute
 import com.example.model.OrderStatus
