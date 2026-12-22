@@ -2259,6 +2259,42 @@ class MarketplaceRepository(
         )
     }
 
+    fun observePendingSellerVerificationsForAdmin(): Flow<List<SellerVerification>> = flow {
+        requireUserId()
+        emitAll(
+            db.collection("seller_verifications")
+                .whereEqualTo("status", SellerVerificationStatus.PENDING.name)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(SellerVerification::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                        .sortedBy { it.submittedAt ?: Timestamp(0, 0) }
+                }
+        )
+    }
+
+    suspend fun reviewSellerVerification(sellerId: String, status: String): Result<Unit> {
+        val docPath = "seller_verifications/$sellerId"
+        return try {
+            requireUserId()
+            require(sellerId.isNotBlank()) { "معرف البائعة غير صالح." }
+            require(status in setOf(SellerVerificationStatus.VERIFIED.name, SellerVerificationStatus.REJECTED.name)) {
+                "حالة التوثيق غير صالحة."
+            }
+            db.collection("seller_verifications").document(sellerId).update(
+                mapOf(
+                    "status" to status,
+                    "reviewerId" to auth.currentUser?.uid,
+                    "reviewedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
     suspend fun submitSellerVerification(documentType: String, documentReference: String): Result<Unit> {
         val docPath = "seller_verifications/" + (auth.currentUser?.uid.orEmpty())
         return try {
