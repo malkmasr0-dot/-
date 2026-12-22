@@ -316,11 +316,26 @@ async function checkPriceAlertsAgainstCurrentListings() {
     for (const alert of activeAlerts) {
       const listing = state.listings.find(item => item.id === alert.listingId);
       if (!listing || Number(listing.priceEgp) > Number(alert.targetPriceEgp)) continue;
-      await updateDoc(doc(db, "price_alerts", alert.id), {
+      const batch = writeBatch(db);
+      batch.update(doc(db, "price_alerts", alert.id), {
         isActive: false,
         lastKnownPriceEgp: Number(listing.priceEgp),
         updatedAt: serverTimestamp()
       });
+      const notificationRef = doc(collection(db, "users", uid, "notifications"));
+      batch.set(notificationRef, {
+        senderId: uid,
+        recipientId: uid,
+        type: "PRICE_ALERT",
+        title: "السعر وصل للحد اللي حددته",
+        body: String(alert.listingTitle || "إعلان مستعملك").slice(0, 100) + " أصبح بسعر " + money(listing.priceEgp),
+        conversationId: "",
+        listingId: alert.listingId,
+        alertId: alert.id,
+        read: false,
+        createdAt: serverTimestamp()
+      });
+      await batch.commit();
       toast("السعر نزل! " + alert.listingTitle + " وصل إلى " + money(listing.priceEgp));
     }
   } catch (error) {
@@ -1099,7 +1114,7 @@ function openNotifications() {
     const unreadCount = items.filter(item => item.read !== true).length;
     if (badge) { badge.textContent = unreadCount > 9 ? "9+" : String(unreadCount); badge.hidden = unreadCount === 0; }
     $("#notification-list").innerHTML = items.length ? items.map(item => `
-      <button type="button" class="notification-row" data-notification-conversation="${safe(item.conversationId)}" data-notification-id="${safe(item.id)}">
+      <button type="button" class="notification-row" data-notification-conversation="${safe(item.conversationId)}" data-notification-listing="${safe(item.listingId || "")}" data-notification-id="${safe(item.id)}">
         <b>${safe(item.title || "إشعار جديد")}</b><span>${safe(item.body || "")}</span>
         <small>${item.createdAt?.toDate ? item.createdAt.toDate().toLocaleString("ar-EG") : "الآن"}</small>
       </button>`).join("") : '<p class="dialog-sub">مفيش إشعارات جديدة.</p>';
@@ -1109,15 +1124,26 @@ function openNotifications() {
   });
 }
 $("#notification-list").addEventListener("click", event => {
-  const row = event.target.closest("[data-notification-conversation]");
+  const row = event.target.closest("[data-notification-id]");
   if (!row) return;
-  const conversationId = row.dataset.notificationConversation;
+  const conversationId = row.dataset.notificationConversation || "";
   const notificationId = row.dataset.notificationId;
+  const listingId = row.dataset.notificationListing || "";
   if (state.user && notificationId) {
     updateDoc(doc(db, "users", state.user.uid, "notifications", notificationId), { read: true })
       .catch(error => console.warn("Could not mark notification as read:", error));
   }
   $("#notifications-dialog").close();
-  openMessages();
-  openConversation(conversationId);
+  if (conversationId) {
+    openMessages();
+    openConversation(conversationId);
+    return;
+  }
+  if (listingId) {
+    const card = [...document.querySelectorAll("#product-grid [data-id]")]
+      .find(element => element.dataset.id === listingId);
+    if (card) { card.click(); return; }
+  }
+  const body = row.querySelector("span")?.textContent?.trim();
+  if (body) toast(body);
 });

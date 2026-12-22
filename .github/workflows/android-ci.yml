@@ -9,6 +9,7 @@ on:
       - "settings.gradle.kts"
       - "gradle.properties"
       - "gradlew"
+      - "web/**"
       - ".github/workflows/android-ci.yml"
   push:
     branches:
@@ -44,6 +45,9 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate storefront JavaScript
+        run: node --input-type=module --check < web/app.js
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew

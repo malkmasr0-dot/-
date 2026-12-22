@@ -5,6 +5,7 @@ const {
 } = require("@firebase/rules-unit-testing");
 const { test, before, after, beforeEach } = require("node:test");
 const fs = require("node:fs");
+const assert = require("node:assert/strict");
 
 let testEnv;
 const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
@@ -446,4 +447,136 @@ test("Saved searches: private to owner, schema-validated, immutable except owner
       })
   );
   await assertSucceeds(ref.delete());
+});
+
+// --- PRICE ALERT NOTIFICATION ATOMICITY ---
+
+test("Price alert: buyer can atomically trigger one in-app alert after the listing reaches target", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const created = pastDate(10000);
+  await assertSucceeds(aliceDb.collection("listings").doc("price_drop_listing").set({
+    sellerId: ALICE_UID,
+    sellerName: "نور",
+    title: "حذاء تجريبي",
+    description: "وصف منتج لاختبار تنبيه السعر",
+    category: "WOMEN_SHOES",
+    size: "38",
+    condition: "GOOD",
+    governorate: "ملوي - المدينة",
+    priceEgp: 600,
+    featuredTier: "STANDARD",
+    boostFeePaidEgp: 0,
+    status: "AVAILABLE",
+    createdAt: created,
+    updatedAt: created,
+  }));
+  await assertSucceeds(bobDb.collection("price_alerts").doc("alert_bob_1").set({
+    userId: BOB_UID,
+    listingId: "price_drop_listing",
+    listingTitle: "حذاء تجريبي",
+    targetPriceEgp: 300,
+    lastKnownPriceEgp: 600,
+    isActive: true,
+    createdAt: created,
+    updatedAt: created,
+  }));
+  await assertSucceeds(aliceDb.collection("listings").doc("price_drop_listing").update({
+    priceEgp: 250,
+    updatedAt: pastDate(1000),
+  }));
+  const batch = bobDb.batch();
+  batch.update(bobDb.collection("price_alerts").doc("alert_bob_1"), {
+    isActive: false,
+    lastKnownPriceEgp: 250,
+    updatedAt: pastDate(500),
+  });
+  batch.set(bobDb.collection("users").doc(BOB_UID).collection("notifications").doc("price_notice_1"), {
+    senderId: BOB_UID,
+    recipientId: BOB_UID,
+    type: "PRICE_ALERT",
+    title: "السعر وصل للحد اللي حددته",
+    body: "حذاء تجريبي أصبح بسعر 250 ج.م",
+    conversationId: "",
+    listingId: "price_drop_listing",
+    alertId: "alert_bob_1",
+    read: false,
+    createdAt: pastDate(500),
+  });
+  await assertSucceeds(batch.commit());
+
+  // A second notification cannot be attached to an already-triggered alert.
+  await assertFails(
+    bobDb.collection("users").doc(BOB_UID).collection("notifications").doc("price_notice_duplicate").set({
+      senderId: BOB_UID,
+      recipientId: BOB_UID,
+      type: "PRICE_ALERT",
+      title: "تكرار غير مسموح",
+      body: "لا يجب تكرار التنبيه",
+      conversationId: "",
+      listingId: "price_drop_listing",
+      alertId: "alert_bob_1",
+      read: false,
+      createdAt: pastDate(400),
+    })
+  );
+});
+
+test("Price alert: users cannot forge a notification without the matching triggered alert", async () => {
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  await assertFails(
+    bobDb.collection("users").doc(BOB_UID).collection("notifications").doc("fake_price_notice").set({
+      senderId: BOB_UID,
+      recipientId: BOB_UID,
+      type: "PRICE_ALERT",
+      title: "تنبيه مزيف",
+      body: "رسالة مزيفة",
+      conversationId: "",
+      listingId: "not_a_real_listing",
+      alertId: "not_a_real_alert",
+      read: false,
+      createdAt: pastDate(),
+    })
+  );
+});
+
+// --- SELLER VERIFICATION ADMIN REVIEW ---
+
+test("Seller verification: only verified admin can list and approve pending seller documents", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
+    email: ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const created = pastDate(10000);
+
+  await assertSucceeds(aliceDb.collection("seller_verifications").doc(ALICE_UID).set({
+    sellerId: ALICE_UID,
+    sellerName: "نور علي",
+    status: "PENDING",
+    documentType: "بطاقة شخصية",
+    documentReference: "private-document-reference",
+    submittedAt: created,
+  }));
+
+  await assertFails(bobDb.collection("seller_verifications").where("status", "==", "PENDING").get());
+  await assertSucceeds(
+    adminDb.collection("seller_verifications").where("status", "==", "PENDING").get()
+  );
+
+  await assertFails(aliceDb.collection("seller_verifications").doc(ALICE_UID).update({
+    status: "VERIFIED",
+    reviewerId: ALICE_UID,
+    reviewedAt: pastDate(1000),
+  }));
+
+  await assertSucceeds(adminDb.collection("seller_verifications").doc(ALICE_UID).update({
+    status: "VERIFIED",
+    reviewerId: ADMIN_UID,
+    reviewedAt: pastDate(1000),
+  }));
+
+  const approved = await aliceDb.collection("seller_verifications").doc(ALICE_UID).get();
+  assert.equal(approved.data().status, "VERIFIED");
 });

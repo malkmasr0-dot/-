@@ -481,17 +481,32 @@ service cloud.firestore {
       allow create: if isSignedIn() &&
         request.auth.uid == incoming().senderId &&
         incoming().recipientId == userId &&
-        incoming().type == 'MESSAGE' &&
         incoming().read == false &&
         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 100 &&
         incoming().body is string && incoming().body.size() <= 200 &&
-        incoming().conversationId is string &&
-        exists(/databases/$(database)/documents/conversations/$(incoming().conversationId)) &&
-        request.auth.uid in get(/databases/$(database)/documents/conversations/$(incoming().conversationId)).data.participants &&
-        userId in get(/databases/$(database)/documents/conversations/$(incoming().conversationId)).data.participants &&
         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
-        incoming().keys().hasAll(['senderId', 'recipientId', 'type', 'title', 'body', 'conversationId', 'read', 'createdAt']) &&
-        incoming().keys().hasOnly(['senderId', 'recipientId', 'type', 'title', 'body', 'conversationId', 'read', 'createdAt']);
+        (
+          (incoming().type == 'MESSAGE' &&
+            incoming().conversationId is string &&
+            exists(/databases/$(database)/documents/conversations/$(incoming().conversationId)) &&
+            request.auth.uid in get(/databases/$(database)/documents/conversations/$(incoming().conversationId)).data.participants &&
+            userId in get(/databases/$(database)/documents/conversations/$(incoming().conversationId)).data.participants &&
+            incoming().keys().hasAll(['senderId', 'recipientId', 'type', 'title', 'body', 'conversationId', 'read', 'createdAt']) &&
+            incoming().keys().hasOnly(['senderId', 'recipientId', 'type', 'title', 'body', 'conversationId', 'read', 'createdAt']))
+          ||
+          (incoming().type == 'PRICE_ALERT' &&
+            request.auth.uid == userId &&
+            incoming().conversationId == '' &&
+            incoming().listingId is string &&
+            incoming().alertId is string &&
+            getAfter(/databases/$(database)/documents/price_alerts/$(incoming().alertId)).data.userId == userId &&
+            get(/databases/$(database)/documents/price_alerts/$(incoming().alertId)).data.isActive == true &&
+            getAfter(/databases/$(database)/documents/price_alerts/$(incoming().alertId)).data.listingId == incoming().listingId &&
+            getAfter(/databases/$(database)/documents/price_alerts/$(incoming().alertId)).data.isActive == false &&
+            getAfter(/databases/$(database)/documents/price_alerts/$(incoming().alertId)).data.lastKnownPriceEgp <= get(/databases/$(database)/documents/price_alerts/$(incoming().alertId)).data.targetPriceEgp &&
+            incoming().keys().hasAll(['senderId', 'recipientId', 'type', 'title', 'body', 'conversationId', 'listingId', 'alertId', 'read', 'createdAt']) &&
+            incoming().keys().hasOnly(['senderId', 'recipientId', 'type', 'title', 'body', 'conversationId', 'listingId', 'alertId', 'read', 'createdAt']))
+        );
       allow update: if isSignedIn() && request.auth.uid == userId &&
         incoming().diff(existing()).affectedKeys().hasOnly(['read']) &&
         incoming().read == true;

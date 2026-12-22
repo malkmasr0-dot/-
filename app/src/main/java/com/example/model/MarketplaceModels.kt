@@ -437,6 +437,8 @@ data class MarketplaceNotification(
     val title: String = "",
     val body: String = "",
     val conversationId: String = "",
+    val listingId: String? = null,
+    val alertId: String? = null,
     val read: Boolean = false,
     @ServerTimestamp val createdAt: Timestamp? = null
 )

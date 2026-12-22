@@ -33,6 +33,7 @@ import com.example.model.ListingPriceAlert
 import com.example.model.RewardTransaction
 import com.example.model.RewardWallet
 import com.example.model.SellerVerification
+import com.example.model.SellerVerificationStatus
 import com.example.model.AuctionBid
 import com.example.model.ProductAuction
 import com.example.model.BuyerProductRequest
@@ -2030,11 +2031,28 @@ class MarketplaceRepository(
             val uid = requireUserId()
             require(alert.id.isNotBlank() && alert.userId == uid)
             require(currentPriceEgp in 0L..500000L)
-            db.collection("price_alerts").document(alert.id).update(mapOf(
-                "isActive" to false,
-                "lastKnownPriceEgp" to currentPriceEgp,
-                "updatedAt" to FieldValue.serverTimestamp()
-            )).await()
+            val alertRef = db.collection("price_alerts").document(alert.id)
+            val notificationRef = db.collection("users").document(uid).collection("notifications").document()
+            val now = FieldValue.serverTimestamp()
+            db.runBatch { batch ->
+                batch.update(alertRef, mapOf(
+                    "isActive" to false,
+                    "lastKnownPriceEgp" to currentPriceEgp,
+                    "updatedAt" to now
+                ))
+                batch.set(notificationRef, mapOf(
+                    "senderId" to uid,
+                    "recipientId" to uid,
+                    "type" to "PRICE_ALERT",
+                    "title" to "السعر وصل للحد اللي حددته",
+                    "body" to "${alert.listingTitle} أصبح بسعر ${currentPriceEgp} ج.م",
+                    "conversationId" to "",
+                    "listingId" to alert.listingId,
+                    "alertId" to alert.id,
+                    "read" to false,
+                    "createdAt" to now
+                ))
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
@@ -2257,6 +2275,42 @@ class MarketplaceRepository(
                 snapshot.toObject(SellerVerification::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
             }
         )
+    }
+
+    fun observePendingSellerVerificationsForAdmin(): Flow<List<SellerVerification>> = flow {
+        requireUserId()
+        emitAll(
+            db.collection("seller_verifications")
+                .whereEqualTo("status", SellerVerificationStatus.PENDING.name)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(SellerVerification::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                        .sortedBy { it.submittedAt ?: Timestamp(0, 0) }
+                }
+        )
+    }
+
+    suspend fun reviewSellerVerification(sellerId: String, status: String): Result<Unit> {
+        val docPath = "seller_verifications/$sellerId"
+        return try {
+            requireUserId()
+            require(sellerId.isNotBlank()) { "معرف البائعة غير صالح." }
+            require(status in setOf(SellerVerificationStatus.VERIFIED.name, SellerVerificationStatus.REJECTED.name)) {
+                "حالة التوثيق غير صالحة."
+            }
+            db.collection("seller_verifications").document(sellerId).update(
+                mapOf(
+                    "status" to status,
+                    "reviewerId" to auth.currentUser?.uid,
+                    "reviewedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
     }
 
     suspend fun submitSellerVerification(documentType: String, documentReference: String): Result<Unit> {

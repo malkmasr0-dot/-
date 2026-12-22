@@ -69,6 +69,7 @@ import com.example.model.OrderStatus
 import com.example.model.PlatformConfig
 import com.example.model.PromoCode
 import com.example.model.ReportStatus
+import com.example.model.SellerVerification
 import com.example.ui.components.ErrorBannerCard
 import com.example.util.formatEgp
 
@@ -82,6 +83,7 @@ fun OwnerAdminScreen(
     promoCodesState: UiState<List<PromoCode>>,
     brokersState: UiState<List<BrokerProfile>>,
     orderDisputesState: UiState<List<OrderDispute>>,
+    sellerVerificationsState: UiState<List<SellerVerification>>,
     isSubmitting: Boolean,
     onBack: () -> Unit,
     onUpdateConfig: (commissionPercent: Long, boostFeeEgp: Long) -> Unit,
@@ -91,7 +93,8 @@ fun OwnerAdminScreen(
     onToggleBrokerActive: (code: String, isActive: Boolean) -> Unit,
     onRemoveListing: (listingId: String, reportId: String?) -> Unit,
     onResolveReport: (reportId: String, status: ReportStatus) -> Unit,
-    onResolveOrderDispute: (disputeId: String, status: String) -> Unit
+    onResolveOrderDispute: (disputeId: String, status: String) -> Unit,
+    onReviewSellerVerification: (sellerId: String, status: String) -> Unit
 ) {
     BackHandler(onBack = onBack)
 
@@ -113,6 +116,7 @@ fun OwnerAdminScreen(
     val promoCodes = (promoCodesState as? UiState.Success)?.data.orEmpty()
     val brokers = (brokersState as? UiState.Success)?.data.orEmpty()
     val orderDisputes = (orderDisputesState as? UiState.Success)?.data.orEmpty()
+    val sellerVerifications = (sellerVerificationsState as? UiState.Success)?.data.orEmpty()
 
     val deliveredOrders = orders.filter { it.statusEnum() == OrderStatus.DELIVERED }
     val pendingOrders = orders.filter {
@@ -561,6 +565,83 @@ fun OwnerAdminScreen(
                                                 onToggleBrokerActive(broker.code, checked)
                                             }
                                         )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.AdminPanelSettings,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "طلبات توثيق البائعات (${sellerVerifications.size})",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                when (sellerVerificationsState) {
+                    is UiState.Loading -> item {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height(90.dp),
+                            contentAlignment = Alignment.Center
+                        ) { CircularProgressIndicator() }
+                    }
+                    is UiState.Error -> item {
+                        ErrorBannerCard(message = sellerVerificationsState.message)
+                    }
+                    is UiState.Success -> {
+                        if (sellerVerifications.isEmpty()) {
+                            item {
+                                Text(
+                                    "لا توجد طلبات توثيق معلقة حالياً.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        } else {
+                            items(sellerVerifications, key = { "seller-verification-${it.sellerId}" }) { verification ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                                    )
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(verification.sellerName, fontWeight = FontWeight.Bold)
+                                        Text("نوع المستند: ${verification.documentType}")
+                                        Text(
+                                            text = "مرجع المستند: ${verification.documentReference}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            OutlinedButton(
+                                                onClick = { onReviewSellerVerification(verification.sellerId, "REJECTED") },
+                                                enabled = !isSubmitting,
+                                                modifier = Modifier.weight(1f)
+                                            ) { Text("رفض الطلب") }
+                                            Button(
+                                                onClick = { onReviewSellerVerification(verification.sellerId, "VERIFIED") },
+                                                enabled = !isSubmitting,
+                                                modifier = Modifier.weight(1f)
+                                            ) { Text("توثيق البائعة") }
+                                        }
                                     }
                                 }
                             }

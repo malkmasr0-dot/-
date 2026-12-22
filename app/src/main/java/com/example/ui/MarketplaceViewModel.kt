@@ -234,6 +234,13 @@ class MarketplaceViewModel(
             MutableStateFlow(UiState.Success(emptyList()))
         }
 
+    val pendingSellerVerificationsState: StateFlow<UiState<List<SellerVerification>>> =
+        if (isAdminUser) {
+            repository.observePendingSellerVerificationsForAdmin().toUiStateFlow("pending_seller_verifications")
+        } else {
+            MutableStateFlow(UiState.Success(emptyList()))
+        }
+
     val adminOrderDisputesState: StateFlow<UiState<List<OrderDispute>>> =
         if (isAdminUser) {
             repository.observeOrderDisputesForAdmin().toUiStateFlow("admin_order_disputes")
@@ -1165,6 +1172,20 @@ class MarketplaceViewModel(
                 _messages.trySend("تم تحديث حالة شكوى الطلب")
             }.onFailure { err ->
                 _messages.trySend(err.localizedMessage ?: "تعذر تحديث الشكوى")
+            }
+        }
+    }
+
+    fun reviewSellerVerification(sellerId: String, status: String) {
+        if (!isAdminUser) return
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val result = repository.reviewSellerVerification(sellerId, status)
+            _isSubmitting.value = false
+            result.onSuccess {
+                _messages.trySend(if (status == "VERIFIED") "تم توثيق البائعة بنجاح" else "تم رفض طلب التوثيق")
+            }.onFailure { err ->
+                _messages.trySend(err.localizedMessage ?: "تعذر تحديث طلب التوثيق")
             }
         }
     }
