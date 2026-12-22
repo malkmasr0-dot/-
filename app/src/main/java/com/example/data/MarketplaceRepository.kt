@@ -73,18 +73,18 @@ class MarketplaceRepository(
         try {
             connection.outputStream.use { output ->
                 fun field(name: String, fieldValue: String) {
-                    output.write("--$boundary\\r\\n".toByteArray())
-                    output.write("Content-Disposition: form-data; name=\"$name\"\\r\\n\\r\\n".toByteArray())
+                    output.write("--$boundary\r\n".toByteArray())
+                    output.write("Content-Disposition: form-data; name=\"$name\"\r\n\r\n".toByteArray())
                     output.write(fieldValue.toByteArray())
-                    output.write("\\r\\n".toByteArray())
+                    output.write("\r\n".toByteArray())
                 }
                 field("upload_preset", "mosta3mlak_upload")
                 field("folder", "mosta3mlak/listings")
-                output.write("--$boundary\\r\\n".toByteArray())
-                output.write("Content-Disposition: form-data; name=\"file\"; filename=\"$listingId.jpg\"\\r\\n".toByteArray())
-                output.write("Content-Type: image/jpeg\\r\\n\\r\\n".toByteArray())
+                output.write("--$boundary\r\n".toByteArray())
+                output.write("Content-Disposition: form-data; name=\"file\"; filename=\"$listingId.jpg\"\r\n".toByteArray())
+                output.write("Content-Type: image/jpeg\r\n\r\n".toByteArray())
                 output.write(bytes)
-                output.write("\\r\\n--$boundary--\\r\\n".toByteArray())
+                output.write("\r\n--$boundary--\r\n".toByteArray())
             }
             val status = connection.responseCode
             val response = (if (status in 200..299) connection.inputStream else connection.errorStream)
