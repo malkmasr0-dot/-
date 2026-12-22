@@ -65,6 +65,7 @@ import com.example.model.ClothingCategory
 import com.example.model.DEMO_CATALOG_ITEMS
 import com.example.model.ItemCondition
 import com.example.model.Listing
+import com.example.model.SavedSearch
 import com.example.model.SHOE_SIZES
 import com.example.model.SortOption
 import com.example.ui.BrowseFilters
@@ -88,7 +89,11 @@ fun BrowseScreen(
     allAvailableListings: List<Listing>,
     filters: BrowseFilters,
     favoriteIds: Set<String>,
+    savedSearches: List<SavedSearch>,
     onSearchChange: (String) -> Unit,
+    onSaveSearch: () -> Unit,
+    onApplySavedSearch: (SavedSearch) -> Unit,
+    onDeleteSavedSearch: (String) -> Unit,
     onDepartmentSelect: (DepartmentFilter) -> Unit,
     onCategorySelect: (ClothingCategory?) -> Unit,
     onSizeSelect: (String?) -> Unit,
@@ -212,6 +217,41 @@ fun BrowseScreen(
                             .fillMaxWidth()
                             .testTag("browse_search_input")
                     )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = onSaveSearch) {
+                            Text("♡ حفظ البحث الحالي", fontWeight = FontWeight.Bold)
+                        }
+                        Text(
+                            text = if (savedSearches.isEmpty()) "بحثاتي المحفوظة" else "بحثاتي (${savedSearches.size})",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    if (savedSearches.isNotEmpty()) {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            items(savedSearches, key = { it.id }) { saved ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    FilterChip(
+                                        selected = false,
+                                        onClick = { onApplySavedSearch(saved) },
+                                        label = { Text(saved.name, maxLines = 1) }
+                                    )
+                                    TextButton(
+                                        onClick = { onDeleteSavedSearch(saved.id) },
+                                        contentPadding = PaddingValues(horizontal = 4.dp)
+                                    ) { Text("×") }
+                                }
+                            }
+                        }
+                    }
 
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
