@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, setPersistence, browserLocalPersistence, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-import { getFirestore, collection, query, where, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import { getFirestore, collection, query, where, getDocs, addDoc, serverTimestamp, doc, getDoc, setDoc, updateDoc, writeBatch, onSnapshot, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js";
 
 // Public Firebase client configuration for the existing مستعملك project.
@@ -21,7 +21,10 @@ const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
 
 const $ = (s) => document.querySelector(s);
-const state = { user: null, listings: [], category: "ALL", search: "", view: "all" };
+const state = { user: null, listings: [], category: "ALL", search: "", view: "all", activeConversationId: null, conversations: [] };
+let conversationsUnsubscribe = null;
+let messagesUnsubscribe = null;
+let notificationsUnsubscribe = null;
 const money = (v) => new Intl.NumberFormat("ar-EG").format(Number(v || 0)) + " ج.م";
 const MARKET_CATEGORIES = [
   ["WOMEN_SHOES","شوزات حريمي","👠","photo-1543163521-1bf539c55dd2"],
@@ -274,9 +277,9 @@ $("#product-grid").addEventListener("click",e=>{
     <h2>${safe(item.title)}</h2><div class="detail-price">${money(item.priceEgp)}</div>
     <div class="detail-meta"><span>${safe(categoryNames[item.category]||"منتج")}</span><span>${safe(conditionNames[item.condition]||"متاح")}</span><span>المقاس: ${safe(item.size||"—")}</span><span>📍 ${safe(item.governorate||"ملوي")}</span></div>
     <p class="detail-desc">${safe(item.description||"لا يوجد وصف إضافي.")}</p><p class="detail-desc">البائع: ${safe(item.sellerName||"عضو مستعملك")}</p>
-    <button class="btn btn-primary btn-submit" id="detail-contact">التواصل المباشر قريبًا</button>`;
+    <button class="btn btn-primary btn-submit" id="detail-contact">راسل البائع</button>`;
   $("#detail-dialog").showModal();
-  $("#detail-contact").addEventListener("click",()=>toast("التواصل المباشر من الموقع لسه مش متاح."));
+  $("#detail-contact").addEventListener("click",()=>startConversation(item));
 });
 async function uploadListingImage(file) {
   if (!file || !file.size) return null;
@@ -365,6 +368,168 @@ $("#my-listings-nav").addEventListener("click",()=>{
   state.view="mine";state.category="ALL";render();
   $("#product-grid").scrollIntoView({behavior:"smooth",block:"start"});
 });
-$("#messages-nav").addEventListener("click",()=>toast("المحادثات قيد التجهيز."));
+$("#messages-nav").addEventListener("click",openMessages);
 $("#more-nav").addEventListener("click",()=>{$("#how")?.scrollIntoView({behavior:"smooth",block:"start"});});
-$("#notification-btn").addEventListener("click",()=>toast("مركز الإشعارات قيد التجهيز."));
+$("#notification-btn").addEventListener("click",openNotifications);
+
+
+// Realtime buyer/seller conversations and private in-app notifications.
+function openMessages() {
+  if (!state.user) { toast("سجّل الدخول لعرض محادثاتك."); login(); return; }
+  $("#messages-dialog").showModal();
+  if (conversationsUnsubscribe) conversationsUnsubscribe();
+  const conversationsQuery = query(
+    collection(db, "conversations"),
+    where("participants", "array-contains", state.user.uid)
+  );
+  conversationsUnsubscribe = onSnapshot(conversationsQuery, snapshot => {
+    state.conversations = snapshot.docs.map(item => ({ id: item.id, ...item.data() }))
+      .sort((a,b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
+    renderConversationList();
+  }, error => {
+    console.error("Conversation listener failed:", error);
+    $("#conversation-list").innerHTML = '<p class="dialog-sub">تعذر تحميل المحادثات. حاول مرة تانية.</p>';
+  });
+}
+function renderConversationList() {
+  const host = $("#conversation-list");
+  if (!state.conversations.length) {
+    host.innerHTML = '<p class="dialog-sub">لسه مفيش محادثات. افتح إعلان واضغط «راسل البائع».</p>';
+    return;
+  }
+  host.innerHTML = state.conversations.map(item => {
+    const otherName = item.buyerId === state.user.uid ? (item.sellerName || "البائع") : (item.buyerName || "المشتري");
+    return `<button type="button" class="conversation-row ${item.id === state.activeConversationId ? "active" : ""}" data-conversation-id="${safe(item.id)}">
+      <b>${safe(item.listingTitle || "محادثة مستعملك")}</b>
+      <span>${safe(otherName)}</span>
+      <small>${safe(item.lastMessage || "ابدأ المحادثة")}</small>
+    </button>`;
+  }).join("");
+}
+async function startConversation(listing) {
+  if (!state.user) { toast("سجّل الدخول الأول عشان تراسل البائع."); login(); return; }
+  if (!listing.sellerId || listing.sellerId === state.user.uid) {
+    toast("ده إعلانك؛ مش محتاج تراسل نفسك.");
+    return;
+  }
+  const participants = [state.user.uid, listing.sellerId].sort();
+  const conversationId = [listing.id, ...participants].join("__");
+  const conversationRef = doc(db, "conversations", conversationId);
+  try {
+    const existing = await getDoc(conversationRef);
+    if (!existing.exists()) {
+      await setDoc(conversationRef, {
+        listingId: listing.id,
+        listingTitle: String(listing.title || "إعلان مستعملك").slice(0,100),
+        buyerId: state.user.uid,
+        sellerId: listing.sellerId,
+        buyerName: String(state.user.displayName || "مستخدم مستعملك").slice(0,60),
+        sellerName: String(listing.sellerName || "البائع").slice(0,60),
+        participants,
+        lastMessage: "",
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    }
+    $("#detail-dialog").close();
+    $("#messages-dialog").showModal();
+    openMessages();
+    openConversation(conversationId);
+  } catch (error) {
+    console.error("Could not start conversation:", error);
+    toast(error.code === "permission-denied" ? "تعذر بدء المحادثة بسبب صلاحيات قاعدة البيانات." : "تعذر فتح المحادثة. حاول تاني.");
+  }
+}
+function openConversation(conversationId) {
+  const conversation = state.conversations.find(item => item.id === conversationId);
+  state.activeConversationId = conversationId;
+  renderConversationList();
+  if (conversation) {
+    const otherName = conversation.buyerId === state.user.uid ? (conversation.sellerName || "البائع") : (conversation.buyerName || "المشتري");
+    $("#chat-heading").textContent = `${otherName} — ${conversation.listingTitle || "إعلان"}`;
+  } else {
+    $("#chat-heading").textContent = "محادثة مستعملك";
+  }
+  $("#chat-input").disabled = false;
+  $("#chat-form").querySelector("button").disabled = false;
+  if (messagesUnsubscribe) messagesUnsubscribe();
+  const messagesQuery = query(
+    collection(db, "conversations", conversationId, "messages"),
+    orderBy("createdAt", "asc"),
+    limit(150)
+  );
+  messagesUnsubscribe = onSnapshot(messagesQuery, snapshot => {
+    const messages = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+    $("#chat-thread").innerHTML = messages.length ? messages.map(message => `
+      <div class="chat-bubble ${message.senderId === state.user.uid ? "mine" : "theirs"}">
+        <p>${safe(message.text)}</p><small>${message.createdAt?.toDate ? message.createdAt.toDate().toLocaleString("ar-EG") : "الآن"}</small>
+      </div>`).join("") : '<p class="dialog-sub">ابدأ المحادثة برسالة للبائع.</p>';
+    $("#chat-thread").scrollTop = $("#chat-thread").scrollHeight;
+  }, error => {
+    console.error("Messages listener failed:", error);
+    $("#chat-thread").innerHTML = '<p class="dialog-sub">تعذر تحميل الرسائل.</p>';
+  });
+}
+$("#conversation-list").addEventListener("click", event => {
+  const row = event.target.closest("[data-conversation-id]");
+  if (row) openConversation(row.dataset.conversationId);
+});
+$("#chat-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const input = $("#chat-input");
+  const text = input.value.trim();
+  if (!text || !state.user || !state.activeConversationId) return;
+  const conversation = state.conversations.find(item => item.id === state.activeConversationId);
+  if (!conversation) { toast("المحادثة غير متاحة. افتحها من جديد."); return; }
+  const recipientId = conversation.participants.find(uid => uid !== state.user.uid);
+  const button = event.currentTarget.querySelector("button");
+  button.disabled = true;
+  try {
+    const batch = writeBatch(db);
+    const messageRef = doc(collection(db, "conversations", conversation.id, "messages"));
+    const notificationRef = doc(collection(db, "users", recipientId, "notifications"));
+    const now = serverTimestamp();
+    batch.set(messageRef, { senderId: state.user.uid, recipientId, text, createdAt: now });
+    batch.update(doc(db, "conversations", conversation.id), { lastMessage: text.slice(0,2000), lastMessageAt: now, updatedAt: now });
+    batch.set(notificationRef, {
+      senderId: state.user.uid, recipientId, type: "MESSAGE",
+      title: "رسالة جديدة على مستعملك", body: text.slice(0,200),
+      conversationId: conversation.id, read: false, createdAt: now
+    });
+    await batch.commit();
+    input.value = "";
+  } catch (error) {
+    console.error("Could not send message:", error);
+    toast(error.code === "permission-denied" ? "قاعدة البيانات رفضت إرسال الرسالة. راجع نشر قواعد المحادثات." : "تعذر إرسال الرسالة.");
+  } finally {
+    button.disabled = false;
+  }
+});
+function openNotifications() {
+  if (!state.user) { toast("سجّل الدخول لعرض إشعاراتك."); login(); return; }
+  $("#notifications-dialog").showModal();
+  if (notificationsUnsubscribe) notificationsUnsubscribe();
+  const notificationsQuery = query(
+    collection(db, "users", state.user.uid, "notifications"),
+    orderBy("createdAt", "desc"),
+    limit(50)
+  );
+  notificationsUnsubscribe = onSnapshot(notificationsQuery, snapshot => {
+    const items = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+    $("#notification-list").innerHTML = items.length ? items.map(item => `
+      <button type="button" class="notification-row" data-notification-conversation="${safe(item.conversationId)}">
+        <b>${safe(item.title || "إشعار جديد")}</b><span>${safe(item.body || "")}</span>
+        <small>${item.createdAt?.toDate ? item.createdAt.toDate().toLocaleString("ar-EG") : "الآن"}</small>
+      </button>`).join("") : '<p class="dialog-sub">مفيش إشعارات جديدة.</p>';
+  }, error => {
+    console.error("Notification listener failed:", error);
+    $("#notification-list").innerHTML = '<p class="dialog-sub">تعذر تحميل الإشعارات.</p>';
+  });
+}
+$("#notification-list").addEventListener("click", event => {
+  const row = event.target.closest("[data-notification-conversation]");
+  if (!row) return;
+  $("#notifications-dialog").close();
+  openMessages();
+  openConversation(row.dataset.notificationConversation);
+});
