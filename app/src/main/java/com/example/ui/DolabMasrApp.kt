@@ -524,6 +524,11 @@ private fun AuthenticatedPlatformShell(
                             viewModel.openConversation(notification.conversationId)
                             currentSection = PlatformSection.MESSAGES
                         }
+                        else if (!notification.listingId.isNullOrBlank()) {
+                            allLiveListings.firstOrNull { it.id == notification.listingId }?.let { listing ->
+                                selectedListing = listing
+                            }
+                        }
                     }
                 )
 
