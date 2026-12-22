@@ -447,3 +447,164 @@ test("Saved searches: private to owner, schema-validated, immutable except owner
   );
   await assertSucceeds(ref.delete());
 });
+
+
+// --- 5. NEW MARKETPLACE FEATURES: SWAPS, AUCTIONS, PRICE ALERTS ---
+
+async function seedFeatureListing(id, sellerId, status = "AVAILABLE", priceEgp = 500) {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().collection("listings").doc(id).set({
+      sellerId,
+      sellerName: sellerId === ALICE_UID ? "نور علي" : "كريم حسن",
+      title: "إعلان اختبار",
+      description: "وصف إعلان للاختبارات الأمنية",
+      category: "WOMEN_SHOES",
+      size: "38",
+      condition: "GOOD",
+      governorate: "ملوي - المدينة",
+      priceEgp,
+      featuredTier: "STANDARD",
+      boostFeePaidEgp: 0,
+      status,
+      createdAt: pastDate(),
+      updatedAt: pastDate(),
+    });
+  });
+}
+
+test("Product swaps: both listings must exist, be available, and belong to the stated owners", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  await seedFeatureListing("swap_target", ALICE_UID);
+  await seedFeatureListing("swap_offer", BOB_UID);
+  await seedFeatureListing("swap_sold", ALICE_UID, "SOLD");
+
+  const validOffer = {
+    listingId: "swap_target",
+    listingTitle: "إعلان نور",
+    listingOwnerId: ALICE_UID,
+    listingOwnerName: "نور علي",
+    offeredListingId: "swap_offer",
+    offeredListingTitle: "إعلان كريم",
+    offeredListingOwnerId: BOB_UID,
+    offeredListingImageUrl: "",
+    note: "ممكن نبدل؟",
+    initiatorId: BOB_UID,
+    recipientId: ALICE_UID,
+    status: "PENDING",
+    createdAt: pastDate(),
+    updatedAt: pastDate(),
+  };
+  await assertSucceeds(bobDb.collection("product_swaps").doc("swap_valid").set(validOffer));
+  await assertFails(bobDb.collection("product_swaps").doc("swap_missing_target").set({
+    ...validOffer, listingId: "missing_listing"
+  }));
+  await assertFails(bobDb.collection("product_swaps").doc("swap_wrong_owner").set({
+    ...validOffer, listingId: "swap_sold"
+  }));
+});
+
+test("Auctions: only an available listing owned by the seller can be auctioned", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  await seedFeatureListing("auction_available", ALICE_UID, "AVAILABLE");
+  await seedFeatureListing("auction_sold", ALICE_UID, "SOLD");
+  const now = Date.now();
+  const auction = {
+    listingId: "auction_available",
+    sellerId: ALICE_UID,
+    sellerName: "نور علي",
+    title: "مزاد اختبار",
+    imageUrl: "",
+    startingPriceEgp: 100,
+    currentPriceEgp: 100,
+    minimumIncrementEgp: 10,
+    startsAt: new Date(now - 60_000),
+    endsAt: new Date(now + 3_600_000),
+    status: "SCHEDULED",
+    createdAt: pastDate(),
+    updatedAt: pastDate(),
+  };
+  await assertSucceeds(aliceDb.collection("product_auctions").doc("auction_valid").set(auction));
+  await assertFails(aliceDb.collection("product_auctions").doc("auction_sold_item").set({
+    ...auction, listingId: "auction_sold"
+  }));
+});
+
+test("Auction bids: a bid must atomically update the auction's current price and winner", async () => {
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().collection("product_auctions").doc("auction_live").set({
+      listingId: "auction_listing",
+      sellerId: ALICE_UID,
+      sellerName: "نور علي",
+      title: "مزاد مباشر",
+      startingPriceEgp: 100,
+      currentPriceEgp: 100,
+      minimumIncrementEgp: 10,
+      startsAt: new Date(Date.now() - 60_000),
+      endsAt: new Date(Date.now() + 3_600_000),
+      status: "LIVE",
+      createdAt: pastDate(),
+      updatedAt: pastDate(),
+    });
+  });
+  const auctionRef = bobDb.collection("product_auctions").doc("auction_live");
+  const bidRef = bobDb.collection("auction_bids").doc("bid_valid");
+  await assertFails(bidRef.set({
+    auctionId: "auction_live",
+    bidderId: BOB_UID,
+    bidderName: "كريم حسن",
+    amountEgp: 110,
+    createdAt: pastDate(),
+  }));
+  const batch = bobDb.batch();
+  batch.set(bidRef, {
+    auctionId: "auction_live",
+    bidderId: BOB_UID,
+    bidderName: "كريم حسن",
+    amountEgp: 110,
+    createdAt: pastDate(),
+  });
+  batch.update(auctionRef, {
+    currentPriceEgp: 110,
+    highestBidderId: BOB_UID,
+    highestBidderName: "كريم حسن",
+    lastBidId: "bid_valid",
+    status: "LIVE",
+    updatedAt: pastDate(),
+  });
+  await assertSucceeds(batch.commit());
+});
+
+test("Price alerts: target must be below the real listing price and trigger only after an actual drop", async () => {
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  await seedFeatureListing("alert_listing", ALICE_UID, "AVAILABLE", 100);
+  const alertRef = bobDb.collection("price_alerts").doc("alert_valid");
+  const alert = {
+    userId: BOB_UID,
+    listingId: "alert_listing",
+    listingTitle: "منتج اختبار",
+    targetPriceEgp: 80,
+    lastKnownPriceEgp: 100,
+    isActive: true,
+    createdAt: pastDate(),
+    updatedAt: pastDate(),
+  };
+  await assertSucceeds(alertRef.set(alert));
+  await assertFails(bobDb.collection("price_alerts").doc("alert_bad_target").set({
+    ...alert, targetPriceEgp: 120
+  }));
+  await assertFails(alertRef.update({
+    isActive: false,
+    lastKnownPriceEgp: 75,
+    updatedAt: pastDate(),
+  }));
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().collection("listings").doc("alert_listing").update({ priceEgp: 75 });
+  });
+  await assertSucceeds(alertRef.update({
+    isActive: false,
+    lastKnownPriceEgp: 75,
+    updatedAt: pastDate(),
+  }));
+});
