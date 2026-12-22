@@ -516,6 +516,9 @@ function openNotifications() {
   );
   notificationsUnsubscribe = onSnapshot(notificationsQuery, snapshot => {
     const items = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+    const badge = $("#notification-btn i");
+    const unreadCount = items.filter(item => item.read !== true).length;
+    if (badge) { badge.textContent = unreadCount > 9 ? "9+" : String(unreadCount); badge.hidden = unreadCount === 0; }
     $("#notification-list").innerHTML = items.length ? items.map(item => `
       <button type="button" class="notification-row" data-notification-conversation="${safe(item.conversationId)}">
         <b>${safe(item.title || "إشعار جديد")}</b><span>${safe(item.body || "")}</span>
@@ -529,7 +532,10 @@ function openNotifications() {
 $("#notification-list").addEventListener("click", event => {
   const row = event.target.closest("[data-notification-conversation]");
   if (!row) return;
+  const conversationId = row.dataset.notificationConversation;
+  const notificationRow = row;
+  const unreadBadge = $("#notification-btn i");
   $("#notifications-dialog").close();
   openMessages();
-  openConversation(row.dataset.notificationConversation);
+  openConversation(conversationId);
 });
