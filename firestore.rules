@@ -223,6 +223,31 @@ service cloud.firestore {
 
       allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
 
+      match /saved_searches/{searchId} {
+        function validSavedSearch(data) {
+          return data.userId == userId &&
+            data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+            data.searchTerm is string && data.searchTerm.size() <= 80 &&
+            data.category in ['ALL', 'WOMEN_SHOES', 'WOMENS_CLOTHING', 'ACCESSORIES', 'BAGS', 'BEAUTY', 'WATCHES'] &&
+            data.location is string && data.location.size() <= 40 &&
+            (data.location == '' || isLaunchLocation(data.location)) &&
+            data.minPriceEgp is int && data.minPriceEgp >= 0 && data.minPriceEgp <= 500000 ||
+            (data.minPriceEgp == null) &&
+            data.maxPriceEgp is int && data.maxPriceEgp >= 0 && data.maxPriceEgp <= 500000 ||
+            (data.maxPriceEgp == null);
+        }
+        allow get, list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() && isValidId(userId) && isValidId(searchId) &&
+          request.auth.uid == userId &&
+          incoming().keys().hasAll(['userId', 'name', 'searchTerm', 'category', 'location', 'minPriceEgp', 'maxPriceEgp', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'searchTerm', 'category', 'location', 'minPriceEgp', 'maxPriceEgp', 'createdAt']) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          validSavedSearch(incoming()) &&
+          (incoming().minPriceEgp == null || incoming().maxPriceEgp == null || incoming().minPriceEgp <= incoming().maxPriceEgp);
+        allow update: if false;
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(searchId);
+      }
+
       match /favorites/{listingId} {
         allow get: if isSignedIn() && isValidId(userId) && isValidId(listingId) && request.auth.uid == userId;
         allow list: if isSignedIn() && request.auth.uid == userId;
