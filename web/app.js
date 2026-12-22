@@ -705,6 +705,17 @@ $("#open-rewards")?.addEventListener("click",async()=>{
   }catch(err){console.error(err);$("#rewards-balance").textContent="تعذر تحميل رصيد النقاط.";}
 });
 
+
+$("#open-buyer-requests")?.addEventListener("click",async()=>{
+  if(!state.user){toast("سجّلي الدخول أولاً");login();return;}
+  $("#buyer-requests-list").innerHTML='<p class="dialog-sub">جاري تحميل الطلبات…</p>';
+  $("#buyer-requests-dialog").showModal();
+  try{
+    const snap=await getDocs(query(collection(db,"buyer_requests"),where("status","==","OPEN"),limit(40)));
+    const requests=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    $("#buyer-requests-list").innerHTML=requests.length?requests.map(r=>'<article class="saved-search-item"><div><b>'+safe(r.title)+'</b><small>'+safe(r.description||"")+' · '+safe(r.governorate||"")+' · '+safe(categoryNames[r.category]||r.category||"")+'</small><small>'+((r.minPriceEgp||r.maxPriceEgp)?'الميزانية: '+money(r.minPriceEgp||0)+' - '+money(r.maxPriceEgp||0):"بدون ميزانية محددة")+'</small></div></article>').join(""):'<p class="dialog-sub">لا توجد طلبات شراء مفتوحة حاليًا.</p>';
+  }catch(err){console.error(err);$("#buyer-requests-list").innerHTML='<p class="dialog-sub">تعذر تحميل طلبات الشراء.</p>';}
+});
 $("#price-alert-form")?.addEventListener("submit",async event=>{
   event.preventDefault();
   const item=activePriceAlertListing;
