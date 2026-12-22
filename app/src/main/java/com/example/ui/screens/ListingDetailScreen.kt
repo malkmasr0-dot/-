@@ -98,6 +98,7 @@ import com.example.util.shareListingMarketingPost
 @Composable
 fun ListingDetailScreen(
     listing: Listing,
+    ownAvailableListings: List<Listing> = emptyList(),
     currentUserId: String,
     defaultBuyerName: String,
     defaultBuyerPhone: String,
@@ -120,6 +121,8 @@ fun ListingDetailScreen(
     onVerifyPromoCode: (rawCode: String, onResult: (PromoCode?, String?) -> Unit) -> Unit,
     onVerifyBrokerCode: (rawCode: String, onResult: (BrokerProfile?, String?) -> Unit) -> Unit,
     onSubmitOffer: (offeredPriceEgp: Long, note: String?) -> Unit,
+    onCreatePriceAlert: (targetPriceEgp: Long) -> Unit = {},
+    onSubmitSwap: (offeredListing: Listing, note: String?) -> Unit = { _, _ -> },
     onPlaceOrder: (
         buyerName: String,
         buyerPhone: String,
@@ -142,6 +145,9 @@ fun ListingDetailScreen(
     var showOfferDialog by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showReportDialog by remember { mutableStateOf(false) }
+    var showPriceAlertDialog by remember { mutableStateOf(false) }
+    var showSwapDialog by remember { mutableStateOf(false) }
+    var selectedSwapListingId by remember(ownAvailableListings) { mutableStateOf(ownAvailableListings.firstOrNull()?.id.orEmpty()) }
 
     Scaffold(
         topBar = {
@@ -451,6 +457,19 @@ fun ListingDetailScreen(
                     }
                 }
 
+                    if (!isOwner && status == ListingStatus.AVAILABLE) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { showPriceAlertDialog = true }, modifier = Modifier.weight(1f)) {
+                                Text("🔔 تنبيه السعر")
+                            }
+                            OutlinedButton(
+                                onClick = { showSwapDialog = true },
+                                enabled = ownAvailableListings.isNotEmpty(),
+                                modifier = Modifier.weight(1f)
+                            ) { Text("🔄 تبديل") }
+                        }
+                    }
+
                 if (!isKuwaitiProduct) {
                 // Key Specs Grid Card
                 Surface(
@@ -719,6 +738,79 @@ fun ListingDetailScreen(
                 onPlaceOrder(name, phone, gov, address, note, promoCode, brokerProfile)
                 showCheckoutSheet = false
             }
+        )
+    }
+
+
+    if (showPriceAlertDialog) {
+        var targetPrice by remember(listing.id) {
+            mutableStateOf(((listing.priceEgp * 85) / 100).coerceAtLeast(10L).toString())
+        }
+        var alertError by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { showPriceAlertDialog = false },
+            title = { Text("تنبيه انخفاض السعر") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("هننبهك لما سعر " + listing.title + " يوصل للحد اللي تحدديه.")
+                    OutlinedTextField(
+                        value = targetPrice,
+                        onValueChange = { targetPrice = it.filter(Char::isDigit).take(6); alertError = null },
+                        label = { Text("السعر المطلوب بالجنيه") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = alertError != null,
+                        supportingText = alertError?.let { { Text(it) } }
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val value = targetPrice.toLongOrNull()
+                    if (value == null || value < 10L || value >= listing.priceEgp) {
+                        alertError = "اختاري سعراً أقل من السعر الحالي."
+                    } else {
+                        showPriceAlertDialog = false
+                        onCreatePriceAlert(value)
+                    }
+                }) { Text("تفعيل التنبيه") }
+            },
+            dismissButton = { TextButton(onClick = { showPriceAlertDialog = false }) { Text("إلغاء") } }
+        )
+    }
+
+    if (showSwapDialog) {
+        var swapNote by remember(listing.id) { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showSwapDialog = false },
+            title = { Text("اقترحي تبديل منتج") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("اختاري إعلاناً من إعلاناتك تعرضيه مقابل " + listing.title + ".")
+                    ownAvailableListings.forEach { own ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { selectedSwapListingId = own.id },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = selectedSwapListingId == own.id, onClick = { selectedSwapListingId = own.id })
+                            Text(own.title, modifier = Modifier.weight(1f))
+                            Text(formatEgp(own.priceEgp), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    OutlinedTextField(value = swapNote, onValueChange = { swapNote = it.take(300) }, label = { Text("رسالة للبائع (اختياري)") })
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val selected = ownAvailableListings.firstOrNull { it.id == selectedSwapListingId }
+                    if (selected == null) {
+                        Toast.makeText(context, "اختاري إعلاناً من إعلاناتك", Toast.LENGTH_SHORT).show()
+                    } else {
+                        showSwapDialog = false
+                        onSubmitSwap(selected, swapNote.ifBlank { null })
+                    }
+                }, enabled = !isSubmitting) { Text("إرسال طلب التبديل") }
+            },
+            dismissButton = { TextButton(onClick = { showSwapDialog = false }) { Text("إلغاء") } }
         )
     }
 
