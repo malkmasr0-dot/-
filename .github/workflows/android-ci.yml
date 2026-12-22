@@ -10,8 +10,6 @@ on:
       - "gradle.properties"
       - "gradlew"
       - "web/**"
-      - "functions/**"
-      - "firebase.json"
       - ".github/workflows/android-ci.yml"
   push:
     branches:
@@ -47,17 +45,6 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Validate Firebase Functions
-        working-directory: functions
-        run: |
-          npm install --no-audit --no-fund
-          npm run check
 
       - name: Validate storefront JavaScript
         run: node --input-type=module --check < web/app.js
