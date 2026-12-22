@@ -231,10 +231,8 @@ service cloud.firestore {
             data.category in ['ALL', 'WOMEN_SHOES', 'WOMENS_CLOTHING', 'ACCESSORIES', 'BAGS', 'BEAUTY', 'WATCHES'] &&
             data.location is string && data.location.size() <= 40 &&
             (data.location == '' || isLaunchLocation(data.location)) &&
-            data.minPriceEgp is int && data.minPriceEgp >= 0 && data.minPriceEgp <= 500000 ||
-            (data.minPriceEgp == null) &&
-            data.maxPriceEgp is int && data.maxPriceEgp >= 0 && data.maxPriceEgp <= 500000 ||
-            (data.maxPriceEgp == null);
+            (data.minPriceEgp == null || (data.minPriceEgp is int && data.minPriceEgp >= 0 && data.minPriceEgp <= 500000)) &&
+            (data.maxPriceEgp == null || (data.maxPriceEgp is int && data.maxPriceEgp >= 0 && data.maxPriceEgp <= 500000));
         }
         allow get, list: if isSignedIn() && request.auth.uid == userId;
         allow create: if isSignedIn() && isValidId(userId) && isValidId(searchId) &&
