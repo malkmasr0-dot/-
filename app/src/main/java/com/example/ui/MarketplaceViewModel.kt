@@ -404,7 +404,10 @@ class MarketplaceViewModel(
                 category = category,
                 location = current.selectedGovernorate,
                 minPriceEgp = null,
-                maxPriceEgp = current.maxPriceEgp
+                maxPriceEgp = current.maxPriceEgp,
+                size = current.selectedSize.orEmpty(),
+                condition = current.selectedCondition?.name.orEmpty(),
+                onlyFeatured = current.onlyFeatured
             ).onSuccess {
                 _messages.trySend("تم حفظ البحث.")
             }.onFailure { error ->
@@ -429,6 +432,9 @@ class MarketplaceViewModel(
             selectedDepartment = department,
             selectedCategory = category,
             selectedGovernorate = search.location.takeIf { it.isNotBlank() },
+            selectedSize = search.size.takeIf { it.isNotBlank() },
+            selectedCondition = ItemCondition.values().firstOrNull { it.name == search.condition },
+            onlyFeatured = search.onlyFeatured,
             maxPriceEgp = search.maxPriceEgp
         )
         _messages.trySend("تم تطبيق البحث المحفوظ.")
