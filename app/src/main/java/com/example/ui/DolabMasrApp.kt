@@ -317,6 +317,7 @@ private fun AuthenticatedPlatformShell(
             }
             ListingDetailScreen(
                 listing = activeDetailListing,
+                ownAvailableListings = (myListingsState as? UiState.Success)?.data.orEmpty().filter { it.statusEnum() == ListingStatus.AVAILABLE },
                 currentUserId = currentUser.uid,
                 defaultBuyerName = viewModel.effectiveUserName(),
                 defaultBuyerPhone = viewModel.effectivePhone(),
@@ -359,6 +360,8 @@ private fun AuthenticatedPlatformShell(
                 onSubmitOffer = { offeredPrice, offerNote ->
                     viewModel.submitPriceOffer(activeDetailListing, offeredPrice, offerNote)
                 },
+                onCreatePriceAlert = { targetPrice -> viewModel.createPriceAlert(activeDetailListing, targetPrice) },
+                onSubmitSwap = { offeredListing, note -> viewModel.submitProductSwap(activeDetailListing, offeredListing, note) },
                 onPlaceOrder = { name, phone, gov, address, note, promoCode, brokerProfile ->
                     viewModel.placeOrder(
                         listing = activeDetailListing,
