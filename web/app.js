@@ -12,10 +12,10 @@ const firebaseConfig = {
   messagingSenderId: "708529681695",
   appId: "1:708529681695:web:9a2700971200b9ea006c2a"
 };
-const FIRESTORE_DATABASE_ID = "ai-studio-android-7b35a918-7e52-4acd-a366-7885bb8cabb2";
+const FIRESTORE_DATABASE_ID = "(default)";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app, FIRESTORE_DATABASE_ID);
+const db = getFirestore(app);
 const storage = getStorage(app);
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
