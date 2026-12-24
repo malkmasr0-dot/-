@@ -118,6 +118,7 @@ fun SellItemScreen(
         mutableStateOf(existingListing?.categoryEnum()?.takeIf {
             it in setOf(
                 ClothingCategory.WOMENS_CLOTHING,
+                ClothingCategory.KIDS_CLOTHING,
                 ClothingCategory.WOMEN_SHOES,
                 ClothingCategory.BAGS,
                 ClothingCategory.ACCESSORIES,
@@ -336,6 +337,7 @@ fun SellItemScreen(
                 ) {
                     listOf(
                         ClothingCategory.WOMENS_CLOTHING,
+                        ClothingCategory.KIDS_CLOTHING,
                         ClothingCategory.WOMEN_SHOES,
                         ClothingCategory.BAGS,
                         ClothingCategory.ACCESSORIES,
