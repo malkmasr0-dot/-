@@ -62,7 +62,8 @@ export function watchActiveListings(
 
 
 export async function uploadListingImages(files: File[], sellerId: string): Promise<string[]> {
-  if (!storage) throw new Error("تخزين الصور غير مربوط بعد.");
+  const bucket = storage;
+  if (!bucket) throw new Error("تخزين الصور غير مربوط بعد.");
   if (!sellerId) throw new Error("يجب تسجيل الدخول أولاً.");
   if (files.length > 8) throw new Error("الحد الأقصى 8 صور للإعلان.");
   const allowed = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -73,7 +74,7 @@ export async function uploadListingImages(files: File[], sellerId: string): Prom
   return Promise.all(files.map(async (file, index) => {
     const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
     const path = `listing-images/${sellerId}/${Date.now()}-${index}-${crypto.randomUUID()}.${extension}`;
-    const target = storageRef(storage, path);
+    const target = storageRef(bucket, path);
     await uploadBytes(target, file, { contentType: file.type });
     return getDownloadURL(target);
   }));
