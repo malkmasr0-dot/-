@@ -1,44 +1,138 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search, Heart, ShoppingBag, UserRound, MapPin, Plus, SlidersHorizontal, ArrowLeft, Menu, X, Sparkles, ShieldCheck, Truck, Headphones } from "lucide-react";
-
-type Product = { id:string; title:string; category:string; price:number; city:string; condition:string; seller:string; featured?:boolean; tone:string; icon:string };
 import { categories } from "./catalog";
 import { watchActiveListings, type Listing } from "./marketplace";
-import { firebaseReady, firebaseMissing } from "./firebase";
-const toProduct = (item: Listing): Product => ({ id:item.id, title:item.title, category:item.category, price:item.price, city:[item.governorate,item.district,item.locality].filter(Boolean).join("، "), condition:item.condition, seller:"بائع على مستعملك", tone:"", icon:"🛍️" });
-const money = (n:number) => new Intl.NumberFormat("ar-EG").format(n) + " ج.م";
+import { firebaseReady } from "./firebase";
+
+type Product = {
+  id: string;
+  title: string;
+  category: string;
+  price: number;
+  city: string;
+  condition: string;
+  seller: string;
+};
+
+const toProduct = (item: Listing): Product => ({
+  id: item.id,
+  title: item.title,
+  category: item.category,
+  price: item.price,
+  city: [item.governorate, item.district, item.locality].filter(Boolean).join("، "),
+  condition: item.condition,
+  seller: "بائع على مستعملك",
+});
+const money = (n: number) => new Intl.NumberFormat("ar-EG").format(n) + " ج.م";
+
 export default function App() {
- const [query,setQuery] = useState("");
- const [category,setCategory] = useState("الكل");
- const [favorites,setFavorites] = useState<number[]>([]);
- const [cart,setCart] = useState<number[]>([]);
- const [menuOpen,setMenuOpen] = useState(false);
- const [notice,setNotice] = useState("");
- const filtered = useMemo(()=>products.filter(p=>(category==="الكل"||p.category===category)&&(!query||[p.title,p.category,p.city,p.seller].some(v=>v.toLowerCase().includes(query.toLowerCase())))),[category,query]);
- const toggleFavorite=(id:string)=>setFavorites(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);
- const addCart=(id:string)=>{setCart(old=>[...old,id]);setNotice("اتضاف المنتج لسلة المشتريات");window.setTimeout(()=>setNotice(""),2200)};
- return <div className="site-shell">
-  <div className="top-strip">أهلاً بيك في مستعملك <span>سوق البيع والشراء الأقرب ليك في مصر</span></div>
-  <header className="header">
-   <button className="icon-btn mobile-menu" onClick={()=>setMenuOpen(!menuOpen)} aria-label="القائمة">{menuOpen?<X/>:<Menu/>}</button>
-   <a className="brand" href="#"><span className="brand-mark">م</span><span>مستعملك<small>اختار. قارن. اشتري.</small></span></a>
-   <div className="search-box"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="بتدور على إيه؟ اكتب اسم المنتج أو المكان"/><button onClick={()=>setQuery("")}>مسح</button></div>
-   <div className="header-actions"><button className="icon-btn" aria-label="المفضلة"><Heart/><b>{favorites.length}</b></button><button className="icon-btn" aria-label="السلة"><ShoppingBag/><b>{cart.length}</b></button><button className="account-btn"><UserRound size={18}/> حسابي</button></div>
-  </header>
-  <nav className={menuOpen?"nav open":"nav"}>{categories.map(c=><button key={c} className={category===c?"active":""} onClick={()=>{setCategory(c);setMenuOpen(false)}}>{c}</button>)}</nav>
-  <main>
-   <section className="hero">
-    <div className="hero-copy"><span className="eyebrow"><Sparkles size={15}/> سوقك بقى أسهل</span><h1>كل اللي محتاجه<br/><em>هتلاقيه مستعملك</em></h1><p>منصة لبيع وشراء المنتجات النسائية ومنتجات الأطفال والمنزل، من ناس قريبة منك وبخطوات واضحة.</p><div className="hero-actions"><button className="primary-btn" onClick={()=>document.getElementById("products")?.scrollIntoView({behavior:"smooth"})}>تصفح المنتجات <ArrowLeft size={17}/></button><button className="secondary-btn" onClick={()=>setNotice(firebaseReady?"نموذج نشر الإعلان قيد التجهيز.":"اربط قاعدة بيانات Firebase الجديدة أولًا لتفعيل نشر المنتجات.")}>اعرض منتجك <Plus size={17}/></button></div><div className="hero-proof"><span><ShieldCheck/> تجربة تسوق أوضح</span><span><MapPin/> منتجات من منطقتك</span></div></div>
-    <div className="hero-art"><div className="hero-orbit orbit-one"></div><div className="hero-orbit orbit-two"></div><div className="hero-bag">🛍️</div><div className="floating-card card-one">✨ عروض مميزة</div><div className="floating-card card-two">📦 اختيارات قريبة منك</div><div className="hero-sticker">مستعملك<br/><small>اختيار أذكى</small></div></div>
-   </section>
-   {!firebaseReady&&<div className="empty-state">المتجر في مرحلة التجهيز. لم يتم ربط قاعدة البيانات الجديدة بعد.</div>}\n   {firebaseReady&&loadError&&<div className="empty-state">تعذر تحميل المنتجات حاليًا: {loadError}</div>}\n   <section className="benefits"><div><ShieldCheck/><span><b>خطوات بيع وشراء واضحة</b><small>متابعة منظمة للطلبات والتأكيد</small></span></div><div><Truck/><span><b>قريب منك</b><small>ابحث حسب محافظتك ومركزك</small></span></div><div><Headphones/><span><b>دعم ومساعدة</b><small>متابعة للطلبات والمشكلات</small></span></div></section>
-   <section className="section-heading" id="products"><div><span className="eyebrow">اختيارات مستعملك</span><h2>اكتشف المنتجات</h2><p>اختار القسم وابحث عن المنتجات المنشورة فعليًا</p></div><button className="filter-btn"><SlidersHorizontal size={17}/> تصفية</button></section>
-   <div className="category-pills">{categories.map(c=><button key={c} onClick={()=>setCategory(c)} className={category===c?"selected":""}>{c}</button>)}</div>
-   <div className="product-grid">{filtered.map(p=><article className="product-card" key={p.id}><div className={"product-visual "+p.tone}><span className="product-emoji">{p.icon}</span>{p.featured&&<span className="featured-tag">مميز</span>}<button className={"favorite "+(favorites.includes(p.id)?"saved":"")} onClick={()=>toggleFavorite(p.id)} aria-label="أضف للمفضلة"><Heart size={18} fill={favorites.includes(p.id)?"currentColor":"none"}/></button></div><div className="product-info"><div className="product-meta"><span>{p.category}</span><span>{p.condition}</span></div><h3>{p.title}</h3><div className="price-line"><strong>{money(p.price)}</strong>{p.oldPrice&&<del>{money(p.oldPrice)}</del>}</div><div className="seller-line"><span><MapPin size={14}/>{p.city}</span><span>{p.seller}</span></div><button className="add-cart" onClick={()=>addCart(p.id)}><ShoppingBag size={16}/> أضف للسلة</button></div></article>)}</div>
-   {loading&&<div className="empty-state">جاري تحميل المنتجات...</div>}\n   {!loading&&!loadError&&filtered.length===0&&<div className="empty-state">{products.length===0?"لسه مفيش منتجات منشورة ومعتمدة.":"مفيش منتجات مطابقة للبحث دلوقتي. جرّب كلمة تانية."}</div>}
-   <section className="sell-banner"><div><span className="eyebrow">عندك حاجة مش محتاجها؟</span><h2>حوّلها لفرصة بيع مع مستعملك</h2><p>جهّز منتجك وخليك مستعد تنشره وتوصله للمشتري المناسب.</p></div><button className="primary-btn" onClick={()=>setNotice(firebaseReady?"نموذج نشر الإعلان قيد التجهيز.":"اربط قاعدة بيانات Firebase الجديدة أولًا لتفعيل نشر المنتجات.")}>ابدأ البيع <Plus size={18}/></button></section>
-  </main>
-  <footer><a className="brand footer-brand" href="#"><span className="brand-mark">م</span><span>مستعملك<small>سوقك أقرب ليك</small></span></a><p>منصة مصرية للمنتجات النسائية والأطفال والمنزل.</p><div className="footer-links"><a href="#products">المنتجات</a><a href="#products">الأقسام</a><a href="#products">سياسة الاستخدام</a><a href="#products">تواصل معنا</a></div><small>© {new Date().getFullYear()} مستعملك. جميع الحقوق محفوظة.</small></footer>
-  {notice&&<div className="toast">{notice}</div>}
- </div>;
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("الكل");
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(firebaseReady);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    if (!firebaseReady) {
+      setLoading(false);
+      return;
+    }
+    try {
+      return watchActiveListings(
+        (items) => {
+          setProducts(items.map(toProduct));
+          setLoading(false);
+          setLoadError("");
+        },
+        (error) => {
+          setLoadError(error.message);
+          setLoading(false);
+        },
+      );
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "تعذر تحميل المنتجات");
+      setLoading(false);
+    }
+  }, []);
+
+  const filtered = useMemo(() => products.filter((product) =>
+    (category === "الكل" || product.category === category) &&
+    (!query || [product.title, product.category, product.city].some((value) =>
+      value.toLowerCase().includes(query.toLowerCase()))),
+  ), [products, category, query]);
+
+  const toggleFavorite = (id: string) => {
+    setFavorites((current) => current.includes(id)
+      ? current.filter((item) => item !== id)
+      : [...current, id]);
+  };
+  const showPublishNotice = () => setNotice(firebaseReady
+    ? "نموذج نشر الإعلان قيد التجهيز وسيُتاح بعد تفعيل الحسابات."
+    : "نشر المنتجات سيتاح بعد ربط قاعدة بيانات Firebase الجديدة.");
+
+  return <div className="site-shell">
+    <div className="top-strip">أهلاً بيك في مستعملك <span>سوق البيع والشراء الأقرب ليك في مصر</span></div>
+    <header className="header">
+      <button className="icon-btn mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="القائمة">{menuOpen ? <X /> : <Menu />}</button>
+      <a className="brand" href="#"><span className="brand-mark">م</span><span>مستعملك<small>اختار. قارن. اشتري.</small></span></a>
+      <div className="search-box"><Search size={19} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="بتدور على إيه؟ اكتب اسم المنتج أو المكان" /><button onClick={() => setQuery("")}>مسح</button></div>
+      <div className="header-actions">
+        <button className="icon-btn" aria-label="المفضلة"><Heart /><b>{favorites.length}</b></button>
+        <button className="icon-btn" aria-label="السلة" onClick={() => setNotice("السلة والطلبات هيتفعّلوا بعد استكمال الحسابات والـBackend.")}><ShoppingBag /></button>
+        <button className="account-btn" onClick={() => setNotice("تسجيل الحسابات قيد التجهيز.")}><UserRound size={18} /> حسابي</button>
+      </div>
+    </header>
+    <nav className={menuOpen ? "nav open" : "nav"}>{categories.map((item) => <button key={item} className={category === item ? "active" : ""} onClick={() => { setCategory(item); setMenuOpen(false); }}>{item}</button>)}</nav>
+    <main>
+      <section className="hero">
+        <div className="hero-copy">
+          <span className="eyebrow"><Sparkles size={15} /> سوقك بقى أسهل</span>
+          <h1>كل اللي محتاجه<br /><em>هتلاقيه مستعملك</em></h1>
+          <p>منصة لبيع وشراء المنتجات النسائية ومنتجات الأطفال والمنزل، من ناس قريبة منك وبخطوات واضحة.</p>
+          <div className="hero-actions">
+            <button className="primary-btn" onClick={() => document.getElementById("products")?.scrollIntoView({ behavior: "smooth" })}>تصفح المنتجات <ArrowLeft size={17} /></button>
+            <button className="secondary-btn" onClick={showPublishNotice}>اعرض منتجك <Plus size={17} /></button>
+          </div>
+          <div className="hero-proof"><span><ShieldCheck /> تجربة تسوق أوضح</span><span><MapPin /> منتجات من منطقتك</span></div>
+        </div>
+        <div className="hero-art"><div className="hero-orbit orbit-one"></div><div className="hero-orbit orbit-two"></div><div className="hero-bag">🛍️</div><div className="floating-card card-one">✨ عروض مميزة</div><div className="floating-card card-two">📦 اختيارات قريبة منك</div><div className="hero-sticker">مستعملك<br /><small>اختيار أذكى</small></div></div>
+      </section>
+
+      {!firebaseReady && <div className="empty-state">المتجر في مرحلة التجهيز. قاعدة البيانات الجديدة لم تُربط بعد.</div>}
+      {firebaseReady && loadError && <div className="empty-state">تعذر تحميل المنتجات حاليًا: {loadError}</div>}
+
+      <section className="benefits">
+        <div><ShieldCheck /><span><b>خطوات بيع وشراء واضحة</b><small>متابعة منظمة للطلبات والتأكيد</small></span></div>
+        <div><Truck /><span><b>قريب منك</b><small>ابحث حسب محافظتك ومركزك</small></span></div>
+        <div><Headphones /><span><b>دعم ومساعدة</b><small>متابعة للطلبات والمشكلات</small></span></div>
+      </section>
+
+      <section className="section-heading" id="products">
+        <div><span className="eyebrow">اختيارات مستعملك</span><h2>اكتشف المنتجات</h2><p>إعلانات منشورة ومعتمدة من البائعين</p></div>
+        <button className="filter-btn" onClick={() => { setCategory("الكل"); setQuery(""); }}><SlidersHorizontal size={17} /> مسح الفلاتر</button>
+      </section>
+      <div className="category-pills">{categories.map((item) => <button key={item} onClick={() => setCategory(item)} className={category === item ? "selected" : ""}>{item}</button>)}</div>
+      <div className="product-grid">
+        {filtered.map((product) => <article className="product-card" key={product.id}>
+          <div className="product-visual"><span className="product-emoji">🛍️</span><button className={"favorite " + (favorites.includes(product.id) ? "saved" : "")} onClick={() => toggleFavorite(product.id)} aria-label="أضف للمفضلة"><Heart size={18} fill={favorites.includes(product.id) ? "currentColor" : "none"} /></button></div>
+          <div className="product-info">
+            <div className="product-meta"><span>{product.category}</span><span>{product.condition}</span></div>
+            <h3>{product.title}</h3>
+            <div className="price-line"><strong>{money(product.price)}</strong></div>
+            <div className="seller-line"><span><MapPin size={14} />{product.city}</span><span>{product.seller}</span></div>
+            <button className="add-cart" onClick={() => setNotice("إتمام الطلب سيتاح بعد تفعيل الحسابات ونظام الطلبات الآمن.")}><ShoppingBag size={16} /> اطلب المنتج</button>
+          </div>
+        </article>)}
+      </div>
+      {loading && <div className="empty-state">جاري تحميل المنتجات...</div>}
+      {!loading && !loadError && filtered.length === 0 && <div className="empty-state">{products.length === 0 ? "لسه مفيش منتجات منشورة ومعتمدة." : "مفيش منتجات مطابقة للبحث دلوقتي. جرّب كلمة تانية."}</div>}
+
+      <section className="sell-banner"><div><span className="eyebrow">عندك حاجة مش محتاجها؟</span><h2>حوّلها لفرصة بيع مع مستعملك</h2><p>جهّز منتجك وخليك مستعد تنشره وتوصله للمشتري المناسب.</p></div><button className="primary-btn" onClick={showPublishNotice}>ابدأ البيع <Plus size={18} /></button></section>
+    </main>
+    <footer><a className="brand footer-brand" href="#"><span className="brand-mark">م</span><span>مستعملك<small>سوقك أقرب ليك</small></span></a><p>منصة مصرية للمنتجات النسائية والأطفال والمنزل.</p><div className="footer-links"><a href="#products">المنتجات</a><a href="#products">الأقسام</a><a href="#products">سياسة الاستخدام</a><a href="#products">تواصل معنا</a></div><small>© {new Date().getFullYear()} مستعملك. جميع الحقوق محفوظة.</small></footer>
+    {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice("")} aria-label="إغلاق">×</button></div>}
+  </div>;
 }
