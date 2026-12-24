@@ -80,6 +80,7 @@ const money = (v) => new Intl.NumberFormat("ar-EG").format(Number(v || 0)) + " �
 const MARKET_CATEGORIES = [
   ["WOMEN_SHOES","شوزات حريمي","👠","photo-1543163521-1bf539c55dd2"],
   ["WOMENS_CLOTHING","ملابس حريمي","👗","photo-1483985988355-763728e1935b"],
+  ["KIDS_CLOTHING","ملابس أطفال","🧒","photo-1519238263530-99bdd11df2ea"],
   ["ACCESSORIES","إكسسوارات","💍","photo-1611652022419-a9419f74343d"],
   ["BAGS","شنط","👜","photo-1584917865442-de89df76afd3"],
   ["BEAUTY","ميك أب وعناية","💄","photo-1596462502278-27bfdc403348"],
