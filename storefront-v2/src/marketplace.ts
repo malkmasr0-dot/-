@@ -1,6 +1,6 @@
 import {
-  addDoc, collection, doc, onSnapshot, query, runTransaction,
-  serverTimestamp, where, type Unsubscribe,
+  addDoc, collection, doc, onSnapshot, query, serverTimestamp, where,
+  type Unsubscribe,
 } from "firebase/firestore";
 import { db } from "./firebase";
 
@@ -59,33 +59,8 @@ export function watchActiveListings(
   }, (error) => onError?.(error));
 }
 
-/**
- * Creates a buyer order with a server-side price snapshot.
- * Payment approval, PIN generation/verification, delivery confirmation,
- * commission calculation and seller payouts are intentionally backend-only.
- */
-export async function createOrder(listingId: string, buyerId: string) {
-  const database = requireDb();
-  if (!buyerId) throw new Error("يجب تسجيل الدخول أولاً.");
-  const listingRef = doc(database, "storefront_v2_listings", listingId);
-  const orderRef = doc(collection(database, "storefront_v2_orders"));
-  await runTransaction(database, async (transaction) => {
-    const listingSnapshot = await transaction.get(listingRef);
-    if (!listingSnapshot.exists()) throw new Error("المنتج غير موجود.");
-    const listing = listingSnapshot.data();
-    if (listing.status !== "active") throw new Error("المنتج غير متاح للطلب.");
-    if (listing.sellerId === buyerId) throw new Error("لا يمكنك طلب منتجك.");
-    transaction.set(orderRef, {
-      listingId,
-      buyerId,
-      sellerId: listing.sellerId,
-      titleSnapshot: listing.title,
-      priceSnapshot: listing.price,
-      status: "pending_payment",
-      paymentStatus: "unverified",
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  });
-  return orderRef.id;
+// Order creation, payment verification, PIN handling, receipt confirmation,
+// 5% commission and seller payouts are intentionally reserved for trusted backend code.
+export function getListingReference(listingId: string) {
+  return doc(requireDb(), "storefront_v2_listings", listingId);
 }
