@@ -1,22 +1,32 @@
 # مستعملك — Storefront v2
 
-Fresh standalone storefront workspace. It does not read or migrate legacy listings or accounts.
+موقع مستقل جديد لمستعملك. لا يقرأ بيانات أو حسابات قديمة ولا ينفذ ترحيلًا من مشروع سابق.
 
-## Stack
-- React + TypeScript + Vite
-- Firebase SDK integration point (new Firebase project credentials must be supplied separately)
-- RTL Arabic responsive UI
+## النطاق المعتمد
+- نسائي: أحذية، شنط، ملابس، إكسسوارات، مكياج وعناية، عطور وتجميل.
+- المنزل والديكور.
+- الأطفال: ملابس بناتي وولادي، أحذية وشنط ومستلزمات وألعاب أطفال.
+- لا توجد أقسام رجالي للبالغين.
+- المواقع: المحافظة ثم المركز ثم المدينة/القرية، مع التوسع إلى جميع محافظات مصر.
 
-## Run
+## التقنية
+- React 18 + TypeScript + Vite
+- Firebase SDK integration point
+- RTL Arabic responsive interface
+
+## التشغيل والبناء
 ```bash
 npm install
 npm run dev
-```
-
-## Build
-```bash
 npm run build
+npm test
 ```
 
-## Important
-The current commit establishes the new frontend foundation only. Authentication, Firestore collections, Storage uploads, checkout/payment confirmation, PIN delivery confirmation, commission ledger, admin authorization, and automated integration tests must be implemented and verified before production launch. Demo cards are static UI examples and are not real listings.
+## الحالة الحالية — غير جاهز للإنتاج
+تم تجهيز أساس الواجهة، حذف بطاقات المنتجات الوهمية، تثبيت الأقسام المعتمدة في ملف catalog، وإضافة اختبار للأقسام. أضيفت وظائف أولية لنشر إعلان بحالة مراجعة ومشاهدة الإعلانات النشطة، مع قواعد Firestore/Storage أولية.
+
+**المعاملات الحساسة ما زالت غير منفذة:** إنشاء الطلبات عبر Backend موثوق، اعتماد إنستاباي/فودافون كاش، PIN من 6 أرقام، تأكيد الاستلام، عمولة 5%، دفتر مستحقات البائع والتحويلات، الاسترداد والنزاعات، لوحة الإدارة وصلاحياتها. قواعد Firestore تمنع إنشاء/تعديل الطلبات من العميل إلى أن يتم نشر Backend موثوق.
+
+لا توجد بيانات اعتماد لمشروع Firebase الجديد في هذا المستودع. يلزم إعداد Firebase Auth وFirestore وStorage وربط متغيرات البيئة قبل اختبار الخدمات الحية. لا تضع مفاتيح سرية أو بيانات اعتماد داخل Git.
+
+لا تعلن الجاهزية قبل نجاح CI والبناء والاختبارات ومراجعة قواعد الأمان واختبار الخدمات الحية.
