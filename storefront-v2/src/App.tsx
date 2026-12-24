@@ -14,6 +14,7 @@ type Product = {
   city: string;
   condition: string;
   seller: string;
+  imageUrls: string[];
 };
 
 const toProduct = (item: Listing): Product => ({
@@ -24,6 +25,7 @@ const toProduct = (item: Listing): Product => ({
   city: [item.governorate, item.district, item.locality].filter(Boolean).join("، "),
   condition: item.condition,
   seller: "بائع على مستعملك",
+  imageUrls: item.imageUrls ?? [],
 });
 const money = (n: number) => new Intl.NumberFormat("ar-EG").format(n) + " ج.م";
 
@@ -31,6 +33,7 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("الكل");
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
@@ -80,9 +83,10 @@ export default function App() {
 
   const filtered = useMemo(() => products.filter((product) =>
     (category === "الكل" || product.category === category) &&
+    (!favoritesOnly || favorites.includes(product.id)) &&
     (!query || [product.title, product.category, product.city].some((value) =>
       value.toLowerCase().includes(query.toLowerCase()))),
-  ), [products, category, query]);
+  ), [products, category, query, favoritesOnly, favorites]);
 
   const toggleFavorite = (id: string) => {
     setFavorites((current) => current.includes(id)
@@ -118,6 +122,7 @@ export default function App() {
       const imageUrls = selectedImages.length ? await uploadListingImages(selectedImages, user.uid) : [];
       await publishListing({...listingForm, imageUrls}, user.uid);
       setPublishOpen(false);
+      setSelectedImages([]);
       setListingForm({
         title: "", description: "", category: "أحذية حريمي", price: 0,
         condition: "good", governorate: "المنيا", district: "ملوي", locality: "ملوي",
@@ -135,7 +140,7 @@ export default function App() {
       <a className="brand" href="#"><span className="brand-mark">م</span><span>مستعملك<small>اختار. قارن. اشتري.</small></span></a>
       <div className="search-box"><Search size={19} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="بتدور على إيه؟ اكتب اسم المنتج أو المكان" /><button onClick={() => setQuery("")}>مسح</button></div>
       <div className="header-actions">
-        <button className="icon-btn" aria-label="المفضلة"><Heart /><b>{favorites.length}</b></button>
+        <button className={"icon-btn " + (favoritesOnly ? "saved" : "")} aria-label="عرض المفضلة" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly((value) => !value)}><Heart /><b>{favorites.length}</b></button>
         <button className="icon-btn" aria-label="السلة" onClick={() => setNotice("السلة والطلبات هيتفعّلوا بعد استكمال الحسابات والـBackend.")}><ShoppingBag /></button>
         <button className="account-btn" onClick={() => user ? void signOut(auth!) : setAccountOpen(true)}><UserRound size={18} /> {user ? "خروج" : "حسابي"}</button>
       </div>
@@ -172,9 +177,9 @@ export default function App() {
       <div className="category-pills">{categories.map((item) => <button key={item} onClick={() => setCategory(item)} className={category === item ? "selected" : ""}>{item}</button>)}</div>
       <div className="product-grid">
         {filtered.map((product) => <article className="product-card" key={product.id}>
-          <div className="product-visual"><span className="product-emoji">🛍️</span><button className={"favorite " + (favorites.includes(product.id) ? "saved" : "")} onClick={() => toggleFavorite(product.id)} aria-label="أضف للمفضلة"><Heart size={18} fill={favorites.includes(product.id) ? "currentColor" : "none"} /></button></div>
+          <div className="product-visual">{product.imageUrls[0] ? <img className="product-image" src={product.imageUrls[0]} alt={product.title} loading="lazy" /> : <span className="product-emoji">🛍️</span>}<button className={"favorite " + (favorites.includes(product.id) ? "saved" : "")} onClick={() => toggleFavorite(product.id)} aria-label="أضف للمفضلة"><Heart size={18} fill={favorites.includes(product.id) ? "currentColor" : "none"} /></button></div>
           <div className="product-info">
-            <div className="product-meta"><span>{product.category}</span><span>{product.condition}</span></div>
+            <div className="product-meta"><span>{product.category}</span><span>{{new:"جديد",like_new:"شبه جديد",good:"جيد",fair:"مقبول"}[product.condition] ?? product.condition}</span></div>
             <h3>{product.title}</h3>
             <div className="price-line"><strong>{money(product.price)}</strong></div>
             <div className="seller-line"><span><MapPin size={14} />{product.city}</span><span>{product.seller}</span></div>
