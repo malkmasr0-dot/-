@@ -103,14 +103,14 @@ export default function App() {
       : [...current, id]);
   };
   const showPublishNotice = () => {
-    if (!firebaseReady) { setNotice("نشر المنتجات سيتاح بعد ربط قاعدة بيانات Firebase الجديدة."); return; }
+    if (!firebaseReady) { setNotice("نشر المنتجات غير متاح حاليًا لأن إعدادات Firebase الحالية غير محمّلة."); return; }
     if (!user) { setAccountOpen(true); setNotice("سجّل الدخول أولًا علشان تقدر تنشر إعلان."); return; }
     setPublishOpen(true);
   };
 
   const handleAuth = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!auth) { setNotice("قاعدة البيانات غير مربوطة."); return; }
+    if (!auth) { setNotice("إعدادات Firebase الحالية غير متاحة."); return; }
     setAuthBusy(true);
     try {
       if (registerMode) await createUserWithEmailAndPassword(auth, email.trim(), password);
@@ -170,7 +170,7 @@ export default function App() {
         <div className="hero-art"><div className="hero-orbit orbit-one"></div><div className="hero-orbit orbit-two"></div><div className="hero-bag">🛍️</div><div className="floating-card card-one">✨ عروض مميزة</div><div className="floating-card card-two">📦 اختيارات قريبة منك</div><div className="hero-sticker">مستعملك<br /><small>اختيار أذكى</small></div></div>
       </section>
 
-      {!firebaseReady && <div className="empty-state">المتجر في مرحلة التجهيز. قاعدة البيانات الجديدة لم تُربط بعد.</div>}
+      {!firebaseReady && <div className="empty-state">المتجر في مرحلة التجهيز. إعدادات Firebase الحالية غير متاحة للموقع حاليًا.</div>}
       {firebaseReady && loadError && <div className="empty-state">تعذر تحميل المنتجات حاليًا: {loadError}</div>}
 
       <section className="benefits">
