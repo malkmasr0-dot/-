@@ -55,6 +55,7 @@ import kotlinx.coroutines.launch
 
 private val MARKETPLACE_CATEGORIES = setOf(
     ClothingCategory.WOMENS_CLOTHING,
+    ClothingCategory.KIDS_CLOTHING,
     ClothingCategory.WOMEN_SHOES,
     ClothingCategory.BAGS,
     ClothingCategory.ACCESSORIES,
@@ -66,6 +67,7 @@ enum class DepartmentFilter(val labelAr: String) {
     ALL("الكل"),
     WOMEN_SHOES("شوزات حريمي"),
     WOMENS_CLOTHING("ملابس حريمي"),
+    KIDS_CLOTHING("ملابس أطفال"),
     ACCESSORIES("إكسسوارات"),
     BAGS("شنط"),
     BEAUTY("ميك أب وعناية"),
