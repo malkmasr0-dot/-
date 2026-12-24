@@ -10,6 +10,7 @@ const root = document.querySelector("#listings-list");
 const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 let activeUser = null;
 let cachedListings = [];
+let lastRenderedHTML = "";
 
 async function loadListings() {
   if (!activeUser || !root) return;
@@ -36,7 +37,12 @@ function renderListings() {
         : '<small>مباع — لا إجراء</small>';
     return '<article class="record"><div><b>' + safe(item.title || "إعلان") + '</b><p>' + safe(item.governorate || "") + ' · ' + safe(item.status) + '</p><small>' + safe(item.id) + '</small></div><div class="actions">' + action + '</div></article>';
   }).join("");
+  lastRenderedHTML = root.innerHTML;
 }
+
+if (root) new MutationObserver(() => {
+  if (root.innerHTML !== lastRenderedHTML && activeUser) renderListings();
+}).observe(root, { childList: true });
 
 root?.addEventListener("click", async event => {
   const button = event.target.closest("[data-listing-action]");
