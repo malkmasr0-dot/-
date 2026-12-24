@@ -2,7 +2,8 @@ import {
   addDoc, collection, doc, onSnapshot, query, serverTimestamp, where,
   type Unsubscribe,
 } from "firebase/firestore";
-import { db } from "./firebase";
+import { db, storage } from "./firebase";
+import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage";
 
 export type ListingInput = {
   title: string;
@@ -57,6 +58,25 @@ export function watchActiveListings(
   return onSnapshot(q, (snapshot) => {
     onData(snapshot.docs.map((item) => ({ id: item.id, ...item.data() } as Listing)));
   }, (error) => onError?.(error));
+}
+
+
+export async function uploadListingImages(files: File[], sellerId: string): Promise<string[]> {
+  if (!storage) throw new Error("تخزين الصور غير مربوط بعد.");
+  if (!sellerId) throw new Error("يجب تسجيل الدخول أولاً.");
+  if (files.length > 8) throw new Error("الحد الأقصى 8 صور للإعلان.");
+  const allowed = new Set(["image/jpeg", "image/png", "image/webp"]);
+  for (const file of files) {
+    if (!allowed.has(file.type)) throw new Error("ارفع صور JPG أو PNG أو WebP فقط.");
+    if (file.size > 8 * 1024 * 1024) throw new Error("حجم الصورة الواحدة يجب ألا يتجاوز 8 ميجابايت.");
+  }
+  return Promise.all(files.map(async (file, index) => {
+    const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = `listing-images/${sellerId}/${Date.now()}-${index}-${crypto.randomUUID()}.${extension}`;
+    const target = storageRef(storage, path);
+    await uploadBytes(target, file, { contentType: file.type });
+    return getDownloadURL(target);
+  }));
 }
 
 // Order creation, payment verification, PIN handling, receipt confirmation,
