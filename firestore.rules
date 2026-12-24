@@ -733,8 +733,8 @@ service cloud.firestore {
     }
 
     match /product_auctions/{auctionId} {
-      allow get, list: if resource.data.status in ['SCHEDULED','LIVE','ENDED'] ||
-        (isSignedIn() && (resource.data.sellerId == request.auth.uid || isAdmin()));
+      allow get, list: if isAdmin() || resource.data.status in ['SCHEDULED','LIVE','ENDED'] ||
+        (isSignedIn() && resource.data.sellerId == request.auth.uid);
       allow create: if isSignedIn() && isValidId(auctionId) &&
         request.resource.data.sellerId == request.auth.uid &&
         request.resource.data.listingId is string &&
@@ -870,5 +870,21 @@ service cloud.firestore {
       allow delete: if isSignedIn() &&
         (resource.data.userId == request.auth.uid || isAdmin());
     }
+    // Immutable owner/admin audit trail. Entries cannot be edited or deleted by clients.
+    match /owner_audit_logs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) &&
+        request.auth.uid == incoming().actorUid &&
+        incoming().actorEmail is string && incoming().actorEmail.size() <= 120 &&
+        incoming().action is string && incoming().action.size() >= 2 && incoming().action.size() <= 60 &&
+        incoming().targetType is string && incoming().targetType.size() >= 2 && incoming().targetType.size() <= 40 &&
+        incoming().targetId is string && incoming().targetId.size() >= 1 && incoming().targetId.size() <= 128 &&
+        incoming().details is string && incoming().details.size() <= 300 &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().keys().hasAll(['actorUid','actorEmail','action','targetType','targetId','details','createdAt']) &&
+        incoming().keys().hasOnly(['actorUid','actorEmail','action','targetType','targetId','details','createdAt']);
+      allow update, delete: if false;
+    }
+
   }
 }
