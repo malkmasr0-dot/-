@@ -228,7 +228,7 @@ service cloud.firestore {
           return data.userId == userId &&
             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
             data.searchTerm is string && data.searchTerm.size() <= 80 &&
-            data.category in ['ALL', 'WOMEN_SHOES', 'WOMENS_CLOTHING', 'ACCESSORIES', 'BAGS', 'BEAUTY', 'WATCHES'] &&
+            data.category in ['ALL', 'WOMEN_SHOES', 'WOMENS_CLOTHING', 'KIDS_CLOTHING', 'ACCESSORIES', 'BAGS', 'BEAUTY', 'WATCHES'] &&
             data.location is string && data.location.size() <= 40 &&
             (data.location == '' || isLaunchLocation(data.location)) &&
             (data.minPriceEgp == null || (data.minPriceEgp is int && data.minPriceEgp >= 0 && data.minPriceEgp <= 500000)) &&
