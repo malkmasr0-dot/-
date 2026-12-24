@@ -68,6 +68,7 @@ enum class DepartmentFilter(val labelAr: String) {
     WOMEN_SHOES("شوزات حريمي"),
     WOMENS_CLOTHING("ملابس حريمي"),
     KIDS_CLOTHING("ملابس أطفال"),
+    KIDS_CLOTHING("ملابس أطفال"),
     ACCESSORIES("إكسسوارات"),
     BAGS("شنط"),
     BEAUTY("ميك أب وعناية"),
