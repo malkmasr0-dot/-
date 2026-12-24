@@ -21,12 +21,14 @@ async function loadListings() {
     renderListings();
   } catch (error) {
     root.innerHTML = '<p class="muted">تعذر تحميل الإعلانات: ' + safe(error.message) + '</p>';
+    lastRenderedHTML = root.innerHTML;
   }
 }
 
 function renderListings() {
   if (!cachedListings.length) {
     root.innerHTML = '<div class="empty">لا توجد إعلانات.</div>';
+    lastRenderedHTML = root.innerHTML;
     return;
   }
   root.innerHTML = cachedListings.slice(0, 100).map(item => {
