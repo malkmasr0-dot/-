@@ -25,7 +25,7 @@ export type Listing = ListingInput & {
 };
 
 function requireDb() {
-  if (!db) throw new Error("قاعدة البيانات غير مربوطة بعد. يلزم إعداد مشروع Firebase جديد.");
+  if (!db) throw new Error("إعدادات Firebase الحالية غير متاحة للموقع.");
   return db;
 }
 
