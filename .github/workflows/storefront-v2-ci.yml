@@ -1,0 +1,25 @@
+name: Storefront v2 CI
+on:
+  push:
+    branches: [storefront-rebuild]
+    paths:
+      - "storefront-v2/**"
+      - ".github/workflows/storefront-v2-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "storefront-v2/**"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: storefront-v2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build
+      - run: npm test
