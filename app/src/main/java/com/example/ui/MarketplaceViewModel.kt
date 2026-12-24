@@ -55,6 +55,7 @@ import kotlinx.coroutines.launch
 
 private val MARKETPLACE_CATEGORIES = setOf(
     ClothingCategory.WOMENS_CLOTHING,
+    ClothingCategory.KIDS_CLOTHING,
     ClothingCategory.WOMEN_SHOES,
     ClothingCategory.BAGS,
     ClothingCategory.ACCESSORIES,
@@ -66,6 +67,7 @@ enum class DepartmentFilter(val labelAr: String) {
     ALL("الكل"),
     WOMEN_SHOES("شوزات حريمي"),
     WOMENS_CLOTHING("ملابس حريمي"),
+    KIDS_CLOTHING("ملابس أطفال"),
     ACCESSORIES("إكسسوارات"),
     BAGS("شنط"),
     BEAUTY("ميك أب وعناية"),
@@ -312,6 +314,7 @@ class MarketplaceViewModel(
                             DepartmentFilter.ALL -> true
                             DepartmentFilter.WOMEN_SHOES -> catEnum == ClothingCategory.WOMEN_SHOES
                             DepartmentFilter.WOMENS_CLOTHING -> catEnum == ClothingCategory.WOMENS_CLOTHING
+                            DepartmentFilter.KIDS_CLOTHING -> catEnum == ClothingCategory.KIDS_CLOTHING
                             DepartmentFilter.ACCESSORIES -> catEnum == ClothingCategory.ACCESSORIES
                             DepartmentFilter.BAGS -> catEnum == ClothingCategory.BAGS
                             DepartmentFilter.BEAUTY -> catEnum == ClothingCategory.BEAUTY
@@ -477,6 +480,7 @@ class MarketplaceViewModel(
             DepartmentFilter.ALL -> "ALL"
             DepartmentFilter.WOMEN_SHOES -> ClothingCategory.WOMEN_SHOES.name
             DepartmentFilter.WOMENS_CLOTHING -> ClothingCategory.WOMENS_CLOTHING.name
+            DepartmentFilter.KIDS_CLOTHING -> ClothingCategory.KIDS_CLOTHING.name
             DepartmentFilter.ACCESSORIES -> ClothingCategory.ACCESSORIES.name
             DepartmentFilter.BAGS -> ClothingCategory.BAGS.name
             DepartmentFilter.BEAUTY -> ClothingCategory.BEAUTY.name
@@ -552,6 +556,7 @@ class MarketplaceViewModel(
             DepartmentFilter.ALL -> null
             DepartmentFilter.WOMEN_SHOES -> currentCat?.takeIf { it == ClothingCategory.WOMEN_SHOES }
             DepartmentFilter.WOMENS_CLOTHING -> currentCat?.takeIf { it == ClothingCategory.WOMENS_CLOTHING }
+            DepartmentFilter.KIDS_CLOTHING -> currentCat?.takeIf { it == ClothingCategory.KIDS_CLOTHING }
             DepartmentFilter.ACCESSORIES -> currentCat?.takeIf { it == ClothingCategory.ACCESSORIES }
             DepartmentFilter.BAGS -> currentCat?.takeIf { it == ClothingCategory.BAGS }
             DepartmentFilter.BEAUTY -> currentCat?.takeIf { it == ClothingCategory.BEAUTY }

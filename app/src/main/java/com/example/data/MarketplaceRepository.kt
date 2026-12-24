@@ -796,7 +796,7 @@ class MarketplaceRepository(
             val cleanTerm = searchTerm.trim().take(80)
             val cleanLocation = location?.trim().orEmpty()
             val allowedCategories = setOf(
-                "ALL", "WOMEN_SHOES", "WOMENS_CLOTHING", "ACCESSORIES",
+                "ALL", "WOMEN_SHOES", "WOMENS_CLOTHING", "KIDS_CLOTHING", "ACCESSORIES",
                 "BAGS", "BEAUTY", "WATCHES"
             )
             require(cleanName.isNotBlank()) { "اكتب اسم البحث." }
