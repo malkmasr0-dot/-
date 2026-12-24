@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Search, Heart, ShoppingBag, UserRound, MapPin, Plus, SlidersHorizontal, ArrowLeft, Menu, X, Sparkles, ShieldCheck, Truck, Headphones } from "lucide-react";
 import { categories } from "./catalog";
 import { watchActiveListings, type Listing } from "./marketplace";
-import { firebaseReady } from "./firebase";
+import { firebaseReady, auth } from "./firebase";
+import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, type User } from "firebase/auth";
+import { publishListing, type ListingInput } from "./marketplace";
 
 type Product = {
   id: string;
@@ -34,6 +36,23 @@ export default function App() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(firebaseReady);
   const [loadError, setLoadError] = useState("");
+  const [user, setUser] = useState<User | null>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [registerMode, setRegisterMode] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [publishBusy, setPublishBusy] = useState(false);
+  const [listingForm, setListingForm] = useState<ListingInput>({
+    title: "", description: "", category: "أحذية حريمي", price: 0,
+    condition: "good", governorate: "المنيا", district: "ملوي", locality: "ملوي",
+  });
+
+  useEffect(() => {
+    if (!auth) return;
+    return onAuthStateChanged(auth, setUser);
+  }, []);
 
   useEffect(() => {
     if (!firebaseReady) {
@@ -69,9 +88,43 @@ export default function App() {
       ? current.filter((item) => item !== id)
       : [...current, id]);
   };
-  const showPublishNotice = () => setNotice(firebaseReady
-    ? "نموذج نشر الإعلان قيد التجهيز وسيُتاح بعد تفعيل الحسابات."
-    : "نشر المنتجات سيتاح بعد ربط قاعدة بيانات Firebase الجديدة.");
+  const showPublishNotice = () => {
+    if (!firebaseReady) { setNotice("نشر المنتجات سيتاح بعد ربط قاعدة بيانات Firebase الجديدة."); return; }
+    if (!user) { setAccountOpen(true); setNotice("سجّل الدخول أولًا علشان تقدر تنشر إعلان."); return; }
+    setPublishOpen(true);
+  };
+
+  const handleAuth = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!auth) { setNotice("قاعدة البيانات غير مربوطة."); return; }
+    setAuthBusy(true);
+    try {
+      if (registerMode) await createUserWithEmailAndPassword(auth, email.trim(), password);
+      else await signInWithEmailAndPassword(auth, email.trim(), password);
+      setAccountOpen(false);
+      setPassword("");
+      setNotice("تم تسجيل الدخول بنجاح.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "تعذر تسجيل الدخول.");
+    } finally { setAuthBusy(false); }
+  };
+
+  const handlePublish = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!user) { setPublishOpen(false); setAccountOpen(true); return; }
+    setPublishBusy(true);
+    try {
+      await publishListing(listingForm, user.uid);
+      setPublishOpen(false);
+      setListingForm({
+        title: "", description: "", category: "أحذية حريمي", price: 0,
+        condition: "good", governorate: "المنيا", district: "ملوي", locality: "ملوي",
+      });
+      setNotice("تم إرسال إعلانك للمراجعة. هيظهر بعد موافقة الإدارة.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "تعذر نشر الإعلان.");
+    } finally { setPublishBusy(false); }
+  };
 
   return <div className="site-shell">
     <div className="top-strip">أهلاً بيك في مستعملك <span>سوق البيع والشراء الأقرب ليك في مصر</span></div>
@@ -82,7 +135,7 @@ export default function App() {
       <div className="header-actions">
         <button className="icon-btn" aria-label="المفضلة"><Heart /><b>{favorites.length}</b></button>
         <button className="icon-btn" aria-label="السلة" onClick={() => setNotice("السلة والطلبات هيتفعّلوا بعد استكمال الحسابات والـBackend.")}><ShoppingBag /></button>
-        <button className="account-btn" onClick={() => setNotice("تسجيل الحسابات قيد التجهيز.")}><UserRound size={18} /> حسابي</button>
+        <button className="account-btn" onClick={() => user ? void signOut(auth!) : setAccountOpen(true)}><UserRound size={18} /> {user ? "خروج" : "حسابي"}</button>
       </div>
     </header>
     <nav className={menuOpen ? "nav open" : "nav"}>{categories.map((item) => <button key={item} className={category === item ? "active" : ""} onClick={() => { setCategory(item); setMenuOpen(false); }}>{item}</button>)}</nav>
