@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Search, Heart, ShoppingBag, UserRound, MapPin, Plus, SlidersHorizontal, ArrowLeft, Menu, X, Sparkles, ShieldCheck, Truck, Headphones } from "lucide-react";
 
 type Product = { id:number; title:string; category:string; price:number; oldPrice?:number; city:string; condition:string; seller:string; featured?:boolean; tone:string; icon:string };
-const categories = ["الكل","أحذية حريمي","شنط حريمي","ملابس حريمي","إكسسوارات وحُلي","ميك أب وعناية بالبشرة","عطور ومنتجات تجميل","مستلزمات البيت والديكور","ملابس بناتي","ملابس ولادي","أحذية أطفال","شنط أطفال","مستلزمات أطفال","ألعاب أطفال"];
+import { categories } from "./catalog";
 const products:Product[] = []; // No fake listings: products appear only after being published by real users.
 const money = (n:number) => new Intl.NumberFormat("ar-EG").format(n) + " ج.م";
 export default function App() {
