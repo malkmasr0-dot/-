@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Search, Heart, ShoppingBag, UserRound, MapPin, Plus, SlidersHorizontal, ArrowLeft, Star, Menu, X, Sparkles, ShieldCheck, Truck, Headphones } from "lucide-react";
+import { Search, Heart, ShoppingBag, UserRound, MapPin, Plus, SlidersHorizontal, ArrowLeft, Menu, X, Sparkles, ShieldCheck, Truck, Headphones } from "lucide-react";
 
 type Product = { id:number; title:string; category:string; price:number; oldPrice?:number; city:string; condition:string; seller:string; featured?:boolean; tone:string; icon:string };
 const categories = ["الكل","أحذية حريمي","أحذية رجالي","شنط","ملابس","إلكترونيات","منزل وحديقة","أطفال"];
