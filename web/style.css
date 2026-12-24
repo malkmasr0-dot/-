@@ -711,3 +711,59 @@ body.market-home{
 .saved-search-item button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;color:var(--green-dark);font-weight:800;cursor:pointer}
 #detail-price-alert,#detail-swap{flex:1}
 @media(max-width:560px){.marketplace-feature-tools{padding:0 10px}.marketplace-feature-tools .btn{flex:1;font-size:12px}}
+
+
+/* Refined mobile-first listing form */
+#sell-dialog .dialog-card{
+  padding:30px clamp(18px,4vw,32px) 26px;
+  background:linear-gradient(180deg,#fffafd 0%,#fff 34%);
+  border:1px solid #f1e2eb;
+  border-radius:24px;
+}
+#sell-dialog .section-kicker{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:6px 11px;border-radius:999px;
+  background:#f8eaf2;color:#8b426d;font-size:11px;font-weight:900;
+}
+#sell-dialog .dialog-card h2{margin:12px 42px 0 0;color:#493044;font-size:25px;line-height:1.5}
+#sell-dialog .dialog-sub{font-size:13px;line-height:1.9;margin:7px 0 22px;color:#887687}
+#sell-dialog .dialog-card>label,
+#sell-dialog .form-row label{font-size:13px;color:#60465a;margin:15px 0 17px}
+#sell-dialog .dialog input:not([type=file]),
+#sell-dialog .dialog select,
+#sell-dialog .dialog textarea{
+  min-height:48px;padding:12px 14px;border:1px solid #eadde6;
+  border-radius:14px;background:#fff;color:#382b36;font-size:14px;
+  transition:border-color .18s,box-shadow .18s;
+}
+#sell-dialog .dialog textarea{min-height:112px;resize:vertical;line-height:1.8}
+#sell-dialog .dialog input:focus,
+#sell-dialog .dialog select:focus,
+#sell-dialog .dialog textarea:focus{
+  border-color:#b86b98;box-shadow:0 0 0 3px #b86b981c;outline:none;
+}
+#sell-dialog .dialog select{cursor:pointer}
+#sell-dialog .photo-field input[type=file]{
+  display:block;width:100%;margin-top:8px;padding:10px;
+  border:1px dashed #d9b7ca;border-radius:14px;background:#fff7fb;
+  color:#72566a;font-size:12px;
+}
+#sell-dialog .photo-field small{font-size:11px;line-height:1.7;color:#927f8e}
+#sell-dialog .form-error{padding:0 2px;line-height:1.7}
+#sell-dialog .btn-submit{
+  min-height:54px;margin-top:5px;border-radius:16px;
+  font-size:16px;font-weight:900;box-shadow:0 9px 22px #8c426d24;
+}
+#sell-dialog .dialog-close{z-index:2;background:#f8edf3;color:#754963}
+@media(max-width:680px){
+  #sell-dialog{width:calc(100% - 18px);max-height:94vh;border-radius:22px}
+  #sell-dialog .dialog-card{max-height:94vh;padding:25px 17px 20px}
+  #sell-dialog .dialog-card h2{font-size:22px}
+  #sell-dialog .dialog-sub{font-size:12px;margin-bottom:16px}
+  #sell-dialog .dialog-card>label,
+  #sell-dialog .form-row label{margin:12px 0 14px}
+  #sell-dialog .dialog input:not([type=file]),
+  #sell-dialog .dialog select,
+  #sell-dialog .dialog textarea{font-size:14px;min-height:50px}
+  #sell-dialog .btn-submit{position:sticky;bottom:0;z-index:1}
+}
