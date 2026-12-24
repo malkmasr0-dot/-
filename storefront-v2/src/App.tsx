@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Search, Heart, ShoppingBag, UserRound, MapPin, Plus, SlidersHorizontal, ArrowLeft, Menu, X, Sparkles, ShieldCheck, Truck, Headphones } from "lucide-react";
 import { categories } from "./catalog";
 import { watchActiveListings, type Listing } from "./marketplace";
@@ -94,7 +94,7 @@ export default function App() {
     setPublishOpen(true);
   };
 
-  const handleAuth = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleAuth = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!auth) { setNotice("قاعدة البيانات غير مربوطة."); return; }
     setAuthBusy(true);
@@ -109,7 +109,7 @@ export default function App() {
     } finally { setAuthBusy(false); }
   };
 
-  const handlePublish = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handlePublish = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!user) { setPublishOpen(false); setAccountOpen(true); return; }
     setPublishBusy(true);
