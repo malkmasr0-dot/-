@@ -7,51 +7,83 @@ service cloud.firestore {
     function isAdmin() {
       return signedIn() && request.auth.token.admin == true;
     }
-    function validListingCreate() {
-      return request.resource.data.keys().hasAll([
+    function validCategory(category) {
+      return category in [
+        'أحذية حريمي', 'شنط حريمي', 'ملابس حريمي', 'إكسسوارات وحُلي',
+        'ميك أب وعناية بالبشرة', 'عطور ومنتجات تجميل',
+        'مستلزمات البيت والديكور', 'ملابس بناتي', 'ملابس ولادي',
+        'أحذية أطفال', 'شنط أطفال', 'مستلزمات أطفال', 'ألعاب أطفال'
+      ];
+    }
+    function validCondition(condition) {
+      return condition in ['new', 'like_new', 'good', 'fair'];
+    }
+    function validListing(data) {
+      return data.keys().hasOnly([
         'title', 'description', 'category', 'price', 'condition',
-        'governorate', 'district', 'locality', 'sellerId', 'status', 'createdAt'
+        'governorate', 'district', 'locality', 'sellerId', 'status',
+        'createdAt', 'updatedAt', 'imageUrls'
       ])
-      && request.resource.data.sellerId == request.auth.uid
-      && request.resource.data.status == 'pending_review'
-      && request.resource.data.title is string
-      && request.resource.data.title.size() >= 4
-      && request.resource.data.price is number
-      && request.resource.data.price > 0
-      && request.resource.data.governorate is string
-      && request.resource.data.district is string
-      && request.resource.data.locality is string;
+      && data.keys().hasAll([
+        'title', 'description', 'category', 'price', 'condition',
+        'governorate', 'district', 'locality', 'sellerId', 'status',
+        'createdAt', 'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 4 && data.title.size() <= 100
+      && data.description is string && data.description.size() <= 3000
+      && validCategory(data.category)
+      && data.price is number && data.price > 0 && data.price <= 100000000
+      && validCondition(data.condition)
+      && data.governorate is string && data.governorate.size() > 0
+      && data.district is string && data.district.size() > 0
+      && data.locality is string && data.locality.size() > 0
+      && data.sellerId is string
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && (!('imageUrls' in data) || (data.imageUrls is list && data.imageUrls.size() <= 8));
     }
 
     match /storefront_v2_listings/{listingId} {
       allow read: if resource.data.status == 'active'
         || (signedIn() && resource.data.sellerId == request.auth.uid)
         || isAdmin();
-      allow create: if signedIn() && validListingCreate();
-      // Sellers cannot activate listings or alter ownership/status/financial fields.
+      allow create: if signedIn()
+        && request.resource.data.sellerId == request.auth.uid
+        && request.resource.data.status == 'pending_review'
+        && validListing(request.resource.data);
       allow update: if isAdmin()
         || (signedIn()
           && resource.data.sellerId == request.auth.uid
           && request.resource.data.sellerId == resource.data.sellerId
           && request.resource.data.status == resource.data.status
-          && request.resource.data.price is number
-          && request.resource.data.price > 0
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['title', 'description', 'category', 'price', 'condition',
-                      'governorate', 'district', 'locality', 'imageUrls', 'updatedAt']));
+                      'governorate', 'district', 'locality', 'imageUrls', 'updatedAt'])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() >= 4
+          && request.resource.data.title.size() <= 100
+          && request.resource.data.description is string
+          && request.resource.data.description.size() <= 3000
+          && validCategory(request.resource.data.category)
+          && request.resource.data.price is number
+          && request.resource.data.price > 0
+          && validCondition(request.resource.data.condition)
+          && request.resource.data.updatedAt is timestamp
+          && (!('imageUrls' in request.resource.data)
+              || (request.resource.data.imageUrls is list
+                  && request.resource.data.imageUrls.size() <= 8)));
       allow delete: if isAdmin()
         || (signedIn() && resource.data.sellerId == request.auth.uid
             && resource.data.status == 'pending_review');
     }
 
     match /storefront_v2_orders/{orderId} {
-      // Client-side order creation is disabled until the trusted callable backend is deployed.
+      // Order creation and all financial transitions stay backend-only until callable functions are deployed.
       allow create: if false;
       allow read: if signedIn()
         && (resource.data.buyerId == request.auth.uid
             || resource.data.sellerId == request.auth.uid
             || isAdmin());
-      // All order state transitions and financial actions must use trusted backend code.
       allow update, delete: if isAdmin();
     }
 
