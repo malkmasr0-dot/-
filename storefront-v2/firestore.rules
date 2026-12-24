@@ -45,16 +45,7 @@ service cloud.firestore {
     }
 
     match /storefront_v2_orders/{orderId} {
-      allow create: if signedIn()
-        && request.resource.data.buyerId == request.auth.uid
-        && request.resource.data.status == 'pending_payment'
-        && request.resource.data.paymentStatus == 'unverified'
-        && request.resource.data.keys().hasOnly([
-          'listingId', 'buyerId', 'sellerId', 'titleSnapshot',
-          'priceSnapshot', 'status', 'paymentStatus', 'createdAt', 'updatedAt'
-        ])
-        && request.resource.data.priceSnapshot is number
-        && request.resource.data.priceSnapshot > 0;
+      // Client-side order creation is disabled until the trusted callable backend is deployed.\n      allow create: if false;
       allow read: if signedIn()
         && (resource.data.buyerId == request.auth.uid
             || resource.data.sellerId == request.auth.uid
