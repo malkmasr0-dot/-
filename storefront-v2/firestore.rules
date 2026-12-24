@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+    function validListingCreate() {
+      return request.resource.data.keys().hasAll([
+        'title', 'description', 'category', 'price', 'condition',
+        'governorate', 'district', 'locality', 'sellerId', 'status', 'createdAt'
+      ])
+      && request.resource.data.sellerId == request.auth.uid
+      && request.resource.data.status == 'pending_review'
+      && request.resource.data.title is string
+      && request.resource.data.title.size() >= 4
+      && request.resource.data.price is number
+      && request.resource.data.price > 0
+      && request.resource.data.governorate is string
+      && request.resource.data.district is string
+      && request.resource.data.locality is string;
+    }
+
+    match /storefront_v2_listings/{listingId} {
+      allow read: if resource.data.status == 'active'
+        || (signedIn() && resource.data.sellerId == request.auth.uid)
+        || isAdmin();
+      allow create: if signedIn() && validListingCreate();
+      // Sellers cannot activate listings or alter ownership/status/financial fields.
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.sellerId == request.auth.uid
+          && request.resource.data.sellerId == resource.data.sellerId
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.price is number
+          && request.resource.data.price > 0
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['title', 'description', 'category', 'price', 'condition',
+                      'governorate', 'district', 'locality', 'imageUrls', 'updatedAt']));
+      allow delete: if isAdmin()
+        || (signedIn() && resource.data.sellerId == request.auth.uid
+            && resource.data.status == 'pending_review');
+    }
+
+    match /storefront_v2_orders/{orderId} {
+      allow create: if signedIn()
+        && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.status == 'pending_payment'
+        && request.resource.data.paymentStatus == 'unverified'
+        && request.resource.data.keys().hasOnly([
+          'listingId', 'buyerId', 'sellerId', 'titleSnapshot',
+          'priceSnapshot', 'status', 'paymentStatus', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.priceSnapshot is number
+        && request.resource.data.priceSnapshot > 0;
+      allow read: if signedIn()
+        && (resource.data.buyerId == request.auth.uid
+            || resource.data.sellerId == request.auth.uid
+            || isAdmin());
+      // All order state transitions and financial actions must use trusted backend code.
+      allow update, delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
