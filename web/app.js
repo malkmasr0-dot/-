@@ -876,30 +876,53 @@ $("#product-grid").addEventListener("click",e=>{
 async function uploadListingImage(file) {
   if (!file || !file.size) return null;
   if (!file.type.startsWith("image/")) throw new Error("اختار ملف صورة صحيح.");
-  if (file.size > 10 * 1024 * 1024) throw new Error("حجم الصورة أكبر من 10 ميجابايت.");
-  // Upload the original file so HEIC, AVIF, WebP, GIF and phone camera formats
-  // are handled by Cloudinary instead of relying on browser canvas decoding.
-  const form = new FormData();
-  form.append("file", file, file.name || `mosta3mlak-${Date.now()}`);
-  form.append("upload_preset", "mosta3mlak_upload");
-  form.append("folder", "mosta3mlak/listings");
-  const response = await fetch("https://api.cloudinary.com/v1_1/agdfqpdi/image/upload", {
-    method: "POST",
-    body: form
-  });
-  const result = await response.json();
-  if (!response.ok || !result.secure_url) {
-    console.error("Cloudinary upload failed:", result);
-    throw new Error(result.error?.message || "فشل رفع الصورة. راجع إعداد Upload Preset في Cloudinary.");
+
+  let cloudinaryError = null;
+  // Cloudinary is the preferred image host. Keep the original phone image
+  // when it is within the unsigned-upload limit.
+  if (file.size <= 10 * 1024 * 1024) {
+    try {
+      const form = new FormData();
+      form.append("file", file, file.name || `mosta3mlak-${Date.now()}`);
+      form.append("upload_preset", "mosta3mlak_upload");
+      form.append("folder", "mosta3mlak/listings");
+      const response = await fetch("https://api.cloudinary.com/v1_1/agdfqpdi/image/upload", {
+        method: "POST",
+        body: form
+      });
+      const result = await response.json();
+      if (!response.ok || !result.secure_url) {
+        throw new Error(result.error?.message || "تعذر رفع الصورة إلى خدمة الصور.");
+      }
+      const optimizedUrl = result.secure_url.replace("/image/upload/", "/image/upload/f_auto,q_auto/");
+      return {
+        imageUrl: optimizedUrl,
+        imagePath: result.public_id,
+        imagePublicId: result.public_id,
+        imageProvider: "cloudinary",
+        imageFormat: result.format || ""
+      };
+    } catch (error) {
+      cloudinaryError = error;
+      console.warn("Cloudinary upload failed; trying a compressed Firestore image:", error);
+    }
   }
-  const optimizedUrl = result.secure_url.replace("/image/upload/", "/image/upload/f_auto,q_auto/");
-  return {
-    imageUrl: optimizedUrl,
-    imagePath: result.public_id,
-    imagePublicId: result.public_id,
-    imageProvider: "cloudinary",
-    imageFormat: result.format || ""
-  };
+
+  // Reliable fallback: resize/compress on the device and store a small JPEG
+  // directly in the listing document. Firestore rules cap this at 200 KB.
+  try {
+    const imageBase64 = await compressImage(file);
+    if (!imageBase64 || imageBase64.length > 200000) {
+      throw new Error("الصورة بعد الضغط ما زالت أكبر من الحد المسموح.");
+    }
+    return { imageBase64, imageFormat: "jpeg" };
+  } catch (error) {
+    console.error("Both image upload paths failed:", { cloudinaryError, error });
+    if (file.size > 10 * 1024 * 1024 && !cloudinaryError) {
+      throw new Error("الصورة كبيرة على الرفع المباشر وتعذر ضغطها. اختار صورة أصغر.");
+    }
+    throw new Error("تعذر رفع الصورة: " + (error.message || "جرّب صورة JPG أو PNG أصغر."));
+  }
 }
 async function compressImage(file) {
   if(!file)return null;
