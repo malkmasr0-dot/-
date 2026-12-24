@@ -234,6 +234,7 @@ fun BrowseScreen(
             DepartmentFilter.ALL -> listOf(
                 ClothingCategory.WOMEN_SHOES,
                 ClothingCategory.WOMENS_CLOTHING,
+                ClothingCategory.KIDS_CLOTHING,
                 ClothingCategory.ACCESSORIES,
                 ClothingCategory.BAGS,
                 ClothingCategory.BEAUTY,
@@ -241,6 +242,7 @@ fun BrowseScreen(
             )
             DepartmentFilter.WOMEN_SHOES -> listOf(ClothingCategory.WOMEN_SHOES)
             DepartmentFilter.WOMENS_CLOTHING -> listOf(ClothingCategory.WOMENS_CLOTHING)
+            DepartmentFilter.KIDS_CLOTHING -> listOf(ClothingCategory.KIDS_CLOTHING)
             DepartmentFilter.ACCESSORIES -> listOf(ClothingCategory.ACCESSORIES)
             DepartmentFilter.BAGS -> listOf(ClothingCategory.BAGS)
             DepartmentFilter.BEAUTY -> listOf(ClothingCategory.BEAUTY)
