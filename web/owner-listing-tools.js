@@ -5,7 +5,7 @@ import { getFirestore, collection, getDocs, query, where, limit, doc, writeBatch
 const ownerEmail = "malkmasr0@gmail.com";
 const app = getApp();
 const auth = getAuth(app);
-const db = getFirestore(app, "ai-studio-android-7b35a918-7e52-4acd-a366-7885bb8cabb2");
+const db = getFirestore(app);
 const root = document.querySelector("#listings-list");
 const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 let activeUser = null;
