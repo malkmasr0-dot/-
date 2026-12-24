@@ -19,7 +19,7 @@
 <section class="panel tab-panel" data-panel="overview"><h2>ملخص النشاط</h2><div id="overview-content" class="cards"></div><p class="muted">الأرقام المعروضة مبنية على السجلات المتاحة وصلاحيات Firestore الحالية.</p></section>
 <section class="panel tab-panel" data-panel="reports" hidden><h2>البلاغات المفتوحة</h2><div id="reports-list" class="records"></div></section>
 <section class="panel tab-panel" data-panel="verification" hidden><h2>طلبات توثيق البائعين</h2><div id="verification-list" class="records"></div></section>
-<section class="panel tab-panel" data-panel="listings" hidden><h2>أحدث الإعلانات</h2><div id="listings-list" class="records"></div></section>
+<section class="panel tab-panel" data-panel="listings" hidden><h2>إدارة الإعلانات</h2><p class="muted">يمكن إيقاف الإعلان مؤقتًا أو إعادة إتاحته. لا يتم حذف الإعلانات أو تغيير حالة الإعلانات المباعة.</p><div id="listings-list" class="records"></div></section>
 <section class="panel tab-panel" data-panel="orders" hidden><h2>أحدث الطلبات</h2><div id="orders-list" class="records"></div></section>
 <section class="panel tab-panel" data-panel="audit" hidden><h2>سجل إجراءات الإدارة</h2><div id="audit-list" class="records"></div></section>
 <section class="panel tab-panel" data-panel="broadcast" hidden><h2>إرسال إشعار للمستخدمين</h2><form id="broadcast-form" class="settings-form"><label>عنوان الإشعار<input name="title" maxlength="100" required></label><label>نص الإشعار<input name="body" maxlength="200" required></label><label>المنطقة (اختياري)<input name="region" maxlength="80" placeholder="مثلاً: ملوي"></label><button class="primary" type="submit">إرسال الإشعار</button></form><p id="broadcast-status" class="muted">الإرسال إلى الحسابات المحملة فقط، بحد أقصى 500 مستخدم في الدفعة.</p></section>
@@ -29,4 +29,5 @@
 </div>
 </main>
 <script type="module" src="./owner.js"></script>
+<script type="module" src="./owner-listing-tools.js"></script>
 </body></html>
