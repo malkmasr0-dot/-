@@ -12,7 +12,7 @@ type Product = {
   category: string;
   price: number;
   city: string;
-  condition: string;
+  condition: Listing["condition"];
   seller: string;
   imageUrls: string[];
 };
@@ -179,7 +179,7 @@ export default function App() {
         {filtered.map((product) => <article className="product-card" key={product.id}>
           <div className="product-visual">{product.imageUrls[0] ? <img className="product-image" src={product.imageUrls[0]} alt={product.title} loading="lazy" /> : <span className="product-emoji">🛍️</span>}<button className={"favorite " + (favorites.includes(product.id) ? "saved" : "")} onClick={() => toggleFavorite(product.id)} aria-label="أضف للمفضلة"><Heart size={18} fill={favorites.includes(product.id) ? "currentColor" : "none"} /></button></div>
           <div className="product-info">
-            <div className="product-meta"><span>{product.category}</span><span>{{new:"جديد",like_new:"شبه جديد",good:"جيد",fair:"مقبول"}[product.condition] ?? product.condition}</span></div>
+            <div className="product-meta"><span>{product.category}</span><span>{({new:"جديد",like_new:"شبه جديد",good:"جيد",fair:"مقبول"} as Record<Listing["condition"], string>)[product.condition]}</span></div>
             <h3>{product.title}</h3>
             <div className="price-line"><strong>{money(product.price)}</strong></div>
             <div className="seller-line"><span><MapPin size={14} />{product.city}</span><span>{product.seller}</span></div>
